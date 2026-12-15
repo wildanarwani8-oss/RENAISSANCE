@@ -62,3 +62,9 @@ CREATE TABLE IF NOT EXISTS public.learning_progress (
 CREATE INDEX IF NOT EXISTS learning_progress_user_updated_idx ON public.learning_progress (user_id, updated_at);
 CREATE INDEX IF NOT EXISTS learning_progress_experience_idx ON public.learning_progress (experience_id);
 ALTER TABLE public.learning_progress ENABLE ROW LEVEL SECURITY;
+
+-- The B5 baseline tables are also server-owned and must remain inaccessible
+-- through public Data API roles until explicit, ownership-scoped policies exist.
+ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.organization_memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.audit_events ENABLE ROW LEVEL SECURITY;
