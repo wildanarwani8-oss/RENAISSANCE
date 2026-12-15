@@ -18,18 +18,18 @@ function cookies(request: Request): Map<string, string> {
   const result = new Map<string, string>();
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
     const index = part.indexOf("=");
-    if (index > 0) result.set(part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim()));
+    if (index > 0) {\n      try { result.set(part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())); } catch { /* Ignore malformed cookie values. */ }\n    }
   }
   return result;
 }
 
-function jwtTimes(token: string): { iat: number; exp: number } {
+function jwtClaims(token: string): { iat: number; exp: number; iss: string; aud: string } {
   try {
     const payload = token.split(".")[1];
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { iat?: number; exp?: number };
     return { iat: Number(claims.iat ?? 0), exp: Number(claims.exp ?? 0) };
   } catch {
-    return { iat: 0, exp: 0 };
+    return { iat: 0, exp: 0, iss: "", aud: "" };
   }
 }
 
