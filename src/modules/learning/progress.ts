@@ -1,6 +1,6 @@
 import type { Principal, SessionVerifier } from "../identity/contracts";
-import { apiFailure, apiSuccess } from "../../shared/api/response";
-import { findLearningExperience } from "../../shared/learning/catalog";
+import { apiFailure, apiSuccess } from "../../shared/api/response.ts";
+import { findLearningExperience } from "../../shared/learning/catalog.ts";
 import type { LearningProgressView, SaveLearningProgressInput } from "./progress-repository";
 
 export interface LearningProgressStore {
