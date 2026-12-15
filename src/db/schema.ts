@@ -1,5 +1,6 @@
 import {
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -89,7 +90,6 @@ export type OrganizationRecord = typeof organizations.$inferSelect;
 export type OrganizationMembershipRecord = typeof organizationMemberships.$inferSelect;
 export type AuditEventRecord = typeof auditEvents.$inferSelect;
 
-import { index, integer, jsonb, pgTable, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 
 export const learningProgress = pgTable("learning_progress", {
   id: uuid("id").defaultRandom().primaryKey(),
