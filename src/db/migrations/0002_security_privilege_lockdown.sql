@@ -7,10 +7,3 @@ REVOKE ALL PRIVILEGES ON TABLE
   public.audit_events,
   public.learning_progress
 FROM PUBLIC, anon, authenticated;
-
--- Prevent future application tables created by either migration owner from
--- inheriting Supabase's broad default grants to public API roles.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon, authenticated;
