@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   application-checks:
@@ -43,6 +43,9 @@ jobs:
             "tsconfig.json"
             "src/app/layout.tsx"
             "src/app/page.tsx"
+            "src/modules/identity/contracts.ts"
+            "src/modules/authorization/policy.ts"
+            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
           )
 
           required_dirs=("apps" "packages" "modules" "infrastructure" "tests")
@@ -57,20 +60,11 @@ jobs:
 
           echo "Repository and application foundation structure is present."
 
-      - name: Create lockfile if absent and install dependencies
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --no-audit --no-fund
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "build(cp-53): add reproducible npm lockfile"
-            target_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-            git push origin "HEAD:${target_branch}"
-          fi
-          npm ci --no-audit --no-fund
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security tests
+        run: npm test
 
       - name: Type-check
         run: npm run typecheck
