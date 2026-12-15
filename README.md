@@ -4,14 +4,12 @@ RENAISSANCE is the engineering repository for **LYCEUM | IX — Imperial Academy
 
 ## Project status
 
-The repository foundation is in place and the first application shell is under construction.
-
 - Product direction: LYCEUM | IX, Imperial Academy.
-- Experience direction: mobile-first, 2D-first, Indonesian-first.
-- Architecture direction: modular monolith with explicit module contracts.
+- Experience: mobile-first, 2D-first, Indonesian-first.
+- Architecture: modular monolith with explicit module contracts.
 - Application: Next.js App Router with TypeScript.
-- Runtime line: Node.js 26 LTS.
-- Data direction: PostgreSQL with Drizzle ORM (database integration is not yet implemented).
+- Runtime: Node.js 26 LTS.
+- Data: PostgreSQL with Drizzle ORM and node-postgres.
 - Engineering source of truth: this GitHub repository.
 - Governance: the CEO is the final decision-maker for consequential project scope and production outcomes.
 
@@ -19,17 +17,17 @@ The repository foundation is in place and the first application shell is under c
 
 | Path | Purpose |
 |---|---|
-| `src/app/` | Current Next.js application shell |
-| `apps/` | Future independently deployable application workspaces, if needed |
+| `src/app/` | Next.js application shell |
+| `src/modules/` | Domain modules and contracts |
+| `src/db/` | Drizzle schema, database adapter and migrations |
+| `src/data/` | Data ownership and access rules |
+| `src/shared/api/` | Shared API contracts and response helpers |
+| `apps/` | Future application workspaces, if needed |
 | `packages/` | Shared libraries and tooling |
-| `modules/` | Logical capability modules and contracts |
 | `infrastructure/` | Infrastructure definitions, when authorized |
 | `docs/governance/` | Governance and engineering controls |
 | `docs/architecture/` | Architecture records and decisions |
 | `tests/` | Automated test suites |
-| `.github/workflows/` | Repository automation |
-
-Placeholder directories do not imply that a separate deployable service or infrastructure component has been selected.
 
 ## Run locally
 
@@ -40,19 +38,16 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
-
 Available checks:
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
 
-## Current implementation boundary
+Database configuration is lazy. Set `DATABASE_URL` only in a trusted local or hosted environment before invoking database access. Never commit credentials. The schema and initial migration are documented in [B5 Data & API Foundation](docs/architecture/DATA-API-FOUNDATION.md).
 
-The current increment provides the responsive LYCEUM entry screen and application build foundation.
+## Implementation boundary
 
-Implemented in B4: provider-neutral identity contracts, fail-closed RBAC + ABAC policy evaluation, baseline browser security headers, and automated authorization tests. Not yet implemented: live identity provider, login/session lifecycle, database-backed identity and policy persistence, production secrets, hosting, AI provider integration, AINUN execution privileges, and academic workflows. No production deployment is configured.
-
-See [Application Foundation](docs/architecture/BUILD-FOUNDATION.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
+B3 application shell, B4 identity/security foundation, and B5 data/API foundation are implemented on the active build branch. Live identity provider, login/session lifecycle, database provisioning, production migration, RLS policy activation, hosting, and production deployment remain out of scope for these foundations.

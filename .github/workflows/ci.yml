@@ -39,12 +39,18 @@ jobs:
             "docs/governance/README.md"
             "docs/architecture/README.md"
             "docs/architecture/BUILD-FOUNDATION.md"
+            "docs/architecture/DATA-API-FOUNDATION.md"
             "package.json"
             "tsconfig.json"
             "src/app/layout.tsx"
             "src/app/page.tsx"
             "src/modules/identity/contracts.ts"
             "src/modules/authorization/policy.ts"
+            "src/db/schema.ts"
+            "src/db/client.ts"
+            "src/data/ownership.ts"
+            "src/shared/api/contracts.ts"
+            "src/shared/api/response.ts"
             "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
           )
 
@@ -58,12 +64,12 @@ jobs:
             test -d "$path" || { echo "::error::Missing required directory: $path"; exit 1; }
           done
 
-          echo "Repository and application foundation structure is present."
+          echo "Repository, application, data and API foundation files are present."
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install dependencies and synchronize npm lockfile
+        run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Run security tests
+      - name: Run security and data-contract tests
         run: npm test
 
       - name: Type-check

@@ -10,17 +10,22 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/security/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/security/*.test.mjs tests/data/*.test.mjs",
+    "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.4",
     "next": "16.5.1",
+    "pg": "8.23.1",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
+    "drizzle-kit": "0.31.11",
     "typescript": "5.9.3"
   }
 }
