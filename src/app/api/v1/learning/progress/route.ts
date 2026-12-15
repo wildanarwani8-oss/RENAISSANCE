@@ -1,11 +1,11 @@
 import { getDatabase } from "@/db/client";
-import { getIdentityProviderAdapter } from "@/modules/identity/runtime";
+import { createSupabaseIdentityAdapter } from "@/modules/identity/supabase";
 import { createLearningProgressHandlers } from "@/modules/learning/progress";
 import { listLearningProgress, saveLearningProgress } from "@/modules/learning/progress-repository";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const handlers = createLearningProgressHandlers({
-  verifier: getIdentityProviderAdapter()?.sessions ?? null,
+  verifier: createSupabaseIdentityAdapter().sessions,
   store: { list: listLearningProgress, save: saveLearningProgress },
 });
 export const GET = handlers.GET;
