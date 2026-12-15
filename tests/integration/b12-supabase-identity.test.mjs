@@ -11,7 +11,7 @@ const health = read("../../src/app/api/v1/health/route.ts");
 
 test("Supabase adapter verifies sessions against Auth user endpoint and checks JWT issuer/audience", () => {
   assert.match(auth, /\/auth\/v1\/user/);
-  assert.match(auth, /times\.iss !== `\$\{url\}\/auth\/v1`/);
+  assert.match(auth, /times\.iss !== \`\$\{url\}\/auth\/v1\`/);
   assert.match(auth, /times\.aud !== "authenticated"/);
   assert.match(auth, /times\.exp <= Math\.floor\(Date\.now\(\) \/ 1000\)/);
 });
@@ -37,7 +37,8 @@ test("learning progress uses the verified Supabase identity adapter", () => {
 test("database migration creates internal users before progress and enables RLS", () => {
   assert.ok(migration.indexOf("CREATE TABLE IF NOT EXISTS public.users") < migration.indexOf("CREATE TABLE IF NOT EXISTS public.learning_progress"));
   assert.match(migration, /REFERENCES auth\.users\(id\) ON DELETE CASCADE/);
-  assert.match(migration, /CREATE TRIGGER on_auth_user_created_lyceum/);\n  assert.match(migration, /FROM auth\\.users/);
+  assert.match(migration, /CREATE TRIGGER on_auth_user_created_lyceum/);
+  assert.match(migration, /FROM auth\.users/);
   assert.match(migration, /CREATE SCHEMA IF NOT EXISTS private/);
   assert.match(migration, /ALTER TABLE public\.users ENABLE ROW LEVEL SECURITY/);
   assert.match(migration, /ALTER TABLE public\.learning_progress ENABLE ROW LEVEL SECURITY/);
