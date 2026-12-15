@@ -116,7 +116,7 @@ export default function Dashboard() {
                   <span className="card-action">{activeSpace === space.id ? "Tutup detail" : "Kenali ruang"} <span>→</span></span>
                 </button>
                 <a className="space-link" href={space.href}>Masuk ke ruang <span>↗</span></a>
-                {selected?.id === space.id && <div id={`space-detail-${space.id}`} className="space-detail" role="region" aria-label={`Detail ${space.title}`} aria-live="polite"><p>{space.detail}</p></div>}
+                <div id={`space-detail-${space.id}`} className="space-detail" role="region" aria-label={`Detail ${space.title}`} aria-live="polite" hidden={selected?.id !== space.id}><p>{space.detail}</p></div>
               </article>)}
             </div>
           </section>
