@@ -29,9 +29,9 @@ export default function Dashboard() {
         </a>
         <p className="nav-caption">RUANG UTAMA</p>
         <nav className="side-nav" aria-label="Navigasi utama">
-          <a className="nav-item active" href="#home"><span>⌂</span> Beranda</a>
-          <a className="nav-item" href="#learning"><span>▤</span> Ruang belajar</a>
-          <a className="nav-item" href="#foundations"><span>◈</span> Fondasi sistem</a>
+          <a className="nav-item active" href="#home" aria-current="page"><span aria-hidden="true">⌂</span> Beranda</a>
+          <a className="nav-item" href="#learning"><span aria-hidden="true">▤</span> Ruang belajar</a>
+          <a className="nav-item" href="#foundations"><span aria-hidden="true">◈</span> Fondasi sistem</a>
         </nav>
         <div className="sidebar-bottom"><span className="status-dot" /> LYCEUM preview <small>BUILD B7</small></div>
       </aside>
@@ -51,7 +51,7 @@ export default function Dashboard() {
               <a className="primary-link" href="#learning" onClick={() => setActiveSpace("academic")}>Jelajahi ruang belajar <span>↗</span></a>
             </div>
             <div className="welcome-emblem" aria-hidden="true"><span>✳</span><strong>IX</strong><small>LEARN · CREATE · GROW</small></div>
-            <button className="dismiss-welcome" onClick={() => setShowWelcome(false)} aria-label="Tutup sambutan">×</button>
+            <button type="button" className="dismiss-welcome" onClick={() => setShowWelcome(false)} aria-label="Tutup sambutan">×</button>
           </section>}
 
           <section className="overview-row" aria-label="Ringkasan LYCEUM">
@@ -66,7 +66,7 @@ export default function Dashboard() {
               <p>Setiap ruang tumbuh di atas fondasi LYCEUM yang saling terhubung.</p>
             </div>
             <div className="learning-grid">
-              {spaces.map((space) => <button className={activeSpace === space.id ? "learning-card selected" : "learning-card"} key={space.id} onClick={() => setActiveSpace(activeSpace === space.id ? null : space.id)} aria-expanded={activeSpace === space.id}>
+              {spaces.map((space) => <button className={activeSpace === space.id ? "learning-card selected" : "learning-card"} key={space.id} onClick={() => setActiveSpace(activeSpace === space.id ? null : space.id)} aria-expanded={activeSpace === space.id} aria-controls="space-detail">
                 <span className="card-top"><span>{space.number}</span><span className="card-arrow">↗</span></span>
                 <span className="card-tag">{space.tag}</span>
                 <strong>{space.title}</strong>
@@ -74,7 +74,7 @@ export default function Dashboard() {
                 <span className="card-action">{activeSpace === space.id ? "Tutup detail" : "Kenali ruang"} <span>→</span></span>
               </button>)}
             </div>
-            {selected && <div className="space-detail" role="region" aria-live="polite"><div><span className="card-tag">RUANG {selected.number}</span><h3>{selected.title}</h3><p>{selected.detail}</p></div><button onClick={() => setActiveSpace(null)} aria-label="Tutup detail">×</button></div>}
+            {selected && <div id="space-detail" className="space-detail" role="region" aria-label={`Detail ${selected.title}`} aria-live="polite"><div><span className="card-tag">RUANG {selected.number}</span><h3>{selected.title}</h3><p>{selected.detail}</p></div><button type="button" onClick={() => setActiveSpace(null)} aria-label="Tutup detail">×</button></div>}
           </section>
 
           <section className="foundation-section" id="foundations">

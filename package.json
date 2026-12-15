@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/security/*.test.mjs tests/data/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/security/*.test.mjs tests/data/*.test.mjs tests/ui/*.test.mjs",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio"
   },

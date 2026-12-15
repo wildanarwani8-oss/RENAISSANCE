@@ -13,10 +13,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lyceum-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   application-checks:
     name: Foundation and application
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -51,7 +56,8 @@ jobs:
             "src/data/ownership.ts"
             "src/shared/api/contracts.ts"
             "src/shared/api/response.ts"
-            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
+            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md",
+            "docs/architecture/B8-QA-RELEASE-READINESS.md"
           )
 
           required_dirs=("apps" "packages" "modules" "infrastructure" "tests")
