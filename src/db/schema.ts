@@ -90,7 +90,6 @@ export type OrganizationMembershipRecord = typeof organizationMemberships.$infer
 export type AuditEventRecord = typeof auditEvents.$inferSelect;
 
 import { index, integer, jsonb, pgTable, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
-import { users } from "./schema";
 
 export const learningProgress = pgTable("learning_progress", {
   id: uuid("id").defaultRandom().primaryKey(),
