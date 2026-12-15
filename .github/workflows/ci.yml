@@ -1,0 +1,51 @@
+name: Repository Foundation Checks
+
+on:
+  push:
+    branches: ["main", "cp-52-repository-foundation"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foundation-checks:
+    name: Foundation structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify foundation files and directories
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          required_files=(
+            "README.md"
+            "CONTRIBUTING.md"
+            "SECURITY.md"
+            "LICENSE"
+            "docs/governance/README.md"
+            "docs/architecture/README.md"
+          )
+
+          required_dirs=(
+            "apps"
+            "packages"
+            "modules"
+            "infrastructure"
+            "tests"
+          )
+
+          for path in "${required_files[@]}"; do
+            test -f "$path" || { echo "::error::Missing required file: $path"; exit 1; }
+          done
+
+          for path in "${required_dirs[@]}"; do
+            test -d "$path" || { echo "::error::Missing required directory: $path"; exit 1; }
+          done
+
+          echo "Repository foundation structure is present."
