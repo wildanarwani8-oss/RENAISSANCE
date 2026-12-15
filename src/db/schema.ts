@@ -88,3 +88,22 @@ export type NewUserRecord = typeof users.$inferInsert;
 export type OrganizationRecord = typeof organizations.$inferSelect;
 export type OrganizationMembershipRecord = typeof organizationMemberships.$inferSelect;
 export type AuditEventRecord = typeof auditEvents.$inferSelect;
+
+import { index, integer, jsonb, pgTable, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { users } from "./schema";
+
+export const learningProgress = pgTable("learning_progress", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  experienceId: varchar("experience_id", { length: 120 }).notNull(),
+  currentStep: integer("current_step").notNull().default(0),
+  status: varchar("status", { length: 24 }).notNull().default("in_progress"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("learning_progress_user_experience_uq").on(table.userId, table.experienceId),
+  index("learning_progress_user_updated_idx").on(table.userId, table.updatedAt),
+  index("learning_progress_experience_idx").on(table.experienceId),
+]);
+export type LearningProgressRecord = typeof learningProgress.$inferSelect;
