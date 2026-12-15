@@ -1,51 +1,49 @@
-# Ignore list for Eagle, a PCB layout tool
+# Operating systems and editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
 
-# Backup files
-*.s#?
-*.b#?
-*.l#?
-*.b$?
-*.s$?
-*.l$?
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secret/
 
-# Eagle project file
-# It contains a serial number and references to the file structure
-# on your computer.
-# comment the following line if you want to have your project file included.
-eagle.epf
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
 
-# Autorouter files
-*.pro
-*.job
+# Common generated output
+coverage/
+dist/
+build/
+out/
+.cache/
 
-# CAM files
-*.$$$
-*.cmp
-*.ly2
-*.l15
-*.sol
-*.plc
-*.stc
-*.sts
-*.crc
-*.crs
+# Node.js (only relevant if/when Node.js is adopted)
+node_modules/
+.npm/
+.eslintcache
 
-*.dri
-*.drl
-*.gpi
-*.pls
-*.ger
-*.xln
+# Python (only relevant if/when Python is adopted)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
 
-*.drd
-*.drd.*
-
-*.s#*
-*.b#*
-
-*.info
-
-*.eps
-
-# file locks introduced since 7.x
-*.lck
+# Test and tool artifacts
+.playwright/
+test-results/
