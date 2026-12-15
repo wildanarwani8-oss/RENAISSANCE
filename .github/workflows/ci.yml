@@ -56,7 +56,7 @@ jobs:
             "src/data/ownership.ts"
             "src/shared/api/contracts.ts"
             "src/shared/api/response.ts"
-            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md",
+            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
             "docs/architecture/B8-QA-RELEASE-READINESS.md"
           )
 
