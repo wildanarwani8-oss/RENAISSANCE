@@ -67,7 +67,7 @@ jobs:
           echo "Repository, application, data and API foundation files are present."
 
       - name: Install dependencies and synchronize npm lockfile
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci
 
       - name: Run security and data-contract tests
         run: npm test
