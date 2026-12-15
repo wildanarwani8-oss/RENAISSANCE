@@ -6,7 +6,7 @@
 - HttpOnly, SameSite=Lax cookies; Secure is enabled in production. Session refresh and remote sign-out are supported.
 - Login form, session endpoint, and Supabase-backed verifier for learning-progress API requests.
 - Health endpoint now reports Supabase configuration.
-- Updated the first migration so a fresh database creates the internal users mapping before learning progress. A restricted trigger maps new Supabase Auth users to internal UUIDs. Both application tables enable RLS and have no public Data API policies.
+- Updated the first migration so a fresh database creates the internal users mapping before learning progress. A restricted trigger maps new Supabase Auth users to internal UUIDs. All five public application tables (`users`, `organizations`, `organization_memberships`, `audit_events`, `learning_progress`) have RLS enabled and no public Data API policies.
 
 ## Required environment
 - `SUPABASE_URL`: LYCEUM Supabase project URL.
@@ -15,14 +15,19 @@
 
 See `.env.example` for variable names. Do not commit real credentials or paste them into chat.
 
-## Activation steps still requiring environment access
-1. Configure the three environment variables in the non-production runtime.
+## Activation status
+- Applied `0000_data_api_foundation` and `0001_learning_progress` to the CEO-designated non-production Supabase project.
+- Confirmed all five public application tables exist, are empty, and have RLS enabled.
+- Confirmed both migration records exist and Supabase security/performance/health checks currently report no findings.
+- Live login and progress round-trip remain pending runtime configuration and a non-production test account.
+
+## Remaining runtime steps
+1. Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and server-only `DATABASE_URL` in the chosen non-production hosting environment.
 2. Enable the desired sign-in method in Supabase Auth and create/test a non-production user.
-3. Review and apply `src/db/migrations/0001_learning_progress.sql` to the designated non-production Supabase database.
-4. Verify login, session refresh, logout, and per-user progress read/write against that database.
+3. Verify login, session refresh, logout, and per-user progress read/write against that database.
 
 ## Safety boundary and current verification
 - The connected Supabase project was inspected read-only: it is healthy, but currently has no public tables and no migration history.
-- No SQL was executed against that project. Its environment classification and runtime secrets are not available here.
-- No production deployment occurred.
+- The project was explicitly designated by the CEO for non-production testing. Database migrations were applied there only. Runtime hosting and database password credentials are not available through the connected tools.
+- No production deployment or production database change occurred.
 - Automated CI verifies source contracts, migration ordering/security controls, all repository tests, TypeScript and the Next.js build. Live Auth/database activation remains pending environment configuration and migration application.
