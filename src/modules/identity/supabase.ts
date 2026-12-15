@@ -4,8 +4,8 @@ const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type SupabaseUser = { id: string; email?: string; app_metadata?: Record<string, unknown> };
-type TokenResponse = { access_token: string; refresh_token: string; expires_in?: number; user?: SupabaseUser };
+type SupabaseUser = { id: string; email?: string };
+type TokenResponse = { access_token: string; refresh_token: string; expires_in?: number };
 
 function config() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -18,7 +18,12 @@ function cookies(request: Request): Map<string, string> {
   const result = new Map<string, string>();
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
     const index = part.indexOf("=");
-    if (index > 0) {\n      try { result.set(part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())); } catch { /* Ignore malformed cookie values. */ }\n    }
+    if (index <= 0) continue;
+    try {
+      result.set(part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim()));
+    } catch {
+      // Ignore malformed cookie values.
+    }
   }
   return result;
 }
@@ -26,8 +31,15 @@ function cookies(request: Request): Map<string, string> {
 function jwtClaims(token: string): { iat: number; exp: number; iss: string; aud: string } {
   try {
     const payload = token.split(".")[1];
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { iat?: number; exp?: number };
-    return { iat: Number(claims.iat ?? 0), exp: Number(claims.exp ?? 0) };
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      iat?: number; exp?: number; iss?: string; aud?: string;
+    };
+    return {
+      iat: Number(claims.iat ?? 0),
+      exp: Number(claims.exp ?? 0),
+      iss: String(claims.iss ?? ""),
+      aud: String(claims.aud ?? ""),
+    };
   } catch {
     return { iat: 0, exp: 0, iss: "", aud: "" };
   }
@@ -53,17 +65,22 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
         if (!accessToken) return null;
         const user = await getVerifiedUser(accessToken);
         if (!user) return null;
-        const times = jwtTimes(accessToken);
-        if (!times.exp || times.exp <= Math.floor(Date.now() / 1000)) return null;
+        const times = jwtClaims(accessToken);
         const { url } = config();
+        if (
+          !times.exp ||
+          times.exp <= Math.floor(Date.now() / 1000) ||
+          times.iss !== `${url}/auth/v1` ||
+          times.aud !== "authenticated"
+        ) return null;
         return {
           id: user.id,
           roles: [],
           attributes: user.email ? { email: user.email } : {},
           identity: {
             subject: user.id,
-            issuer: `${url}/auth/v1`,
-            audience: "authenticated",
+            issuer: times.iss,
+            audience: times.aud,
             issuedAt: times.iat,
             expiresAt: times.exp,
             assuranceLevel: "standard",
@@ -75,7 +92,7 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
   };
 }
 
-export async function signInWithPassword(email: string, password: string): Promise<{ tokens: TokenResponse; user: SupabaseUser }> {
+export async function signInWithPassword(email: string, password: string): Promise<TokenResponse> {
   const { url, key } = config();
   const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: "POST",
@@ -86,9 +103,8 @@ export async function signInWithPassword(email: string, password: string): Promi
   if (!response.ok) throw new Error("AUTHENTICATION_FAILED");
   const tokens = await response.json() as TokenResponse;
   if (!tokens.access_token || !tokens.refresh_token) throw new Error("INVALID_AUTH_RESPONSE");
-  const user = await getVerifiedUser(tokens.access_token);
-  if (!user) throw new Error("IDENTITY_VERIFICATION_FAILED");
-  return { tokens, user };
+  if (!await getVerifiedUser(tokens.access_token)) throw new Error("IDENTITY_VERIFICATION_FAILED");
+  return tokens;
 }
 
 export async function refreshSession(refreshToken: string): Promise<TokenResponse> {
