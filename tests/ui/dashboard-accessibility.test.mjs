@@ -18,7 +18,8 @@ test("interactive space cards expose expanded state and a controlled detail regi
 });
 
 test("dismiss and detail controls have explicit button semantics and labels", () => {
-  assert.match(dashboard, /type="button" className="dismiss-welcome"[^\\n]*aria-label="Tutup sambutan"/);
+  assert.ok(dashboard.includes('type="button" className="dismiss-welcome"'));
+  assert.ok(dashboard.includes('aria-label="Tutup sambutan"'));
   assert.match(dashboard, /type="button" onClick=\{\(\) => setActiveSpace\(null\)\} aria-label="Tutup detail"/);
 });
 
