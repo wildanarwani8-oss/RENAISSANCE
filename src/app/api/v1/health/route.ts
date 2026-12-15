@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export function GET(): Response {
   const identityConfigured = Boolean(
-    process.env.AUTH_ISSUER_URL && process.env.AUTH_CLIENT_ID,
+    process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY,
   );
 
   return apiSuccess({
