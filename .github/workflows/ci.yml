@@ -35,7 +35,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           required_files=(
             "README.md"
             "CONTRIBUTING.md"
@@ -56,26 +55,27 @@ jobs:
             "src/data/ownership.ts"
             "src/shared/api/contracts.ts"
             "src/shared/api/response.ts"
+            "src/shared/modules/catalog.ts"
+            "src/app/api/v1/session/route.ts"
+            "src/app/api/v1/modules/route.ts"
+            "src/app/login/page.tsx"
             "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
             "docs/architecture/B8-QA-RELEASE-READINESS.md"
+            "docs/architecture/B9-APPLICATION-INTEGRATION.md"
           )
-
           required_dirs=("apps" "packages" "modules" "infrastructure" "tests")
-
           for path in "${required_files[@]}"; do
             test -f "$path" || { echo "::error::Missing required file: $path"; exit 1; }
           done
-
           for path in "${required_dirs[@]}"; do
             test -d "$path" || { echo "::error::Missing required directory: $path"; exit 1; }
           done
+          echo "Repository, application, integration and API files are present."
 
-          echo "Repository, application, data and API foundation files are present."
-
-      - name: Install dependencies and synchronize npm lockfile
+      - name: Install dependencies
         run: npm ci
 
-      - name: Run security and data-contract tests
+      - name: Run security, data and integration tests
         run: npm test
 
       - name: Type-check
