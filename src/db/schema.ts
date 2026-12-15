@@ -13,7 +13,7 @@ import {
 export const users = pgTable(
   "users",
   {
-    id: uuid("id").defaultRandom().primaryKey(),
+    id: uuid("id").primaryKey(),
     identityIssuer: varchar("identity_issuer", { length: 500 }).notNull(),
     identitySubject: varchar("identity_subject", { length: 500 }).notNull(),
     email: varchar("email", { length: 320 }),
