@@ -55,10 +55,11 @@ export function authorize(
   }
 
   const attributes = {
-    ...principal.attributes,
-    ...(resource.attributes ?? {}),
-    ...(context.attributes ?? {}),
+    ...Object.fromEntries(Object.entries(principal.attributes).map(([key, value]) => [`principal.${key}`, value])),
+    ...Object.fromEntries(Object.entries(resource.attributes ?? {}).map(([key, value]) => [`resource.${key}`, value])),
+    ...Object.fromEntries(Object.entries(context.attributes ?? {}).map(([key, value]) => [`context.${key}`, value])),
     "resource.ownerId": resource.ownerId ?? "",
+    "resource.id": resource.id,
     "principal.id": principal.id,
   };
 
