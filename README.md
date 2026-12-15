@@ -1,37 +1,58 @@
 # RENAISSANCE
 
-RENAISSANCE is the repository foundation for the LYCEUM | IX initiative.
+RENAISSANCE is the engineering repository for **LYCEUM | IX — Imperial Academy**.
 
 ## Project status
 
-This repository is in its foundation stage. Architecture and governance baselines are being consolidated before implementation choices are finalized.
+The repository foundation is in place and the first application shell is under construction.
 
 - Product direction: LYCEUM | IX, Imperial Academy.
-- Governance: the CEO is the final decision-maker for scope and consequential actions.
+- Experience direction: mobile-first, 2D-first, Indonesian-first.
+- Architecture direction: modular monolith with explicit module contracts.
+- Application: Next.js App Router with TypeScript.
+- Runtime line: Node.js 26 LTS.
+- Data direction: PostgreSQL with Drizzle ORM (database integration is not yet implemented).
 - Engineering source of truth: this GitHub repository.
-- Technology stack: OPEN. No language, framework, database, hosting provider, or deployment platform is selected by this foundation package.
+- Governance: the CEO is the final decision-maker for consequential project scope and production outcomes.
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `apps/` | Future application workspaces |
-| `packages/` | Future shared packages |
-| `modules/` | Future capability modules |
-| `infrastructure/` | Infrastructure definitions, when separately authorized |
+| `src/app/` | Current Next.js application shell |
+| `apps/` | Future independently deployable application workspaces, if needed |
+| `packages/` | Shared libraries and tooling |
+| `modules/` | Logical capability modules and contracts |
+| `infrastructure/` | Infrastructure definitions, when authorized |
 | `docs/governance/` | Governance and engineering controls |
 | `docs/architecture/` | Architecture records and decisions |
-| `tests/` | Future automated tests |
+| `tests/` | Automated test suites |
 | `.github/workflows/` | Repository automation |
 
-Directories are placeholders only. They do not imply that an application, service, module, or infrastructure component has been selected or implemented.
+Placeholder directories do not imply that a separate deployable service or infrastructure component has been selected.
 
-## Getting started
+## Run locally
 
-There is no application runtime or dependency installation step yet. Review the governance and architecture documentation before proposing implementation work.
+Requirements: Node.js 26 and npm.
 
-## Decision and change control
+```bash
+npm install
+npm run dev
+```
 
-Approval of a design or plan does not automatically authorize implementation, commits, pushes, merges, releases, deployments, production migrations, paid services, or infrastructure changes. Obtain the required explicit approval for each applicable action.
+Open http://localhost:3000.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Available checks:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+## Current implementation boundary
+
+The current increment provides the responsive LYCEUM entry screen and application build foundation.
+
+Not yet implemented: database provisioning or migrations, identity provider, authorization policies, production secrets, hosting, AI provider integration, AINUN execution privileges, and academic workflows. No production deployment is configured.
+
+See [Application Foundation](docs/architecture/BUILD-FOUNDATION.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
