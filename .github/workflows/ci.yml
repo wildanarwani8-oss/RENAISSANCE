@@ -1,8 +1,11 @@
-name: Repository Foundation Checks
+name: Repository and Application Checks
 
 on:
   push:
-    branches: ["main", "cp-52-repository-foundation"]
+    branches:
+      - main
+      - cp-52-repository-foundation
+      - build/b3-application-foundation
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -11,12 +14,17 @@ permissions:
   contents: read
 
 jobs:
-  foundation-checks:
-    name: Foundation structure
+  application-checks:
+    name: Foundation and application
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
 
       - name: Verify foundation files and directories
         shell: bash
@@ -30,6 +38,11 @@ jobs:
             "LICENSE"
             "docs/governance/README.md"
             "docs/architecture/README.md"
+            "docs/architecture/BUILD-FOUNDATION.md"
+            "package.json"
+            "tsconfig.json"
+            "src/app/layout.tsx"
+            "src/app/page.tsx"
           )
 
           required_dirs=(
@@ -48,4 +61,13 @@ jobs:
             test -d "$path" || { echo "::error::Missing required directory: $path"; exit 1; }
           done
 
-          echo "Repository foundation structure is present."
+          echo "Repository and application foundation structure is present."
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build application
+        run: npm run build
