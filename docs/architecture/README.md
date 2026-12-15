@@ -1,21 +1,28 @@
 # Architecture Documentation
 
-This directory is reserved for architecture baselines, diagrams, interface contracts, and Architecture Decision Records (ADRs).
+This directory contains architecture baselines, diagrams, interface contracts, and Architecture Decision Records (ADRs).
 
-## Current state
+## Approved baseline
 
-- Overall architecture: design baseline under consolidation.
-- Technology stack: OPEN.
-- Runtime and deployment topology: OPEN.
-- Database and storage selection: OPEN.
-- Application and module inventory: OPEN.
-- Integration contracts: subject to individual review and approval.
+- Technology baseline (CP-53): TypeScript, Next.js, PostgreSQL, and Drizzle ORM.
+- Application architecture: modular monolith with contract-led module boundaries.
+- Experience: mobile-first, 2D-first, Indonesian-first.
+- Runtime baseline: Node.js 26 LTS for the current application foundation.
 
-## Rules
+## Decisions still open
+
+- Identity provider and authentication protocol.
+- Hosting provider and deployment topology.
+- Database provisioning and physical topology.
+- Storage provider and operational retention.
+- Final application/module inventory and detailed contracts.
+- AINUN Core technical boundary and AI provider.
+
+## Governance
 
 1. Do not treat placeholder folders as approved product or service boundaries.
-2. Do not select a final technology solely because a template or workflow uses it.
-3. Record significant decisions as ADRs with context, options, consequences, status, and approval evidence.
-4. Mark unvalidated assumptions clearly. Do not describe conceptual compatibility as tested compatibility.
+2. Record significant decisions as ADRs with context, options, consequences, status, and approval evidence.
+3. Mark unvalidated assumptions clearly. Do not describe conceptual compatibility as tested compatibility.
+4. Keep production infrastructure, secrets, database provisioning, and migrations outside this foundation increment unless separately planned and authorized.
 
-No application code or infrastructure is introduced by this document.
+The approved technology baseline is a design decision, not evidence that database services or production infrastructure have been provisioned.
