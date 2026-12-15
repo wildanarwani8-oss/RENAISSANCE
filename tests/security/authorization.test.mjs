@@ -40,7 +40,7 @@ test("RBAC and ABAC policy allows a matching principal", () => {
       roles: ["educator"],
       actions: ["course:update"],
       resourceTypes: ["course"],
-      conditions: { department: "science" },
+      conditions: { "principal.department": "science", "resource.department": "science" },
     }],
   );
   assert.equal(result.allowed, true);
