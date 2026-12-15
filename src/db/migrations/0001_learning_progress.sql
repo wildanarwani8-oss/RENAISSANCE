@@ -43,6 +43,11 @@ CREATE TRIGGER on_auth_user_created_lyceum
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION private.handle_new_lyceum_auth_user();
 
+INSERT INTO public.users (id, identity_subject, email, display_name)
+SELECT id, id::text, email, NULLIF(raw_user_meta_data ->> 'full_name', '')
+FROM auth.users
+ON CONFLICT (id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS public.learning_progress (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
