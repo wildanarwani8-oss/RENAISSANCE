@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   application-checks:
@@ -57,20 +57,14 @@ jobs:
 
           echo "Repository and application foundation structure is present."
 
-      - name: Bootstrap lockfile once, then install reproducibly
+      - name: Create lockfile if absent and install dependencies
         shell: bash
         run: |
           set -euo pipefail
           if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "build(cp-53): add reproducible npm lockfile"
-            target_branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-            git push origin "HEAD:${target_branch}"
+            npm install --package-lock-only --no-audit --no-fund
           fi
-          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
 
       - name: Type-check
         run: npm run typecheck
