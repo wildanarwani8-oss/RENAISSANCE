@@ -1,6 +1,6 @@
 # B3 — Application Foundation
 
-Status: implementation started; runtime verification pending.
+Status: B3 application shell verified by CI. B4 identity/security foundation added on the same working branch; see IDENTITY-SECURITY-FOUNDATION.md.
 
 ## Approved baseline
 
