@@ -28,7 +28,7 @@ export default async function SpacePage({
           {selected.detail} Fitur pembelajaran dan data operasional ruang ini
           akan diaktifkan bertahap setelah fondasi modul siap.
         </p>
-        <Link className="primary-link" href="/">Kembali ke beranda <span>↗</span></Link>
+        <Link className="primary-link" href={`/learn?module=${selected.id}`}>Jelajahi materi ruang ini <span>↗</span></Link><Link className="learning-back destination-back" href="/">Kembali ke beranda</Link>
       </div>
     </main>
   );

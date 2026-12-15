@@ -70,11 +70,11 @@ export default function Dashboard() {
         <p className="nav-caption">RUANG UTAMA</p>
         <nav className="side-nav" aria-label="Navigasi utama">
           <a className="nav-item active" href="#home" aria-current="page"><span aria-hidden="true">⌂</span> Beranda</a>
-          <a className="nav-item" href="#learning"><span aria-hidden="true">▤</span> Ruang belajar</a>
+          <a className="nav-item" href="/learn"><span aria-hidden="true">▤</span> Mulai belajar</a>
           <a className="nav-item" href="#foundations"><span aria-hidden="true">◈</span> Fondasi sistem</a>
           <a className="nav-item" href="/login"><span aria-hidden="true">↗</span> Masuk</a>
         </nav>
-        <div className="sidebar-bottom"><span className="status-dot" /> LYCEUM preview <small>BUILD B9</small></div>
+        <div className="sidebar-bottom"><span className="status-dot" /> LYCEUM preview <small>BUILD B10</small></div>
       </aside>
 
       <section className="workspace" id="home">
@@ -89,7 +89,7 @@ export default function Dashboard() {
               <p className="eyebrow">THE RENAISSANCE OF LEARNING</p>
               <h1>Selamat datang di <em>LYCEUM.</em></h1>
               <p>Belajar bukan sekadar mengetahui. Belajar adalah menjadi. Temukan ruang untuk belajar, mencipta, dan bertumbuh.</p>
-              <a className="primary-link" href="#learning">Jelajahi ruang belajar <span>↗</span></a>
+              <a className="primary-link" href="/learn">Jelajahi pengalaman belajar <span>↗</span></a>
             </div>
             <div className="welcome-emblem" aria-hidden="true"><span>✳</span><strong>IX</strong><small>LEARN · CREATE · GROW</small></div>
             <button type="button" className="dismiss-welcome" onClick={() => setShowWelcome(false)} aria-label="Tutup sambutan">×</button>
