@@ -53,6 +53,6 @@ npm run build
 
 The current increment provides the responsive LYCEUM entry screen and application build foundation.
 
-Not yet implemented: database provisioning or migrations, identity provider, authorization policies, production secrets, hosting, AI provider integration, AINUN execution privileges, and academic workflows. No production deployment is configured.
+Implemented in B4: provider-neutral identity contracts, fail-closed RBAC + ABAC policy evaluation, baseline browser security headers, and automated authorization tests. Not yet implemented: live identity provider, login/session lifecycle, database-backed identity and policy persistence, production secrets, hosting, AI provider integration, AINUN execution privileges, and academic workflows. No production deployment is configured.
 
 See [Application Foundation](docs/architecture/BUILD-FOUNDATION.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md).
