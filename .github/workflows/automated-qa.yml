@@ -1,0 +1,84 @@
+name: Renaissance Automated QA
+
+on:
+  pull_request:
+    branches: ["main"]
+  push:
+    branches:
+      - test/renaissance-automated-qa
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renaissance-qa-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  automated-qa:
+    name: Unit, browser and PWA checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci
+
+      - name: Install temporary QA tools without changing the lockfile
+        run: npm install --no-save --package-lock=false vitest@3.2.4 @playwright/test@1.56.1 @lhci/cli@0.15.1
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run existing security, data and integration tests
+        run: npm test
+
+      - name: Run Vitest unit checks
+        run: npx vitest run
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build application
+        run: npm run build
+
+      - name: Run Playwright browser checks
+        run: npx playwright test
+
+      - name: Start production build for Lighthouse
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/renaissance-next.log 2>&1 &
+          echo $! > /tmp/renaissance-next.pid
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/renaissance-next.log
+          exit 1
+
+      - name: Run Lighthouse CI
+        run: npx lhci autorun
+
+      - name: Upload QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renaissance-qa-reports
+          path: |
+            playwright-report/
+            test-results/
+            .lighthouseci/
+            /tmp/renaissance-next.log
+          if-no-files-found: ignore
+          retention-days: 14
