@@ -19,3 +19,17 @@
 @media(max-width:760px){.experience-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-card{min-height:260px}.learning-intro h1,.experience-intro h1{font-size:42px}}
 @media(max-width:520px){.experience-grid{grid-template-columns:1fr}.experience-card{min-height:220px}.catalog-controls{padding:15px}.player-heading{font-size:8px}.learning-page{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){.progress-track span{transition:none}}
+
+/* Personal PWA and offline workspace */
+.offline-workspace{margin:0 0 44px;padding:22px;border:1px solid rgba(215,183,119,.25);background:linear-gradient(135deg,#17243c,#121c30)}
+.offline-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.offline-workspace-heading h2{margin:8px 0 0;font:400 25px Georgia,"Times New Roman",serif}
+.network-pill{padding:7px 10px;border:1px solid var(--line);font-size:8px;letter-spacing:.13em}
+.network-pill.online{border-color:rgba(155,197,167,.4);color:var(--green)}
+.network-pill.offline{border-color:rgba(215,183,119,.5);color:var(--gold)}
+.offline-workspace-copy{max-width:700px;margin:12px 0 18px;color:var(--muted);font-size:10px;line-height:1.7}
+.offline-note-label{display:block;margin-bottom:8px;color:var(--gold);font-size:9px;letter-spacing:.1em}
+.offline-workspace textarea{display:block;width:100%;min-height:120px;resize:vertical;padding:13px;border:1px solid rgba(215,183,119,.22);border-radius:0;background:#0f192c;color:var(--paper);font:12px/1.7 Arial,Helvetica,sans-serif}
+.offline-workspace textarea:focus{outline:1px solid var(--gold);outline-offset:2px}
+.offline-note-footer{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:#8793a7;font-size:9px}
+@media(max-width:650px){.offline-workspace{padding:17px;margin-bottom:34px}.offline-workspace-heading h2{font-size:22px}}
