@@ -79,14 +79,23 @@ const handler = createMcpHandler((server) => {
     },
     async ({ limit, branch, pageToken }) => {
       try {
-        const query = new URLSearchParams({ "page-size": String(limit) });
+        const query = new URLSearchParams();
         if (branch) query.set("branch", branch);
         if (pageToken) query.set("page-token", pageToken);
-        return output(
-          await circleCiGet(
-            `/project/${projectPath()}/pipeline?${query.toString()}`,
-          ),
+        const suffix = query.size ? `?${query.toString()}` : "";
+        const data = await circleCiGet(
+          `/project/${projectPath()}/pipeline${suffix}`,
         );
+        if (
+          data &&
+          typeof data === "object" &&
+          "items" in data &&
+          Array.isArray((data as { items: unknown[] }).items)
+        ) {
+          const page = data as { items: unknown[]; [key: string]: unknown };
+          return output({ ...page, items: page.items.slice(0, limit) });
+        }
+        return output(data);
       } catch (error) {
         return failure(error);
       }
