@@ -5,6 +5,7 @@ import { z } from "zod";
 const PROJECT_SLUG =
   process.env.CIRCLECI_PROJECT_SLUG ?? "gh/wildanarwani8-oss/RENAISSANCE";
 const API_BASE = "https://circleci.com/api/v2";
+const API_V3_BASE = "https://circleci.com/api/v3";
 
 function bearerMatches(request: Request): boolean {
   const expected = process.env.MCP_ACCESS_TOKEN;
@@ -43,6 +44,27 @@ async function circleCiGet(path: string): Promise<unknown> {
   }
 
   return response.json();
+}
+
+async function circleCiGetText(path: string): Promise<string> {
+  const token = process.env.CIRCLECI_API_TOKEN;
+  if (!token) throw new Error("CircleCI API credentials are not configured.");
+
+  const response = await fetch(`${API_V3_BASE}${path}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "text/plain, application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`CircleCI API returned HTTP ${response.status}.`);
+  }
+
+  return response.text();
 }
 
 function output(data: unknown) {
@@ -142,14 +164,42 @@ const handler = createMcpHandler((server) => {
     "circleci_get_job_details",
     {
       title: "Get CircleCI job details",
-      description: "Read status and metadata for a job in Renaissance.",
-      inputSchema: z.object({ jobNumber: z.number().int().positive() }),
+      description: "Read status, metadata, and step information for a CircleCI job UUID.",
+      inputSchema: z.object({ jobId: z.string().uuid() }),
     },
-    async ({ jobNumber }) => {
+    async ({ jobId }) => {
       try {
         return output(
-          await circleCiGet(`/project/${projectPath()}/${jobNumber}`),
+          await circleCiGet(`/jobs/${encodeURIComponent(jobId)}`),
         );
+      } catch (error) {
+        return failure(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "circleci_get_job_step_output",
+    {
+      title: "Get CircleCI job step output",
+      description:
+        "Read condensed stdout for one job step using the CircleCI API v3. Requires the job UUID, parallel execution index, and step number.",
+      inputSchema: z.object({
+        jobId: z.string().uuid(),
+        execution: z.number().int().min(0).max(100),
+        stepNumber: z.number().int().min(0).max(500),
+      }),
+    },
+    async ({ jobId, execution, stepNumber }) => {
+      try {
+        const query = new URLSearchParams({
+          "filter[execution]": String(execution),
+          "filter[step_num]": String(stepNumber),
+        });
+        const text = await circleCiGetText(
+          `/jobs/${encodeURIComponent(jobId)}/stdout/condensed?${query.toString()}`,
+        );
+        return output(text);
       } catch (error) {
         return failure(error);
       }
