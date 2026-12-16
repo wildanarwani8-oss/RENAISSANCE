@@ -46,6 +46,27 @@ async function circleCiGet(path: string): Promise<unknown> {
   return response.json();
 }
 
+async function circleCiGetV3(path: string): Promise<unknown> {
+  const token = process.env.CIRCLECI_API_TOKEN;
+  if (!token) throw new Error("CircleCI API credentials are not configured.");
+
+  const response = await fetch(`${API_V3_BASE}${path}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`CircleCI API returned HTTP ${response.status}.`);
+  }
+
+  return response.json();
+}
+
 async function circleCiGetText(path: string): Promise<string> {
   const token = process.env.CIRCLECI_API_TOKEN;
   if (!token) throw new Error("CircleCI API credentials are not configured.");
@@ -170,7 +191,7 @@ const handler = createMcpHandler((server) => {
     async ({ jobId }) => {
       try {
         return output(
-          await circleCiGet(`/jobs/${encodeURIComponent(jobId)}`),
+          await circleCiGetV3(`/jobs/${encodeURIComponent(jobId)}`),
         );
       } catch (error) {
         return failure(error);
