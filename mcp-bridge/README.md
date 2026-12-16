@@ -9,10 +9,11 @@ An isolated Next.js service exposing **read-only** CircleCI QA information for
 - `circleci_get_pipeline_workflows`
 - `circleci_get_workflow_jobs`
 - `circleci_get_job_details`
+- `circleci_get_job_step_output`
 - `circleci_get_job_tests`
 - `circleci_get_job_artifacts`
 
-The bridge makes CircleCI API v2 **GET requests only**. It does not trigger,
+The bridge makes CircleCI API v2 and v3 **GET requests only**. It does not trigger,
 rerun, cancel, approve, or modify pipelines, workflows, jobs, artifacts,
 repository content, or deployments. The project slug is fixed by the
 `CIRCLECI_PROJECT_SLUG` environment variable and defaults to the Renaissance
@@ -57,8 +58,8 @@ The MCP endpoint is `/api/mcp`. Send
 - The upstream CircleCI credential is never returned to a tool caller.
 - Tool errors expose HTTP status only, not upstream response bodies.
 - Output is capped at 30,000 characters.
-- The API v2 personal token created manually in CircleCI may have broad
-  account permissions; this bridge itself exposes only GET operations. Keep it
+- The CircleCI personal token created manually in CircleCI may have broad
+  account permissions; this bridge itself exposes only GET operations across API v2 and v3. Keep it
   in Vercel server-side environment variables and rotate it if exposed.
 
 ## ChatGPT connection compatibility
