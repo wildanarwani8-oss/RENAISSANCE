@@ -32,8 +32,11 @@ self.addEventListener("fetch", (event) => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
-        return response;
+        if (response.ok) {
+          await cache.put(request, response.clone());
+          return response;
+        }
+        return (await cache.match(request)) || (await cache.match(url.pathname)) || (await cache.match("/")) || response;
       } catch {
         return (await cache.match(request)) || (await cache.match(url.pathname)) || (await cache.match("/")) || Response.error();
       }
@@ -41,7 +44,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || /\\.(?:css|js|woff2?|png|jpg|jpeg|webp|ico)$/i.test(url.pathname)) {
+  if (url.pathname.startsWith("/_next/static/") || /\.(?:css|js|woff2?|png|jpg|jpeg|webp|ico)$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       const cached = await cache.match(request);
