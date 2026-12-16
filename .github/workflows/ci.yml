@@ -1,0 +1,85 @@
+name: Repository and Application Checks
+
+on:
+  push:
+    branches:
+      - main
+      - cp-52-repository-foundation
+      - build/b3-application-foundation
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lyceum-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  application-checks:
+    name: Foundation and application
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Verify foundation files and directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            "README.md"
+            "CONTRIBUTING.md"
+            "SECURITY.md"
+            "LICENSE"
+            "docs/governance/README.md"
+            "docs/architecture/README.md"
+            "docs/architecture/BUILD-FOUNDATION.md"
+            "docs/architecture/DATA-API-FOUNDATION.md"
+            "package.json"
+            "tsconfig.json"
+            "src/app/layout.tsx"
+            "src/app/page.tsx"
+            "src/modules/identity/contracts.ts"
+            "src/modules/authorization/policy.ts"
+            "src/db/schema.ts"
+            "src/db/client.ts"
+            "src/data/ownership.ts"
+            "src/shared/api/contracts.ts"
+            "src/shared/api/response.ts"
+            "src/shared/modules/catalog.ts"
+            "src/app/api/v1/session/route.ts"
+            "src/app/api/v1/modules/route.ts"
+            "src/app/login/page.tsx"
+            "docs/architecture/IDENTITY-SECURITY-FOUNDATION.md"
+            "docs/architecture/B8-QA-RELEASE-READINESS.md"
+            "docs/architecture/B9-APPLICATION-INTEGRATION.md"
+          )
+          required_dirs=("apps" "packages" "modules" "infrastructure" "tests")
+          for path in "${required_files[@]}"; do
+            test -f "$path" || { echo "::error::Missing required file: $path"; exit 1; }
+          done
+          for path in "${required_dirs[@]}"; do
+            test -d "$path" || { echo "::error::Missing required directory: $path"; exit 1; }
+          done
+          echo "Repository, application, integration and API files are present."
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run security, data and integration tests
+        run: npm test
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build application
+        run: npm run build
