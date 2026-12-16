@@ -1,0 +1,72 @@
+version: 2.1
+
+jobs:
+  renaissance-qa:
+    docker:
+      - image: cimg/node:26.2
+    working_directory: ~/project
+    resource_class: small
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "package-lock.json" }}
+            - npm-v1-
+      - run:
+          name: Install locked project dependencies
+          command: npm ci
+      - save_cache:
+          key: npm-v1-{{ checksum "package-lock.json" }}
+          paths:
+            - ~/.npm
+      - run:
+          name: Install browser QA tools
+          command: |
+            npm install --no-save --package-lock=false vitest@3.2.4 @playwright/test@1.56.1 @lhci/cli@0.15.1
+            npx playwright install --with-deps chromium
+      - run:
+          name: Existing security, data and integration tests
+          command: npm test
+      - run:
+          name: Vitest PWA unit tests
+          command: npx vitest run
+      - run:
+          name: TypeScript validation
+          command: npm run typecheck
+      - run:
+          name: Production build
+          command: npm run build
+      - run:
+          name: Playwright mobile browser tests
+          command: npx playwright test
+      - run:
+          name: Lighthouse CI
+          command: |
+            npm run start -- --hostname 127.0.0.1 > /tmp/renaissance-next.log 2>&1 &
+            SERVER_PID=$!
+            trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then
+                npx lhci autorun
+                exit $?
+              fi
+              sleep 2
+            done
+            cat /tmp/renaissance-next.log
+            exit 1
+      - store_test_results:
+          path: test-results
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: .lighthouseci
+          destination: lighthouseci
+      - store_artifacts:
+          path: /tmp/renaissance-next.log
+          destination: renaissance-next.log
+
+workflows:
+  renaissance-qa:
+    jobs:
+      - renaissance-qa
