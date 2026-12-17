@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val themePreferences = ThemePreferenceRepository(applicationContext)
+        val ainunDrafts = AinunDraftRepository(applicationContext)
         setContent {
             val savedThemeId by themePreferences.themeId.collectAsStateWithLifecycle(
                 initialValue = ThemePreset.RENAISSANCE_COSMIC_INTELLIGENCE.id
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
             RenaissanceTheme(preset = renderedPreset) {
                 RenaissanceApp(
                     activePreset = activePreset,
+                    ainunDrafts = ainunDrafts,
                     previewThemeId = previewThemeId,
                     onPreviewTheme = { previewThemeId = it },
                     onApplyTheme = { presetId ->
@@ -81,6 +83,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RenaissanceApp(
     activePreset: ThemePreset,
+    ainunDrafts: AinunDraftRepository,
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
@@ -116,6 +119,7 @@ private fun RenaissanceApp(
             } else {
                 DestinationScreen(
                     destination = selectedDestination,
+                    ainunDrafts = ainunDrafts,
                     activePreset = activePreset,
                     previewThemeId = previewThemeId,
                     onPreviewTheme = onPreviewTheme,
@@ -130,6 +134,7 @@ private fun RenaissanceApp(
 @Composable
 private fun DestinationScreen(
     destination: String,
+    ainunDrafts: AinunDraftRepository,
     activePreset: ThemePreset,
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
@@ -154,7 +159,7 @@ private fun DestinationScreen(
                 Text("RENAISSANCE  /  $destination".uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
                 Text(destination, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
                 if (destination == "AINUN") {
-                    AinunPanel()
+                    AinunInteractionScreen(repository = ainunDrafts)
                 } else {
                     Text(
                         "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
