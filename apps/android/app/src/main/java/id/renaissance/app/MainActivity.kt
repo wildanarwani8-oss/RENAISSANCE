@@ -104,7 +104,7 @@ private fun RenaissanceApp(
                         selected = selectedDestination == label,
                         onClick = { selectedDestination = label },
                         icon = { Text(symbol, fontSize = 18.sp) },
-                        label = { Text(label, fontSize = 9.sp, maxMaterialTheme.colorScheme.outlines = 1) }
+                        label = { Text(label, fontSize = 9.sp, maxLines = 1) }
                     )
                 }
             }
@@ -154,7 +154,7 @@ private fun DestinationScreen(
                 Text("RENAISSANCE  /  $destination".uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
                 Text(destination, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
                 if (destination == "AINUN") {
-                    AinunMaterialTheme.colorScheme.surface()
+                    AinunPanel()
                 } else {
                     Text(
                         "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
@@ -277,7 +277,7 @@ private fun RenaissanceHome(onNavigate: (String) -> Unit) {
                 Text("LYCEUM  /  BERANDA", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 2.sp)
                 Text("Ruang tumbuh dan berkarya", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 15.sp)
             }
-            HeroMaterialTheme.colorScheme.surface()
+            HeroPanel()
             OverviewStrip()
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Text("YOUR WORLD, YOUR JOURNEY", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
@@ -287,7 +287,7 @@ private fun RenaissanceHome(onNavigate: (String) -> Unit) {
                 SpaceCard("02", "CREATE & PLAY", "Faber Ludens", "Ruang eksplorasi, kreativitas, dan pengalaman belajar.") { onNavigate("Studio") }
                 SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.") { onNavigate("Studio") }
             }
-            AinunMaterialTheme.colorScheme.surface()
+            AinunPanel()
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline).padding(16.dp),
@@ -328,7 +328,7 @@ private fun BrandHeader() {
 }
 
 @Composable
-private fun HeroMaterialTheme.colorScheme.surface() {
+private fun HeroPanel() {
     Column(
         modifier = Modifier.fillMaxWidth()
             .background(Brush.radialGradient(listOf(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)))
@@ -383,7 +383,7 @@ private fun SpaceCard(number: String, tag: String, title: String, description: S
 }
 
 @Composable
-private fun AinunMaterialTheme.colorScheme.surface() {
+private fun AinunPanel() {
     Column(
         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)).padding(19.dp),

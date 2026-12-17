@@ -138,6 +138,9 @@ jobs:
           gradle --version
           test "$(gradle --version | grep -c 'Gradle 8.13')" -ge 1
 
+      - name: Run Android unit tests
+        run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
+
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
 
