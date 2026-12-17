@@ -35,4 +35,4 @@ Preserve original filenames and source files. Never overwrite an original. Recor
 
 The Renaissance repository audit did not find verified master logo artwork for these five identities. Existing portraits, character art, and branding reference sheets are not substitutes for clean master logos. Therefore this directory intentionally contains no fabricated master logo and no launcher/splash resource wired to an unverified image.
 
-See [the implementation record](../../../docs/brand/CP-R2.7-IMPLEMENTATION.md) for current evidence, export rules, and remaining gates.
+See the [visual source register](../../../docs/brand/CP-R2.7-SOURCE-REGISTER.md) for located source candidates and the [implementation record](../../../docs/brand/CP-R2.7-IMPLEMENTATION.md) for export rules and remaining gates.
