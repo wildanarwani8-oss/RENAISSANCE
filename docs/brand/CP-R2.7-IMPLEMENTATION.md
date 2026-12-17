@@ -21,6 +21,10 @@ The existing brand audit `docs/brand/CP-R2.2-ASSET-AUDIT.md` records that the re
 
 The supplemental audit `docs/brand/CP-R2.2-SUPPLEMENTAL-REFERENCE-SEARCH.md` found AINUN portraits and Faber-related UI/world references in related repositories, but did not verify official clean master logos. Those references must not be promoted to production masters.
 
+A subsequent Library and repository pass located two additional visual references: `Lembar Identitas Akademi Lyceum Berlapis Emas.png` and `Emblem Akademi Ainun Core Berjaya.png` in the account Library. Both are 1536×1024 composite identity/presentation sheets. Visual inspection confirms useful design direction for AQUILA, AINUN CORE, LYCEUM | IX, and FABER LUDENS, but neither is an isolated, transparent master logo. The sheets contain multiple variants and surrounding presentation artwork, so cropping them into production assets remains disallowed until an individual crop is explicitly accepted as a master.
+
+Related repositories also contain visual candidates under `LYCEUM-IX-IMPERIAL-ACADEMY/public/assets/aistudio/` and `LYCEUM-IX-FABER-LUDENS-origins/public/assets/aistudio/`. Their filenames and tree entries are inventoried in `docs/brand/CP-R2.7-SOURCE-REGISTER.md`; they are candidates only until the actual pixels and provenance are inspected. No dedicated Renaissance identity master was verified.
+
 ## 3. Android export specification
 
 ### Adaptive launcher icon
@@ -92,11 +96,11 @@ Recommended formats:
 | Item | Status |
 |---|---|
 | Asset intake structure and policy | IMPLEMENTED |
-| Five verified master logo sources | BLOCKED: source artwork not yet verified |
-| Transparent master exports | NOT_RUN |
-| Adaptive launcher resources | BLOCKED: approved source artwork required |
-| Splash resources and theme wiring | BLOCKED: approved source artwork required |
-| Notification glyph | BLOCKED: approved identity direction required |
+| Five verified master logo sources | BLOCKED: only composite reference sheets and uninspected repository candidates found |
+| Transparent master exports | BLOCKED: no isolated approved master source |
+| Adaptive launcher resources | BLOCKED: approved isolated identity mark required |
+| Splash resources and theme wiring | BLOCKED: approved isolated identity mark required |
+| Notification glyph | BLOCKED: approved simplified monochrome master required |
 | Asset manifest with real hashes | NOT_RUN |
 | Gradle build and APK verification | NOT_RUN |
 | Physical-device visual QC | NOT_RUN |
