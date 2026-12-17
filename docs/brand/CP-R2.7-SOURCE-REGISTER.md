@@ -22,6 +22,17 @@ Library file identifiers:
 
 The following image paths exist in repository trees. Their presence is verified; their role as master artwork is **not** verified.
 
+### `wildanarwani8-oss/new-lyceum`
+- `01-aqila-crest-original-reference.webp` — explicitly named original-reference candidate; binary visual inspection and approval record still required.
+- `02-aqila-crest-ainun-core-inside-candidate.webp` — explicitly named composite candidate; not an approved standalone master.
+- `Emblem Nun-AI AINUN CORE.png`
+- `Lambang Elang Akademi Ainun Core.png`
+- `Lambang Elang Biru Keemasan Ainun Core.png`
+- `Lencana Akademi Lyceum IX Qarun Langit.png`
+- `Lencana Aqila Emas Lyceum IX.png`
+
+These files are confirmed in the repository tree. Filenames and tree presence alone do not establish visual fidelity, transparency, or approval.
+
 ### `wildanarwani8-oss/LYCEUM-IX-IMPERIAL-ACADEMY`
 - `public/assets/aistudio/Akademi_Imperial_Lyceum_IX_Sunda-Romawi__1__38ec3692.png`
 - `public/assets/aistudio/Gambar_ChatGPT_4_Des_2026__22.55.22_f5d63461.png`
@@ -44,7 +55,7 @@ The following image paths exist in repository trees. Their presence is verified;
 
 | Identity | Current evidence | Status |
 |---|---|---|
-| AQUILA | Eagle emblem appears in both composite sheets; other repository image candidates exist | PARTIALLY_IDENTIFIED / MASTER_NOT_VERIFIED |
+| AQUILA | Eagle emblem appears in both composite sheets; a separately named original-reference WebP exists in `new-lyceum` | PARTIALLY_IDENTIFIED / SOURCE_CANDIDATE_REQUIRES_VISUAL_QC |
 | AINUN CORE | Nun+AI shield and eagle appear in both composite sheets; standalone master not verified | PARTIALLY_IDENTIFIED / MASTER_NOT_VERIFIED |
 | LYCEUM | IX | Wordmark appears in composite sheets; isolated wordmark not verified | PARTIALLY_IDENTIFIED / MASTER_NOT_VERIFIED |
 | FABER LUDENS | Wordmark and book symbol appear in composite sheets; standalone logo not verified | PARTIALLY_IDENTIFIED / MASTER_NOT_VERIFIED |
