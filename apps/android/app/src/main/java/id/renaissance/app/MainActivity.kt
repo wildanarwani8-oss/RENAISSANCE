@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,10 +22,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -57,13 +65,71 @@ class MainActivity : ComponentActivity() {
                     onBackground = Paper,
                     onSurface = Paper
                 )
-            ) { RenaissanceHome() }
+            ) { RenaissanceApp() }
         }
     }
 }
 
 @Composable
-private fun RenaissanceHome() {
+private fun RenaissanceApp() {
+    val destinations = listOf(
+        "Beranda" to "⌂",
+        "Akademi" to "A",
+        "AINUN" to "✦",
+        "Studio" to "▣",
+        "Ruang Saya" to "●"
+    )
+    var selectedDestination by remember { mutableStateOf("Beranda") }
+
+    Scaffold(
+        containerColor = Ink,
+        bottomBar = {
+            NavigationBar(containerColor = Panel) {
+                destinations.forEach { (label, symbol) ->
+                    NavigationBarItem(
+                        selected = selectedDestination == label,
+                        onClick = { selectedDestination = label },
+                        icon = { Text(symbol, fontSize = 18.sp) },
+                        label = { Text(label, fontSize = 9.sp, maxLines = 1) }
+                    )
+                }
+            }
+        }
+    ) { contentPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            if (selectedDestination == "Beranda") {
+                RenaissanceHome(onNavigate = { selectedDestination = it })
+            } else {
+                DestinationScreen(selectedDestination)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DestinationScreen(destination: String) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("RENAISSANCE  /  $destination".uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
+            Text(destination, color = Paper, fontFamily = FontFamily.Serif, fontSize = 30.sp)
+            if (destination == "AINUN") {
+                AinunPanel()
+            } else {
+                Text(
+                    "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
+                    color = Muted, fontSize = 13.sp, lineHeight = 21.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RenaissanceHome(onNavigate: (String) -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -81,9 +147,9 @@ private fun RenaissanceHome() {
                 Text("YOUR WORLD, YOUR JOURNEY", color = Gold, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
                 Text("Pilih ruang perjalananmu", color = Paper, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 32.sp)
                 Text("Tiga ruang untuk belajar, mencipta, dan bertumbuh.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-                SpaceCard("01", "ACADEMIC", "Academic & Learning", "Ruang belajar, mengajar, dan bertumbuh bersama.")
-                SpaceCard("02", "CREATE & PLAY", "Faber Ludens", "Ruang eksplorasi, kreativitas, dan pengalaman belajar.")
-                SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.")
+                SpaceCard("01", "ACADEMIC", "Academic & Learning", "Ruang belajar, mengajar, dan bertumbuh bersama.") { onNavigate("Akademi") }
+                SpaceCard("02", "CREATE & PLAY", "Faber Ludens", "Ruang eksplorasi, kreativitas, dan pengalaman belajar.") { onNavigate("Studio") }
+                SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.") { onNavigate("Studio") }
             }
             AinunPanel()
             Column(
@@ -165,9 +231,9 @@ private fun MetricCell(value: String, label: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SpaceCard(number: String, tag: String, title: String, description: String) {
+private fun SpaceCard(number: String, tag: String, title: String, description: String, onClick: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(Panel).border(1.dp, Line).padding(17.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).background(Panel).border(1.dp, Line).padding(17.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
