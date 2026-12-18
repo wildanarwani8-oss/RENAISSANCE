@@ -62,4 +62,10 @@
     <string name="empty_drafts">No drafts yet. Notes you save will appear here.</string>
     <string name="local_draft_label">LOCAL DRAFT</string>
     <string name="draft_not_run">Not executed</string>
+    <string name="theme_imperial_title">Imperial Command Center</string>
+    <string name="theme_imperial_description">Navy, gold, and ivory for a decisive, strategic command space.</string>
+    <string name="theme_cosmic_title">Renaissance Cosmic Intelligence</string>
+    <string name="theme_cosmic_description">Cosmic indigo with cyan and violet accents. The default Renaissance theme.</string>
+    <string name="theme_classical_title">Neo-Classical Digital Academy</string>
+    <string name="theme_classical_description">Ivory, forest green, and bronze for a calm academic atmosphere.</string>
 </resources>
