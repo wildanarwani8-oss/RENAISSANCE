@@ -1,9 +1,22 @@
+import { isIdentityRuntimeEnabled } from "@/modules/identity/activation";
+
 export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   return <LoginContent searchParams={searchParams} />;
 }
 
 async function LoginContent({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  if (!isIdentityRuntimeEnabled()) {
+    return (
+      <main className="destination-page">
+        <div className="destination-panel">
+          <p className="eyebrow">LYCEUM | IX · IDENTITY</p>
+          <h1>Login belum diaktifkan</h1>
+          <p className="destination-detail">Fitur akun dan sesi masih dinonaktifkan pada tahap ini.</p>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="destination-page">
       <div className="destination-panel">
