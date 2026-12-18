@@ -67,6 +67,12 @@ class AinunDraftRepository(context: Context) {
         preferences.edit().putString("drafts", array.toString()).apply()
     }
 
+    fun loadComposer(): String = preferences.getString("composer_text", "") ?: ""
+
+    fun saveComposer(text: String) {
+        preferences.edit().putString("composer_text", text).apply()
+    }
+
     fun create(text: String): AinunDraft {
         val draft = AinunDraft(UUID.randomUUID().toString(), text.trim(), System.currentTimeMillis())
         save(load() + draft)
@@ -81,7 +87,7 @@ fun AinunInteractionScreen(
     onNavigate: (RouteId) -> Unit
 ) {
     val drafts = remember { mutableStateListOf<AinunDraft>().apply { addAll(repository.load()) } }
-    var prompt by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf(repository.loadComposer()) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -105,7 +111,7 @@ fun AinunInteractionScreen(
                 Text(stringResource(R.string.new_task_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = prompt,
-                    onValueChange = { prompt = it },
+                    onValueChange = { prompt = it; repository.saveComposer(it) },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                     placeholder = { Text(stringResource(R.string.task_placeholder)) },
@@ -117,6 +123,7 @@ fun AinunInteractionScreen(
                         if (text.isNotEmpty()) {
                             drafts.add(0, repository.create(text))
                             prompt = ""
+                            repository.saveComposer("")
                         }
                     },
                     enabled = prompt.isNotBlank(),
