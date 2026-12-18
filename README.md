@@ -52,5 +52,3 @@ Database configuration is lazy. Set `DATABASE_URL` only in a trusted local or ho
 
 B3 application shell, B4 identity/security foundation, and B5 data/API foundation are implemented on the active build branch. Android CP02 includes a Supabase-backed mobile identity API, login/logout flow, bearer-session verification and encrypted on-device token storage. A non-secret HTTPS API origin must be supplied at Android build time. Production deployment, production database migration, and cloud sync activation remain separately gated.
 
-
-B3 application shell, B4 identity/security foundation, and B5 data/API foundation are implemented on the active build branch. Live identity provider, login/session lifecycle, database provisioning, production migration, RLS policy activation, hosting, and production deployment remain out of scope for these foundations.
