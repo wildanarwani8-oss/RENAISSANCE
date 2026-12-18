@@ -141,26 +141,29 @@ private fun DestinationScreen(
     onApplyTheme: (String) -> Unit,
     onCancelTheme: () -> Unit
 ) {
-    if (destination == "Ruang Saya") {
-        ThemeSettingsScreen(
-            activePreset = activePreset,
-            previewThemeId = previewThemeId,
-            onPreviewTheme = onPreviewTheme,
-            onApplyTheme = onApplyTheme,
-            onCancelTheme = onCancelTheme
-        )
-    } else {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text("RENAISSANCE  /  $destination".uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
-                Text(destination, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
-                if (destination == "AINUN") {
-                    AinunInteractionScreen(repository = ainunDrafts)
-                } else {
+    when (destination) {
+        "AINUN" -> {
+            // Keep AINUN's own scroll container outside the generic destination scroller.
+            AinunInteractionScreen(repository = ainunDrafts)
+        }
+        "Ruang Saya" -> {
+            ThemeSettingsScreen(
+                activePreset = activePreset,
+                previewThemeId = previewThemeId,
+                onPreviewTheme = onPreviewTheme,
+                onApplyTheme = onApplyTheme,
+                onCancelTheme = onCancelTheme
+            )
+        }
+        else -> {
+            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text("RENAISSANCE  /  $destination".uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
+                    Text(destination, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
                     Text(
                         "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 21.sp
@@ -170,7 +173,6 @@ private fun DestinationScreen(
         }
     }
 }
-
 @Composable
 private fun ThemeSettingsScreen(
     activePreset: ThemePreset,
