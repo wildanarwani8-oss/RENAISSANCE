@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Home</string>
+    <string name="nav_academy">Academy</string>
+    <string name="nav_ainun">AINUN</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_personal">My Space</string>
+    <string name="settings_title">Appearance &amp; Themes</string>
+    <string name="interface_language">Interface language</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_english">English</string>
+    <string name="home_tagline">A space to grow and create</string>
+    <string name="home_choose_space">Choose your journey</string>
+    <string name="home_intro">Three spaces to learn, create, and grow.</string>
+</resources>
