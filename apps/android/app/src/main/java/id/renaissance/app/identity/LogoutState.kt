@@ -1,8 +1,8 @@
 package id.renaissance.app.identity
 
 /**
- * Local-first logout lifecycle. This model never calls a provider or network.
- * Server revocation is considered successful only after explicit confirmation.
+ * Local-first logout lifecycle. Local sign-out is immediate and independent
+ * from server revocation. This model never calls a provider or network.
  */
 enum class LogoutStatus {
     SIGNED_IN,
@@ -14,18 +14,36 @@ enum class LogoutStatus {
 
 data class LogoutState(
     val status: LogoutStatus = LogoutStatus.SIGNED_IN,
-    val startedAtEpochMillis: Long? = null,
+    val localSignedOutAtEpochMillis: Long? = null,
+    val revocationRequestedAtEpochMillis: Long? = null,
     val lastAttemptAtEpochMillis: Long? = null,
 ) {
     fun signOutLocally(nowEpochMillis: Long): LogoutState {
         require(nowEpochMillis > 0)
+        if (status != LogoutStatus.SIGNED_IN) return this
         return copy(
-            status = LogoutStatus.REVOCATION_PENDING,
-            startedAtEpochMillis = nowEpochMillis,
+            status = LogoutStatus.LOCAL_SIGNED_OUT,
+            localSignedOutAtEpochMillis = nowEpochMillis,
+            revocationRequestedAtEpochMillis = null,
             lastAttemptAtEpochMillis = null,
         )
     }
 
+    /** Queues a future server-revocation attempt; it does not perform a request. */
+    fun queueServerRevocation(nowEpochMillis: Long): LogoutState {
+        require(nowEpochMillis > 0)
+        check(status == LogoutStatus.LOCAL_SIGNED_OUT || status == LogoutStatus.REVOCATION_FAILED)
+        val firstRequestedAt = revocationRequestedAtEpochMillis ?: nowEpochMillis
+        check(nowEpochMillis >= firstRequestedAt)
+        check(nowEpochMillis - firstRequestedAt <= MAX_PENDING_REVOCATION_MILLIS)
+        return copy(
+            status = LogoutStatus.REVOCATION_PENDING,
+            revocationRequestedAtEpochMillis = firstRequestedAt,
+            lastAttemptAtEpochMillis = nowEpochMillis,
+        )
+    }
+
+    /** Call only after an authoritative server response confirms revocation. */
     fun confirmServerRevocation(): LogoutState {
         check(status == LogoutStatus.REVOCATION_PENDING || status == LogoutStatus.REVOCATION_FAILED)
         return copy(status = LogoutStatus.SERVER_REVOKED)
@@ -38,9 +56,10 @@ data class LogoutState(
     }
 
     fun mayRetryInForeground(nowEpochMillis: Long): Boolean {
-        val started = startedAtEpochMillis ?: return false
+        val requestedAt = revocationRequestedAtEpochMillis ?: return false
         if (status != LogoutStatus.REVOCATION_PENDING && status != LogoutStatus.REVOCATION_FAILED) return false
-        return nowEpochMillis >= started && nowEpochMillis - started <= MAX_PENDING_REVOCATION_MILLIS
+        return nowEpochMillis >= requestedAt &&
+            nowEpochMillis - requestedAt <= MAX_PENDING_REVOCATION_MILLIS
     }
 
     companion object {
