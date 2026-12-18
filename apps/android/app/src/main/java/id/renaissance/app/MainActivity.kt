@@ -50,6 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import id.renaissance.app.navigation.RouteId
 import id.renaissance.app.navigation.RouteRegistry
+import id.renaissance.app.navigation.RouteResolution
+import id.renaissance.app.navigation.RouteResolver
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
