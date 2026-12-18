@@ -6,9 +6,9 @@ enum class TextDirection { LTR, RTL }
 data class LocaleDefinition(
     val tag: String,
     val stage: LocaleStage,
-    val displayName: String = tag,
     val direction: TextDirection = TextDirection.LTR,
-    val mandatory: Boolean = false
+    val mandatory: Boolean = false,
+    val displayName: String = tag
 )
 
 enum class SundaneseDialect(val id: String, val displayName: String) {
