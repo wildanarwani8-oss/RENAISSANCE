@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import id.renaissance.app.navigation.RouteId
 
 data class AinunDraft(
@@ -88,10 +89,10 @@ fun AinunInteractionScreen(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("RENAISSANCE  /  MIA", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
+            Text(stringResource(R.string.ainun_section_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
             Text("AINUN CORE", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
             Text(
-                "Ruang menyusun gagasan dan menyiapkan pekerjaan. Saat ini catatan disimpan lokal di perangkat.",
+                stringResource(R.string.ainun_intro),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp
             )
             SupportingRouteLinks(supportingRoutes, onNavigate)
@@ -101,14 +102,14 @@ fun AinunInteractionScreen(
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("TUGAS BARU", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.new_task_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = prompt,
                     onValueChange = { prompt = it },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
-                    placeholder = { Text("Tuliskan gagasan atau pekerjaan yang ingin disiapkan…") },
-                    label = { Text("Composer") }
+                    placeholder = { Text(stringResource(R.string.task_placeholder)) },
+                    label = { Text(stringResource(R.string.task_label)) }
                 )
                 Button(
                     onClick = {
@@ -120,21 +121,21 @@ fun AinunInteractionScreen(
                     },
                     enabled = prompt.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Simpan sebagai Draft") }
+                ) { Text(stringResource(R.string.action_save_draft)) }
                 Text(
-                    "Draft belum dikirim ke AI atau dijalankan. Tidak ada biaya provider.",
+                    stringResource(R.string.draft_local_notice),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 15.sp
                 )
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("RIWAYAT LOKAL", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-                Text("${drafts.size} draft", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                Text(stringResource(R.string.local_history_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.draft_count, drafts.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
 
             if (drafts.isEmpty()) {
                 Text(
-                    "Belum ada draft. Catatan yang kamu simpan akan muncul di sini.",
+                    stringResource(R.string.empty_drafts),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp
                 )
             } else {
@@ -144,9 +145,9 @@ fun AinunInteractionScreen(
                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("DRAFT LOKAL", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.local_draft_label), color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
                         Text(draft.text, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 19.sp)
-                        Text("Belum dijalankan", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        Text(stringResource(R.string.draft_not_run), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     }
                 }
             }
