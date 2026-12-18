@@ -43,10 +43,10 @@ data class AinunDraft(
 )
 
 class AinunDraftRepository(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences("ainun_local_drafts", Context.MODE_PRIVATE)
+    private val localStore = EncryptedLocalTextStore(context, "ainun_local_drafts")
 
     fun load(): List<AinunDraft> {
-        val raw = preferences.getString("drafts", "[]") ?: "[]"
+        val raw = localStore.getString("drafts", "[]")
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -64,13 +64,13 @@ class AinunDraftRepository(context: Context) {
         drafts.forEach { draft ->
             array.put(JSONObject().put("id", draft.id).put("text", draft.text).put("createdAt", draft.createdAt))
         }
-        preferences.edit().putString("drafts", array.toString()).apply()
+        localStore.putString("drafts", array.toString())
     }
 
-    fun loadComposer(): String = preferences.getString("composer_text", "") ?: ""
+    fun loadComposer(): String = localStore.getString("composer_text", "")
 
     fun saveComposer(text: String) {
-        preferences.edit().putString("composer_text", text).apply()
+        localStore.putString("composer_text", text)
     }
 
     fun create(text: String): AinunDraft {
