@@ -1,6 +1,8 @@
 package id.renaissance.app
 
 import android.os.Bundle
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -31,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import id.renaissance.app.navigation.RouteId
@@ -58,7 +63,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val themePreferences = ThemePreferenceRepository(applicationContext)
         val ainunDrafts = AinunDraftRepository(applicationContext)
+        val localePreferences = LocalePreferenceRepository(applicationContext)
         setContent {
+            val savedLocales by localePreferences.preferences.collectAsStateWithLifecycle(
+                initialValue = LocalePreferences()
+            )
+            val localizedContext = remember(savedLocales.interfaceTag) {
+                val configuration = Configuration(resources.configuration)
+                configuration.setLocale(Locale.forLanguageTag(savedLocales.interfaceTag))
+                applicationContext.createConfigurationContext(configuration)
+            }
             val savedThemeId by themePreferences.themeId.collectAsStateWithLifecycle(
                 initialValue = ThemePreset.RENAISSANCE_COSMIC_INTELLIGENCE.id
             )
@@ -68,10 +82,13 @@ class MainActivity : ComponentActivity() {
             val renderedPreset = previewThemeId?.let(ThemePreset::fromId) ?: activePreset
             val scope = rememberCoroutineScope()
 
-            RenaissanceTheme(preset = renderedPreset) {
-                RenaissanceApp(
+            CompositionLocalProvider(LocalContext provides localizedContext) {
+                RenaissanceTheme(preset = renderedPreset) {
+                    RenaissanceApp(
                     activePreset = activePreset,
                     ainunDrafts = ainunDrafts,
+                    interfaceLocale = savedLocales.interfaceTag,
+                    onSetInterfaceLocale = { tag -> scope.launch { localePreferences.setInterfaceLocale(tag) } },
                     previewThemeId = previewThemeId,
                     onPreviewTheme = { previewThemeId = it },
                     onApplyTheme = { presetId ->
@@ -81,7 +98,8 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onCancelTheme = { previewThemeId = null }
-                )
+                    )
+                }
             }
         }
     }
@@ -91,18 +109,22 @@ class MainActivity : ComponentActivity() {
 private fun RenaissanceApp(
     activePreset: ThemePreset,
     ainunDrafts: AinunDraftRepository,
+    interfaceLocale: String,
+    onSetInterfaceLocale: (String) -> Unit,
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
     onCancelTheme: () -> Unit
 ) {
+    val context = LocalContext.current
+    fun contextString(id: Int) = context.getString(id)
     val destinations = RouteRegistry.primary.map { route ->
         route to when (route) {
-            RouteId.HOME -> "Beranda" to "⌂"
-            RouteId.ACADEMY -> "Akademi" to "A"
-            RouteId.AINUN -> "AINUN" to "✦"
-            RouteId.STUDIO -> "Studio" to "▣"
-            RouteId.PERSONAL -> "Ruang Saya" to "●"
+            RouteId.HOME -> contextString(R.string.nav_home) to "⌂"
+            RouteId.ACADEMY -> contextString(R.string.nav_academy) to "A"
+            RouteId.AINUN -> contextString(R.string.nav_ainun) to "✦"
+            RouteId.STUDIO -> contextString(R.string.nav_studio) to "▣"
+            RouteId.PERSONAL -> contextString(R.string.nav_personal) to "●"
             else -> route.value to "•"
         }
     }
@@ -177,6 +199,8 @@ private fun RenaissanceApp(
                     onPreviewTheme = onPreviewTheme,
                     onApplyTheme = onApplyTheme,
                     onCancelTheme = onCancelTheme,
+                    interfaceLocale = interfaceLocale,
+                    onSetInterfaceLocale = onSetInterfaceLocale,
                     supportingRoutes = RouteRegistry.supporting.filter { route ->
                         (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
                             ?.primaryDestination == currentPrimary
@@ -197,6 +221,8 @@ private fun DestinationScreen(
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
     onCancelTheme: () -> Unit,
+    interfaceLocale: String,
+    onSetInterfaceLocale: (String) -> Unit,
     supportingRoutes: List<RouteId>,
     onNavigate: (RouteId) -> Unit
 ) {
@@ -269,7 +295,12 @@ private fun ThemeSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("RUANG SAYA  /  PREFERENSI", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
-            Text("Tampilan & Tema", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 29.sp)
+            Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 29.sp)
+            Text(stringResource(R.string.interface_language), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { onSetInterfaceLocale("id-ID") }, enabled = interfaceLocale != "id-ID") { Text(stringResource(R.string.language_indonesian)) }
+                OutlinedButton(onClick = { onSetInterfaceLocale("en-US") }, enabled = interfaceLocale != "en-US") { Text(stringResource(R.string.language_english)) }
+            }
             Text(
                 "Pilih suasana visual Renaissance. Tema mengubah tampilan, bukan navigasi, data, atau kemampuan aplikasi.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp
@@ -365,14 +396,14 @@ private fun RenaissanceHome(
             BrandHeader()
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("LYCEUM  /  BERANDA", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 2.sp)
-                Text("Ruang tumbuh dan berkarya", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 15.sp)
+                Text(stringResource(R.string.home_tagline), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 15.sp)
             }
             HeroPanel()
             OverviewStrip()
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Text("YOUR WORLD, YOUR JOURNEY", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
-                Text("Pilih ruang perjalananmu", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 32.sp)
-                Text("Tiga ruang untuk belajar, mencipta, dan bertumbuh.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
+                Text(stringResource(R.string.home_choose_space), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 32.sp)
+                Text(stringResource(R.string.home_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
                 SpaceCard("01", "ACADEMIC", "Academic & Learning", "Ruang belajar, mengajar, dan bertumbuh bersama.") { onNavigate("Akademi") }
                 SpaceCard("02", "CREATE & PLAY", "Faber Ludens", "Ruang eksplorasi, kreativitas, dan pengalaman belajar.") { onNavigate("Studio") }
                 SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.") { onNavigate("Studio") }
