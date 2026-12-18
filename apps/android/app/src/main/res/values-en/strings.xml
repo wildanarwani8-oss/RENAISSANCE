@@ -111,4 +111,9 @@
     <string name="action_open_space">OPEN SPACE  →</string>
     <string name="module_current">CURRENTLY OPEN</string>
     <string name="route_studio_production">Media Production</string>
+    <string name="api_status_title">PLATFORM / API STATUS</string>
+    <string name="api_status_intro">This check only reads service status. It does not sign in, sync, or send user data.</string>
+    <string name="api_not_configured">API address is not configured. Remote features remain disabled.</string>
+    <string name="api_check">Check API connection</string>
+    <string name="api_checking">Checking connection…</string>
 </resources>
