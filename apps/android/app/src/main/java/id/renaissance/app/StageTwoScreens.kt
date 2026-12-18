@@ -69,6 +69,7 @@ fun PersonalProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.profile_save)) }
             if (saved) Text(stringResource(R.string.profile_saved), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+            MobileIdentityPanel()
             Column(
                 Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)).padding(16.dp),
