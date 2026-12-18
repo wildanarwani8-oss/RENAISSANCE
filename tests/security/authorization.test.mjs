@@ -24,7 +24,7 @@ test("authorization denies anonymous requests", () => {
 });
 
 test("authorization denies when no policy matches", () => {
-  const result = authorize(principal, "course:delete", { type: "course", id: "c-1" }, []);
+  const result = authorize(principal, "course:publish", { type: "course", id: "c-1" }, []);
   assert.equal(result.allowed, false);
   assert.equal(result.reason, "no_matching_policy");
 });
