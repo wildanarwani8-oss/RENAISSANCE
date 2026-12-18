@@ -5,6 +5,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import id.renaissance.app.theme.ThemeTokenContract
+import id.renaissance.app.theme.ThemeTokenContracts
 
 data class ThemeTokens(
     val background: Color,
@@ -18,64 +20,49 @@ data class ThemeTokens(
     val tertiary: Color
 )
 
+private fun String.toThemeColor(): Color = Color(android.graphics.Color.parseColor(this))
+
+private fun ThemeTokenContract.toThemeTokens() = ThemeTokens(
+    background = canvas.toThemeColor(),
+    surface = surface.toThemeColor(),
+    primary = accent.toThemeColor(),
+    secondary = textSecondary.toThemeColor(),
+    onBackground = textPrimary.toThemeColor(),
+    outline = border.toThemeColor(),
+    surfaceVariant = surfaceElevated.toThemeColor(),
+    onSurfaceVariant = textSecondary.toThemeColor(),
+    tertiary = tertiary.toThemeColor()
+)
+
 enum class ThemePreset(
     val id: String,
     val title: String,
     val description: String,
-    val tokens: ThemeTokens,
     val isLight: Boolean
 ) {
     IMPERIAL_COMMAND_CENTER(
         id = "imperial_command",
         title = "Imperial Command Center",
         description = "Navy, emas, dan ivory untuk ruang kendali yang tegas dan strategis.",
-        tokens = ThemeTokens(
-            background = Color(0xFF101A2B),
-            surface = Color(0xFF1B2A40),
-            primary = Color(0xFFF2C66D),
-            secondary = Color(0xFFC9D2E0),
-            onBackground = Color(0xFFF7F2E8),
-            outline = Color(0xFF46546A),
-            surfaceVariant = Color(0xFF26374D),
-            onSurfaceVariant = Color(0xFFC9D2E0),
-            tertiary = Color(0xFFC58B57)
-        ),
         isLight = false
     ),
     RENAISSANCE_COSMIC_INTELLIGENCE(
         id = "renaissance_cosmic",
         title = "Renaissance Cosmic Intelligence",
         description = "Indigo kosmik dengan aksen cyan dan violet. Tema awal Renaissance.",
-        tokens = ThemeTokens(
-            background = Color(0xFF0D1028),
-            surface = Color(0xFF191F43),
-            primary = Color(0xFF67DDF2),
-            secondary = Color(0xFFC5CBE0),
-            onBackground = Color(0xFFF4F6FF),
-            outline = Color(0xFF414A75),
-            surfaceVariant = Color(0xFF242B55),
-            onSurfaceVariant = Color(0xFFC5CBE0),
-            tertiary = Color(0xFFA78BFA)
-        ),
         isLight = false
     ),
     NEO_CLASSICAL_DIGITAL_ACADEMY(
         id = "neo_classical",
         title = "Neo-Classical Digital Academy",
         description = "Ivory, forest green, dan bronze untuk suasana akademik yang tenang.",
-        tokens = ThemeTokens(
-            background = Color(0xFFF5F0E6),
-            surface = Color(0xFFE9E0CF),
-            primary = Color(0xFF24533F),
-            secondary = Color(0xFF57594F),
-            onBackground = Color(0xFF24251F),
-            outline = Color(0xFFC8BDA9),
-            surfaceVariant = Color(0xFFDED3C0),
-            onSurfaceVariant = Color(0xFF57594F),
-            tertiary = Color(0xFF8C5B3F)
-        ),
         isLight = true
     );
+
+    val tokens: ThemeTokens
+        get() = requireNotNull(ThemeTokenContracts.find(id)) {
+            "Missing semantic theme token contract: $id"
+        }.toThemeTokens()
 
     companion object {
         val default: ThemePreset = RENAISSANCE_COSMIC_INTELLIGENCE
