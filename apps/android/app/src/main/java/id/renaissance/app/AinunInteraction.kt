@@ -49,17 +49,15 @@ class AinunDraftRepository(context: Context, accountScope: String = "anonymous")
     )
 
     fun load(): List<AinunDraft> {
-        val raw = runCatching { localStore.getString("drafts", "[]") }.getOrDefault("[]")
-        return runCatching {
-            val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
-                val item = array.optJSONObject(index) ?: return@mapNotNull null
-                val id = item.optString("id")
-                val text = item.optString("text").trim()
-                if (id.isBlank() || text.isBlank()) null
-                else AinunDraft(id, text, item.optLong("createdAt"))
-            }.sortedByDescending { it.createdAt }
-        }.getOrDefault(emptyList())
+        val raw = localStore.getString("drafts", "[]")
+        val array = JSONArray(raw)
+        return (0 until array.length()).mapNotNull { index ->
+            val item = array.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("id")
+            val text = item.optString("text").trim()
+            if (id.isBlank() || text.isBlank()) null
+            else AinunDraft(id, text, item.optLong("createdAt"))
+        }.sortedByDescending { it.createdAt }
     }
 
     fun save(drafts: List<AinunDraft>) {
@@ -70,7 +68,7 @@ class AinunDraftRepository(context: Context, accountScope: String = "anonymous")
         localStore.putString("drafts", array.toString())
     }
 
-    fun loadComposer(): String = runCatching { localStore.getString("composer_text", "") }.getOrDefault("")
+    fun loadComposer(): String = localStore.getString("composer_text", "")
 
     fun saveComposer(text: String) {
         localStore.putString("composer_text", text)
@@ -89,8 +87,13 @@ fun AinunInteractionScreen(
     supportingRoutes: List<RouteId>,
     onNavigate: (RouteId) -> Unit
 ) {
-    val drafts = remember { mutableStateListOf<AinunDraft>().apply { addAll(repository.load()) } }
-    var prompt by remember { mutableStateOf(repository.loadComposer()) }
+    val initialLoad = remember(repository) { runCatching { repository.load() to repository.loadComposer() } }
+    val drafts = remember(repository) {
+        mutableStateListOf<AinunDraft>().apply { addAll(initialLoad.getOrNull()?.first.orEmpty()) }
+    }
+    var prompt by remember(repository) { mutableStateOf(initialLoad.getOrNull()?.second.orEmpty()) }
+    var storageAvailable by remember(repository) { mutableStateOf(initialLoad.isSuccess) }
+    var storageWarning by remember(repository) { mutableStateOf(!initialLoad.isSuccess) }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -114,7 +117,14 @@ fun AinunInteractionScreen(
                 Text(stringResource(R.string.new_task_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = prompt,
-                    onValueChange = { prompt = it; repository.saveComposer(it) },
+                    onValueChange = {
+                        if (storageAvailable) {
+                            prompt = it
+                            runCatching { repository.saveComposer(it) }
+                                .onFailure { storageAvailable = false; storageWarning = true }
+                        }
+                    },
+                    enabled = storageAvailable,
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 3,
                     placeholder = { Text(stringResource(R.string.task_placeholder)) },
@@ -124,14 +134,27 @@ fun AinunInteractionScreen(
                     onClick = {
                         val text = prompt.trim()
                         if (text.isNotEmpty()) {
-                            drafts.add(0, repository.create(text))
-                            prompt = ""
-                            repository.saveComposer("")
+                            runCatching { repository.create(text) }
+                                .onSuccess { created ->
+                                    drafts.add(0, created)
+                                    prompt = ""
+                                    runCatching { repository.saveComposer("") }
+                                        .onFailure { storageAvailable = false; storageWarning = true }
+                                }
+                                .onFailure { storageAvailable = false; storageWarning = true }
                         }
                     },
-                    enabled = prompt.isNotBlank(),
+                    enabled = storageAvailable && prompt.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.action_save_draft)) }
+                if (storageWarning) {
+                    Text(
+                        stringResource(R.string.local_data_recovery_warning),
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 11.sp,
+                        lineHeight = 17.sp
+                    )
+                }
                 Text(
                     stringResource(R.string.draft_local_notice),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 15.sp
