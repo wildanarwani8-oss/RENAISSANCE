@@ -38,24 +38,32 @@ enum class ThemePreset(
     val id: String,
     val title: String,
     val description: String,
+    val titleResId: Int,
+    val descriptionResId: Int,
     val isLight: Boolean
 ) {
     IMPERIAL_COMMAND_CENTER(
         id = "imperial_command",
         title = "Imperial Command Center",
         description = "Navy, emas, dan ivory untuk ruang kendali yang tegas dan strategis.",
+        titleResId = R.string.theme_imperial_title,
+        descriptionResId = R.string.theme_imperial_description,
         isLight = false
     ),
     RENAISSANCE_COSMIC_INTELLIGENCE(
         id = "renaissance_cosmic",
         title = "Renaissance Cosmic Intelligence",
         description = "Indigo kosmik dengan aksen cyan dan violet. Tema awal Renaissance.",
+        titleResId = R.string.theme_cosmic_title,
+        descriptionResId = R.string.theme_cosmic_description,
         isLight = false
     ),
     NEO_CLASSICAL_DIGITAL_ACADEMY(
         id = "neo_classical",
         title = "Neo-Classical Digital Academy",
         description = "Ivory, forest green, dan bronze untuk suasana akademik yang tenang.",
+        titleResId = R.string.theme_classical_title,
+        descriptionResId = R.string.theme_classical_description,
         isLight = true
     );
 
