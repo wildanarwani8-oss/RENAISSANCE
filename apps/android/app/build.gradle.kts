@@ -12,14 +12,14 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        val apiBaseUrl = providers.gradleProperty("RENAISSANCE_API_BASE_URL").orElse("").get()
+        val quotedApiBaseUrl = "\"" + apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+        buildConfigField("String", "API_BASE_URL", quotedApiBaseUrl)
     }
     buildFeatures {
         compose = true
         buildConfig = true
     }
-    val apiBaseUrl = providers.gradleProperty("RENAISSANCE_API_BASE_URL").orElse("").get()
-    val quotedApiBaseUrl = "\"" + apiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-    buildConfigField("String", "API_BASE_URL", quotedApiBaseUrl)
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
