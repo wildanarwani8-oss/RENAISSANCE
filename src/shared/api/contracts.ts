@@ -1,4 +1,18 @@
 export const API_VERSION = "v1" as const;
+export const API_SUPPORTED_VERSIONS = ["v1"] as const;
+export type ApiVersion = (typeof API_SUPPORTED_VERSIONS)[number];
+
+/**
+ * Unknown API versions fail closed for remote identity/data operations.
+ * Local-only app functionality is independent of this server compatibility gate.
+ */
+export function isSupportedApiVersion(version: string): version is ApiVersion {
+  return (API_SUPPORTED_VERSIONS as readonly string[]).includes(version.trim().toLowerCase());
+}
+
+export function mayPerformRemoteOperationForVersion(version: string): boolean {
+  return isSupportedApiVersion(version);
+}
 
 export interface ApiMeta {
   readonly requestId: string;
