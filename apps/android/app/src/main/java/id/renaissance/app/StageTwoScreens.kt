@@ -113,7 +113,6 @@ fun CordovaAcademyScreen(
             ModuleCard("03", stringResource(R.string.academy_teacher_title), stringResource(R.string.academy_teacher_description), route != RouteId.ACADEMY_TEACHER_WORKSPACE) {
                 onNavigate(RouteId.ACADEMY_TEACHER_WORKSPACE)
             }
-            SupportingRouteLinks(supportingRoutes.filter { it != route }, onNavigate)
         }
     }
 }
@@ -148,7 +147,6 @@ fun FaberStudioScreen(
             ModuleCard("03", stringResource(R.string.studio_production_title), stringResource(R.string.studio_production_description), route != RouteId.STUDIO_PRODUCTION) {
                 onNavigate(RouteId.STUDIO_PRODUCTION)
             }
-            SupportingRouteLinks(supportingRoutes.filter { it != route }, onNavigate)
         }
     }
 }
