@@ -22,6 +22,7 @@ enum class RouteId(
     PERSONAL_SAFETY_RECOVERY("personal.safety_recovery", false, RouteOwner.PLATFORM),
     STUDIO_FABER_LABS("studio.faber_labs", false, RouteOwner.VIA),
     STUDIO_LIVING_WORLD("studio.living_world", false, RouteOwner.VIA),
+    STUDIO_PRODUCTION("studio.production", false, RouteOwner.VIA),
     PERSONAL_PROFILE("personal.profile", false, RouteOwner.LIA),
     PERSONAL_PREFERENCES("personal.preferences", false, RouteOwner.LIA)
 }
