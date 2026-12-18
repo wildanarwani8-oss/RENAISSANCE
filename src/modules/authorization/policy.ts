@@ -4,6 +4,7 @@
  */
 
 import type { Principal } from "../identity/contracts";
+import { hasRequiredAssurance, minimumAssuranceForAction } from "../identity/security-policy";
 
 export interface ProtectedResource {
   readonly type: string;
@@ -14,6 +15,7 @@ export interface ProtectedResource {
 
 export interface AuthorizationContext {
   readonly mfaRequired?: boolean;
+  readonly minimumAssurance?: "low" | "standard" | "high";
   readonly attributes?: Readonly<Record<string, string | number | boolean>>;
 }
 
@@ -29,7 +31,7 @@ export interface PolicyRule {
 
 export interface AuthorizationDecision {
   readonly allowed: boolean;
-  readonly reason: "unauthenticated" | "mfa_required" | "explicit_deny" | "policy_match" | "no_matching_policy";
+  readonly reason: "unauthenticated" | "mfa_required" | "assurance_required" | "explicit_deny" | "policy_match" | "no_matching_policy";
   readonly policyId?: string;
 }
 
@@ -50,6 +52,13 @@ export function authorize(
 ): AuthorizationDecision {
   if (!principal) return { allowed: false, reason: "unauthenticated" };
 
+  const minimumAssurance = context.minimumAssurance ?? minimumAssuranceForAction(action);
+  if (!hasRequiredAssurance(principal, minimumAssurance)) {
+    return {
+      allowed: false,
+      reason: minimumAssurance === "high" && !principal.identity.mfaVerified ? "mfa_required" : "assurance_required",
+    };
+  }
   if (context.mfaRequired && !principal.identity.mfaVerified) {
     return { allowed: false, reason: "mfa_required" };
   }
