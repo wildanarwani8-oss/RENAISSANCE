@@ -491,7 +491,7 @@ private fun AinunPanel() {
 }
 
 @Composable
-private fun SupportingRouteLinks(
+fun SupportingRouteLinks(
     routes: List<RouteId>,
     onNavigate: (RouteId) -> Unit
 ) {
