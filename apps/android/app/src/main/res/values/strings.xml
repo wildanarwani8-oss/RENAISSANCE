@@ -111,4 +111,9 @@
     <string name="action_open_space">BUKA RUANG  →</string>
     <string name="module_current">SEDANG DIBUKA</string>
     <string name="route_studio_production">Produksi Media</string>
+    <string name="api_status_title">STATUS PLATFORM / API</string>
+    <string name="api_status_intro">Pemeriksaan koneksi hanya membaca status layanan. Tidak ada login, sinkronisasi, atau pengiriman data.</string>
+    <string name="api_not_configured">Alamat API belum dikonfigurasi. Fitur jarak jauh tetap nonaktif.</string>
+    <string name="api_check">Periksa koneksi API</string>
+    <string name="api_checking">Memeriksa koneksi…</string>
 </resources>
