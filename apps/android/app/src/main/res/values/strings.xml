@@ -62,4 +62,10 @@
     <string name="empty_drafts">Belum ada draft. Catatan yang kamu simpan akan muncul di sini.</string>
     <string name="local_draft_label">DRAFT LOKAL</string>
     <string name="draft_not_run">Belum dijalankan</string>
+    <string name="theme_imperial_title">Imperial Command Center</string>
+    <string name="theme_imperial_description">Navy, emas, dan ivory untuk ruang kendali yang tegas dan strategis.</string>
+    <string name="theme_cosmic_title">Renaissance Cosmic Intelligence</string>
+    <string name="theme_cosmic_description">Indigo kosmik dengan aksen cyan dan violet. Tema awal Renaissance.</string>
+    <string name="theme_classical_title">Neo-Classical Digital Academy</string>
+    <string name="theme_classical_description">Ivory, forest green, dan bronze untuk suasana akademik yang tenang.</string>
 </resources>
