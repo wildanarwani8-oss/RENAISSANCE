@@ -3,6 +3,7 @@ package id.renaissance.app.identity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IdentityBoundaryContractTest {
@@ -15,6 +16,10 @@ class IdentityBoundaryContractTest {
         assuranceLevel = IdentityAssuranceLevel.STANDARD,
         mfaVerified = false
     )
+
+    @Test fun identityContractIsVersioned() {
+        assertEquals("v1", IDENTITY_CONTRACT_VERSION)
+    }
 
     @Test fun verifiedPrincipalMustMatchIdentitySubject() {
         assertEquals("user-123", VerifiedServerPrincipalContract("user-123", identity).principalId)
@@ -43,5 +48,6 @@ class IdentityBoundaryContractTest {
     @Test fun androidCannotCallCurrentSessionEndpoint() {
         assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/session"))
         assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/session?refresh=true"))
+        assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/health"))
     }
 }
