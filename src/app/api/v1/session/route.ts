@@ -1,4 +1,5 @@
 import { apiFailure, apiSuccess } from "@/shared/api/response";
+import { isIdentityRuntimeEnabled } from "@/modules/identity/activation";
 import {
   createSupabaseIdentityAdapter,
   clearSessionCookies,
@@ -17,7 +18,12 @@ function noStore(response: Response): Response {
   return response;
 }
 
+function identityDisabled(): Response {
+  return noStore(apiFailure("IDENTITY_DISABLED", "Login dan sesi belum diaktifkan.", { status: 503 }));
+}
+
 export async function GET(request: Request): Promise<Response> {
+  if (!isIdentityRuntimeEnabled()) return identityDisabled();
   const adapter = createSupabaseIdentityAdapter();
   let principal = await adapter.sessions.verify(request);
   let cookiesToSet: string[] = [];
@@ -47,6 +53,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  if (!isIdentityRuntimeEnabled()) return identityDisabled();
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) {
     return noStore(apiFailure("FORBIDDEN", "Asal permintaan tidak diizinkan.", { status: 403 }));
@@ -74,6 +81,7 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
+  if (!isIdentityRuntimeEnabled()) return identityDisabled();
   const { accessToken } = readSessionTokens(request);
   if (accessToken) {
     try { await revokeSession(accessToken); } catch { /* Clear local cookies even if remote revocation is unavailable. */ }
