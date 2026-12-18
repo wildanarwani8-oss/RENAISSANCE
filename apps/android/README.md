@@ -6,15 +6,19 @@ Native Android application workspace for Renaissance, built with Kotlin and Jetp
 
 Requirements: JDK 17, Android SDK 36, Gradle wrapper. Run unit tests and build the debug APK with `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
 
-## API connectivity foundation
+## Stage 3: read-only API connectivity
 
-Stage 3 introduces an optional, read-only API health client.
+The home screen includes an optional API status panel. It performs a user-triggered, read-only health check against the existing web API.
 
 - Configure the HTTPS API origin with Gradle property `RENAISSANCE_API_BASE_URL`.
-- Leave the property empty to keep remote connectivity disabled.
+- Leave the property empty to keep remote connectivity disabled; the panel reports that it is not configured.
+- The only request is `GET /api/v1/health`, matching the web route's `{ ok, data, meta }` success envelope.
+- The panel displays service/version and the declared identity, data, and AINUN capability states.
+- No login, session, token, cloud sync, data mutation, file upload, or AINUN execution is performed.
 - No provider secrets, credentials, or user tokens belong in the APK.
-- The first client only calls `GET /api/v1/health`; it does not sign users in, sync data, upload files, or invoke AINUN.
 - Requests use bounded connect/read timeouts, no automatic redirects/retries, and a 256 KiB response limit.
-- Local data and existing Stage 2 screens remain usable without API configuration.
+- UI state is restored safely after success, API failure, or cancellation. The local app remains usable without API configuration.
 
 Example non-secret build property: `RENAISSANCE_API_BASE_URL=https://your-non-production-api.example`.
+
+A successful Android build does not prove live API reachability. A non-production HTTPS endpoint must be explicitly configured before a live connectivity check can be marked verified.
