@@ -27,6 +27,7 @@ export function hasRequiredAssurance(
   required: AssuranceLevel,
 ): boolean {
   const actualRank = ASSURANCE_RANK[principal.identity.assuranceLevel];
-  if (!actualRank || actualRank < ASSURANCE_RANK[required]) return false;
+  const requiredRank = ASSURANCE_RANK[required];
+  if (!actualRank || !requiredRank || actualRank < requiredRank) return false;
   return required !== "high" || principal.identity.mfaVerified;
 }
