@@ -33,7 +33,7 @@ import androidx.compose.ui.res.stringResource
 import id.renaissance.app.navigation.RouteId
 
 private fun localProfile(context: Context) =
-    context.applicationContext.getSharedPreferences("renaissance_local_profile", Context.MODE_PRIVATE)
+    EncryptedLocalTextStore(context.applicationContext, "renaissance_local_profile")
 
 @Composable
 fun PersonalProfileScreen(
@@ -42,7 +42,9 @@ fun PersonalProfileScreen(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { localProfile(context) }
-    var displayName by rememberSaveable { mutableStateOf(prefs.getString("display_name", "") ?: "") }
+    val initialDisplayName = remember(prefs) { runCatching { prefs.getString("display_name", "") }.getOrNull() }
+    var displayName by rememberSaveable { mutableStateOf(initialDisplayName.orEmpty()) }
+    var profileStorageAvailable by remember { mutableStateOf(initialDisplayName != null) }
     var saved by rememberSaveable { mutableStateOf(false) }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -53,19 +55,24 @@ fun PersonalProfileScreen(
             Text(stringResource(R.string.profile_eyebrow), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
             Text(stringResource(R.string.profile_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
             Text(stringResource(R.string.profile_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp)
+            if (!profileStorageAvailable) {
+                Text(stringResource(R.string.local_data_recovery_warning), color = MaterialTheme.colorScheme.error, fontSize = 11.sp, lineHeight = 17.sp)
+            }
             OutlinedTextField(
                 value = displayName,
                 onValueChange = { displayName = it; saved = false },
+                enabled = profileStorageAvailable,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text(stringResource(R.string.profile_display_name)) },
                 singleLine = true
             )
             Button(
                 onClick = {
-                    prefs.edit().putString("display_name", displayName.trim()).apply()
-                    saved = true
+                    runCatching { prefs.putString("display_name", displayName.trim()) }
+                        .onSuccess { saved = true }
+                        .onFailure { profileStorageAvailable = false; saved = false }
                 },
-                enabled = displayName.trim().isNotEmpty(),
+                enabled = profileStorageAvailable && displayName.trim().isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.profile_save)) }
             if (saved) Text(stringResource(R.string.profile_saved), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
