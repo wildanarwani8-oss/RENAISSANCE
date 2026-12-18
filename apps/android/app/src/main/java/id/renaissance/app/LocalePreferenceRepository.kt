@@ -52,8 +52,10 @@ class LocalePreferenceRepository(context: Context) {
     }
 
     private suspend fun setFirstReleaseLocale(key: androidx.datastore.preferences.core.Preferences.Key<String>, tag: String) {
-        val definition = LocaleRegistry.find(tag)
-        require(definition?.stage == id.renaissance.app.locale.LocaleStage.FIRST_RELEASE) {
+        val definition = requireNotNull(LocaleRegistry.find(tag)) {
+            "Unknown locale: $tag"
+        }
+        require(definition.stage == id.renaissance.app.locale.LocaleStage.FIRST_RELEASE) {
             "Locale is not enabled for first release: $tag"
         }
         store.edit { it[key] = definition.tag }

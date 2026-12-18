@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
+import id.renaissance.app.navigation.RouteId
+import id.renaissance.app.navigation.RouteRegistry
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +59,7 @@ class MainActivity : ComponentActivity() {
             val savedThemeId by themePreferences.themeId.collectAsStateWithLifecycle(
                 initialValue = ThemePreset.RENAISSANCE_COSMIC_INTELLIGENCE.id
             )
+            LaunchedEffect(Unit) { themePreferences.migrateLegacyThemeId() }
             var previewThemeId by remember { mutableStateOf<String?>(null) }
             val activePreset = ThemePreset.fromId(savedThemeId)
             val renderedPreset = previewThemeId?.let(ThemePreset::fromId) ?: activePreset
@@ -89,23 +93,27 @@ private fun RenaissanceApp(
     onApplyTheme: (String) -> Unit,
     onCancelTheme: () -> Unit
 ) {
-    val destinations = listOf(
-        "Beranda" to "⌂",
-        "Akademi" to "A",
-        "AINUN" to "✦",
-        "Studio" to "▣",
-        "Ruang Saya" to "●"
-    )
-    var selectedDestination by remember { mutableStateOf("Beranda") }
+    val destinations = RouteRegistry.primary.map { route ->
+        route to when (route) {
+            RouteId.HOME -> "Beranda" to "⌂"
+            RouteId.ACADEMY -> "Akademi" to "A"
+            RouteId.AINUN -> "AINUN" to "✦"
+            RouteId.STUDIO -> "Studio" to "▣"
+            RouteId.PERSONAL -> "Ruang Saya" to "●"
+            else -> route.value to "•"
+        }
+    }
+    var selectedDestination by remember { mutableStateOf(RouteId.HOME) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                destinations.forEach { (label, symbol) ->
+                destinations.forEach { (route, display) ->
+                    val (label, symbol) = display
                     NavigationBarItem(
-                        selected = selectedDestination == label,
-                        onClick = { selectedDestination = label },
+                        selected = selectedDestination == route,
+                        onClick = { selectedDestination = route },
                         icon = { Text(symbol, fontSize = 18.sp) },
                         label = { Text(label, fontSize = 9.sp, maxLines = 1) }
                     )
@@ -114,11 +122,25 @@ private fun RenaissanceApp(
         }
     ) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            if (selectedDestination == "Beranda") {
-                RenaissanceHome(onNavigate = { selectedDestination = it })
+            if (selectedDestination == RouteId.HOME) {
+                RenaissanceHome(onNavigate = { destination ->
+                    selectedDestination = when (destination) {
+                        "Akademi" -> RouteId.ACADEMY
+                        "AINUN" -> RouteId.AINUN
+                        "Studio" -> RouteId.STUDIO
+                        "Ruang Saya" -> RouteId.PERSONAL
+                        else -> RouteId.HOME
+                    }
+                })
             } else {
                 DestinationScreen(
-                    destination = selectedDestination,
+                    destination = when (selectedDestination) {
+                        RouteId.ACADEMY -> "Akademi"
+                        RouteId.AINUN -> "AINUN"
+                        RouteId.STUDIO -> "Studio"
+                        RouteId.PERSONAL -> "Ruang Saya"
+                        else -> "Beranda"
+                    },
                     ainunDrafts = ainunDrafts,
                     activePreset = activePreset,
                     previewThemeId = previewThemeId,
