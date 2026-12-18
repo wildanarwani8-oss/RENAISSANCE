@@ -22,3 +22,12 @@ The home screen includes an optional API status panel. It performs a user-trigge
 Example non-secret build property: `RENAISSANCE_API_BASE_URL=https://your-non-production-api.example`.
 
 A successful Android build does not prove live API reachability. A non-production HTTPS endpoint must be explicitly configured before a live connectivity check can be marked verified.
+
+## Stage 3 CP02: identity boundary (contract-only)
+
+- Android has provider-neutral identity/principal DTOs under `identity/IdentityBoundaryContract.kt`.
+- These DTOs are not connected to HTTP, storage, login UI, or a provider SDK.
+- Remote login, token storage, session refresh, remote-principal persistence, and cross-device sync are hard-disabled.
+- Do not call `GET /api/v1/session` from Android: the current web handler may refresh a session and rotate cookies, so it is not a read-only probe.
+- The local profile remains device-local and is not a backend principal.
+- Provider selection and activation require separate CEO approval after the backend contract and security review are reconciled.
