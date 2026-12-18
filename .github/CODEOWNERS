@@ -1,0 +1,8 @@
+# Require repository owner review for all repository changes.
+* @wildanarwani8-oss
+
+# Keep security and workflow changes under explicit owner review.
+.github/** @wildanarwani8-oss
+src/modules/identity/** @wildanarwani8-oss
+src/app/api/v1/session/** @wildanarwani8-oss
+src/app/api/v1/learning/progress/** @wildanarwani8-oss
