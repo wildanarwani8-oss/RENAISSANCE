@@ -61,6 +61,7 @@ import id.renaissance.app.navigation.RouteId
 import id.renaissance.app.navigation.RouteRegistry
 import id.renaissance.app.navigation.RouteResolution
 import id.renaissance.app.navigation.RouteResolver
+import id.renaissance.app.navigation.RouteStack
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -151,21 +152,12 @@ private fun RenaissanceApp(
         ?.primaryDestination ?: RouteId.HOME
 
     fun navigate(route: RouteId) {
-        val resolved = RouteResolver.resolve(route.value) as? RouteResolution.Resolved ?: return
-        if (resolved.destination.primary) {
-            routeStackEncoded = resolved.destination.value
-        } else {
-            val existingIndex = routeStack.indexOf(resolved.destination)
-            routeStackEncoded = if (existingIndex >= 0) {
-                routeStack.take(existingIndex + 1).joinToString("|") { it.value }
-            } else {
-                (routeStack + resolved.destination).joinToString("|") { it.value }
-            }
-        }
+        routeStackEncoded = RouteStack.navigate(routeStack, route)
+            .joinToString("|") { it.value }
     }
 
     BackHandler(enabled = routeStack.size > 1) {
-        routeStackEncoded = routeStack.dropLast(1).joinToString("|") { it.value }
+        routeStackEncoded = RouteStack.back(routeStack).joinToString("|") { it.value }
     }
 
     Scaffold(
