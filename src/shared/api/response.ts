@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
+import { API_VERSION, API_VERSION_HEADER } from "./contracts";
 import type { ApiErrorCode, ApiFailure, ApiSuccess } from "./contracts";
 
 function resolveRequestId(requestId?: string): string {
   return requestId?.trim() ? requestId : randomUUID();
+}
+
+function versionHeaders(): Record<string, string> {
+  return {
+    "Cache-Control": "no-store",
+    [API_VERSION_HEADER]: API_VERSION,
+  };
 }
 
 export function apiSuccess<T>(
@@ -12,12 +20,12 @@ export function apiSuccess<T>(
   const body: ApiSuccess<T> = {
     ok: true,
     data,
-    meta: { requestId: resolveRequestId(options.requestId) },
+    meta: { requestId: resolveRequestId(options.requestId), apiVersion: API_VERSION },
   };
 
   return Response.json(body, {
     status: options.status ?? 200,
-    headers: { "Cache-Control": "no-store" },
+    headers: versionHeaders(),
   });
 }
 
@@ -37,11 +45,11 @@ export function apiFailure(
       message,
       ...(options.details ? { details: options.details } : {}),
     },
-    meta: { requestId: resolveRequestId(options.requestId) },
+    meta: { requestId: resolveRequestId(options.requestId), apiVersion: API_VERSION },
   };
 
   return Response.json(body, {
     status: options.status ?? 400,
-    headers: { "Cache-Control": "no-store" },
+    headers: versionHeaders(),
   });
 }
