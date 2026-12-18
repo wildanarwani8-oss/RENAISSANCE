@@ -33,6 +33,14 @@ class RouteResolverTest {
     }
 
     @Test
+    fun resolvesStudioProductionSupportingRoute() {
+        assertEquals(
+            RouteResolution.Resolved(RouteId.STUDIO_PRODUCTION, RouteId.STUDIO),
+            RouteResolver.resolve("studio.production")
+        )
+    }
+
+    @Test
     fun rejectsUnknownRoute() {
         assertEquals(RouteResolution.NotFound, RouteResolver.resolve("academy.unknown"))
     }
