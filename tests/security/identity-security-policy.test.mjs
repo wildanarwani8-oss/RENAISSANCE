@@ -77,8 +77,9 @@ test("ordinary authenticated actions retain standard assurance threshold", () =>
   assert.equal(allowed.allowed, true);
 });
 
-test("unknown assurance values fail closed even when MFA flag is true", () => {
+test("unknown actual and required assurance values fail closed", () => {
   assert.equal(hasRequiredAssurance(principal("unknown", true), "high"), false);
+  assert.equal(hasRequiredAssurance(principal("high", true), "unknown"), false);
 });
 
 test("all destructive and export action namespaces require high assurance", () => {
