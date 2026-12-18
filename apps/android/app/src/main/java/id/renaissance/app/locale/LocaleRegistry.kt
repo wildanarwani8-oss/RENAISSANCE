@@ -6,6 +6,7 @@ enum class TextDirection { LTR, RTL }
 data class LocaleDefinition(
     val tag: String,
     val stage: LocaleStage,
+    val displayName: String = tag,
     val direction: TextDirection = TextDirection.LTR,
     val mandatory: Boolean = false
 )
@@ -21,9 +22,11 @@ object LocaleRegistry {
     val locales = listOf(
         LocaleDefinition("id-ID", LocaleStage.FIRST_RELEASE, mandatory = true),
         LocaleDefinition("en-US", LocaleStage.FIRST_RELEASE),
-        LocaleDefinition("ja-JP", LocaleStage.PHASE_1),
-        LocaleDefinition("ko-KR", LocaleStage.PHASE_2),
-        LocaleDefinition("ru-RU", LocaleStage.PHASE_3),
+        LocaleDefinition("ja-JP", LocaleStage.PHASE_1, displayName = "日本語"),
+        LocaleDefinition("de-DE", LocaleStage.PHASE_3, displayName = "Deutsch"),
+        LocaleDefinition("ko-KR", LocaleStage.PHASE_2, displayName = "한국어 · 표준어 (South Korea)"),
+        LocaleDefinition("ko-KP", LocaleStage.PHASE_2, displayName = "조선말 · 문화어 (North Korea)"),
+        LocaleDefinition("ru-RU", LocaleStage.PHASE_3, displayName = "Русский"),
         LocaleDefinition("ar", LocaleStage.PREVIEW, TextDirection.RTL)
     )
 
