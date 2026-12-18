@@ -25,6 +25,14 @@ class RouteResolverTest {
     }
 
     @Test
+    fun homeCommandCenterIsReachableFromHomeNavigation() {
+        assertEquals(
+            RouteResolution.Resolved(RouteId.HOME_COMMAND_CENTER, RouteId.HOME),
+            RouteResolver.resolve("home.command_center")
+        )
+    }
+
+    @Test
     fun rejectsUnknownRoute() {
         assertEquals(RouteResolution.NotFound, RouteResolver.resolve("academy.unknown"))
     }
