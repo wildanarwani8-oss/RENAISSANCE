@@ -257,7 +257,7 @@ private fun DestinationScreen(
         RouteId.STUDIO, RouteId.STUDIO_FABER_LABS, RouteId.STUDIO_LIVING_WORLD -> {
             FaberStudioScreen(route, supportingRoutes, onNavigate)
         }
-        RouteId.PERSONAL_PROFILE -> {
+        RouteId.PERSONAL, RouteId.PERSONAL_PROFILE -> {
             PersonalProfileScreen(supportingRoutes, onNavigate)
         }
         RouteId.AINUN -> {
@@ -442,7 +442,7 @@ private fun RenaissanceHome(
                 SpaceCard("02", stringResource(R.string.home_create_tag), stringResource(R.string.home_create_title), stringResource(R.string.home_create_description)) { onNavigate("Studio") }
                 SpaceCard("03", stringResource(R.string.home_production_tag), stringResource(R.string.home_production_title), stringResource(R.string.home_production_description)) { onNavigate("Studio") }
             }
-            AinunPanel()
+            AinunPanel { onNavigate("AINUN") }
             SupportingRouteLinks(supportingRoutes, onNavigateRoute)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
@@ -539,9 +539,10 @@ private fun SpaceCard(number: String, tag: String, title: String, description: S
 }
 
 @Composable
-private fun AinunPanel() {
+private fun AinunPanel(onClick: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)).padding(19.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
