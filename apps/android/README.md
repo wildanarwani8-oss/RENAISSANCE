@@ -18,14 +18,13 @@ Configure the non-secret HTTPS API origin with Gradle property `RENAISSANCE_API_
 gradle -PRENAISSANCE_API_BASE_URL=https://your-approved-api.example :app:assembleDebug
 ```
 
-The value is compiled into the APK and must never contain credentials, tokens, or secret keys. The GitHub Actions build currently leaves this property empty unless explicitly configured, so its APK builds successfully but remote login remains disabled.
+The value is compiled into the APK and must never contain credentials, tokens, or secret keys. The GitHub Actions build leaves this property empty unless explicitly configured.
 
-## Stage 3 CP02: mobile identity
+## Stage 3 CP02: Android identity boundary
 
-- Profile screen provides email/password sign-in and sign-out.
-- Android calls `POST /api/v1/mobile/session` for sign-in, refresh, and sign-out, and `GET /api/v1/mobile/session` for session verification.
-- Supabase access and refresh tokens are encrypted with AES-GCM using a non-exportable Android Keystore key.
-- Access tokens are sent only as HTTPS bearer credentials. Refresh tokens are sent to the backend over HTTPS and rotated on refresh.
-- The existing web `GET /api/v1/session` route is not used by Android.
-- Local learning data remains local. This implementation does not activate cloud sync, remote-principal persistence, or production deployment.
-- The API origin must resolve to a reachable deployment with the required Supabase Auth environment configuration before login can be live.
+- CP02 delivers a provider-neutral, contract-first identity data model only.
+- Android does not sign users in, refresh sessions, store access/refresh tokens, persist remote principals, or synchronize local profile/learning data.
+- The Profile screen explicitly states that mobile login is not enabled; local profile and offline functionality remain available.
+- The existing web `GET /api/v1/session` endpoint must not be called by Android because it may rotate session cookies.
+- The `MobileIdentityClient` and `SecureTokenStore` source files are dormant scaffolding and are not wired into the current UI or runtime. They are not authorization to activate authentication or token handling.
+- The API origin remains empty in CI builds. Any provider, login, token, session, or sync activation requires a separate contract/security review and explicit CEO approval.
