@@ -441,7 +441,7 @@ private fun RenaissanceHome(
                 Text(stringResource(R.string.home_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
                 SpaceCard("01", stringResource(R.string.home_academic_tag), stringResource(R.string.home_academic_title), stringResource(R.string.home_academic_description)) { onNavigate("Akademi") }
                 SpaceCard("02", stringResource(R.string.home_create_tag), stringResource(R.string.home_create_title), stringResource(R.string.home_create_description)) { onNavigate("Studio") }
-                SpaceCard("03", stringResource(R.string.home_production_tag), stringResource(R.string.home_production_title), stringResource(R.string.home_production_description)) { onNavigate("Studio") }
+                SpaceCard("03", stringResource(R.string.home_production_tag), stringResource(R.string.home_production_title), stringResource(R.string.home_production_description)) { onNavigate("Produksi") }
             }
             AinunPanel { onNavigate("AINUN") }
             SupportingRouteLinks(supportingRoutes, onNavigateRoute)
