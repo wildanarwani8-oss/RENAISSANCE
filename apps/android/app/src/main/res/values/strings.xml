@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_home">Beranda</string>
-    <string name="nav_academy">Akademi</string>
+    <string name="nav_academy">Cordova</string>
     <string name="nav_ainun">AINUN</string>
     <string name="nav_studio">Studio</string>
     <string name="nav_personal">Ruang Saya</string>
@@ -26,9 +26,9 @@
     <string name="preferences_offline">Preferensi disimpan di perangkat dan tetap tersedia saat offline.</string>
     <string name="home_section_heading">LYCEUM  /  BERANDA</string>
     <string name="home_eyebrow">DUNIAMU, PERJALANANMU</string>
-    <string name="home_academic_tag">AKADEMIK</string>
-    <string name="home_academic_title">Akademi &amp; Pembelajaran</string>
-    <string name="home_academic_description">Ruang belajar, mengajar, dan bertumbuh bersama.</string>
+    <string name="home_academic_tag">ILMU ANDALUSIA</string>
+    <string name="home_academic_title">Cordova</string>
+    <string name="home_academic_description">Ruang ilmu, pembelajaran, dan pertukaran gagasan yang terinspirasi Cordoba, Andalusia.</string>
     <string name="home_create_tag">KREASI &amp; BERMAIN</string>
     <string name="home_create_title">Faber Ludens</string>
     <string name="home_create_description">Ruang eksplorasi, kreativitas, dan pengalaman belajar.</string>
