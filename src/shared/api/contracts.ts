@@ -17,6 +17,7 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "IDENTITY_DISABLED"
   | "INTERNAL_ERROR";
 
 export interface ApiFailure {
