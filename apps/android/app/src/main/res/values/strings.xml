@@ -116,4 +116,5 @@
     <string name="api_not_configured">Alamat API belum dikonfigurasi. Fitur jarak jauh tetap nonaktif.</string>
     <string name="api_check">Periksa koneksi API</string>
     <string name="api_checking">Memeriksa koneksi…</string>
+    <string name="local_data_recovery_warning">Data lokal terenkripsi tidak dapat dibuka. Data lama dipertahankan. Jangan hapus data aplikasi atau instal ulang sebelum pemulihan diperiksa.</string>
 </resources>
