@@ -255,10 +255,10 @@ private fun DestinationScreen(
                         .padding(horizontal = 20.dp, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Text("RENAISSANCE  /  $destination".uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
+                    Text(stringResource(R.string.destination_heading, destination.uppercase()), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
                     Text(destination, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp)
                     Text(
-                        "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
+                        stringResource(R.string.destination_status, destination),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 21.sp
                     )
                     supportingRoutes.forEach { route ->
@@ -280,6 +280,8 @@ private fun DestinationScreen(
 @Composable
 private fun ThemeSettingsScreen(
     activePreset: ThemePreset,
+    interfaceLocale: String,
+    onSetInterfaceLocale: (String) -> Unit,
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
@@ -296,7 +298,7 @@ private fun ThemeSettingsScreen(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("RUANG SAYA  /  PREFERENSI", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
+            Text(stringResource(R.string.personal_preferences_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 29.sp)
             Text(stringResource(R.string.interface_language), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -304,7 +306,7 @@ private fun ThemeSettingsScreen(
                 OutlinedButton(onClick = { onSetInterfaceLocale("en-US") }, enabled = interfaceLocale != "en-US") { Text(stringResource(R.string.language_english)) }
             }
             Text(
-                "Pilih suasana visual Renaissance. Tema mengubah tampilan, bukan navigasi, data, atau kemampuan aplikasi.",
+                stringResource(R.string.theme_intro),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp
             )
             ThemePreset.entries.forEach { preset ->
@@ -331,10 +333,10 @@ private fun ThemeSettingsScreen(
                         Text(preset.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
                             when {
-                                isActive && isPreviewed -> "AKTIF"
-                                isPreviewed -> "PRATINJAU"
-                                isActive -> "TEMA AKTIF"
-                                else -> "PILIH"
+                                isActive && isPreviewed -> stringResource(R.string.theme_status_active)
+                                isPreviewed -> stringResource(R.string.theme_status_preview)
+                                isActive -> stringResource(R.string.theme_status_current)
+                                else -> stringResource(R.string.theme_status_select)
                             },
                             color = if (isPreviewed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 8.sp,
@@ -358,7 +360,7 @@ private fun ThemeSettingsScreen(
             }
             if (hasPendingPreview) {
                 Text(
-                    "Pratinjau sementara. Terapkan untuk menyimpan pilihan, atau batalkan untuk kembali ke tema aktif.",
+                    stringResource(R.string.theme_preview_help),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp
                 )
             }
@@ -367,15 +369,15 @@ private fun ThemeSettingsScreen(
                     onClick = onCancelTheme,
                     enabled = previewThemeId != null,
                     modifier = Modifier.weight(1f)
-                ) { Text("Batal") }
+                ) { Text(stringResource(R.string.action_cancel)) }
                 Button(
                     onClick = { onApplyTheme(selectedId) },
                     enabled = hasPendingPreview,
                     modifier = Modifier.weight(1f)
-                ) { Text("Terapkan Tema") }
+                ) { Text(stringResource(R.string.action_apply_theme)) }
             }
             Text(
-                "Preferensi disimpan di perangkat dan tetap tersedia saat offline.",
+                stringResource(R.string.preferences_offline),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 16.sp
             )
             SupportingRouteLinks(supportingRoutes, onNavigate)
@@ -397,18 +399,18 @@ private fun RenaissanceHome(
         ) {
             BrandHeader()
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("LYCEUM  /  BERANDA", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 2.sp)
+                Text(stringResource(R.string.home_section_heading), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 2.sp)
                 Text(stringResource(R.string.home_tagline), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 15.sp)
             }
             HeroPanel()
             OverviewStrip()
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Text("YOUR WORLD, YOUR JOURNEY", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.home_eyebrow), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.home_choose_space), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 32.sp)
                 Text(stringResource(R.string.home_intro), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
-                SpaceCard("01", "ACADEMIC", "Academic & Learning", "Ruang belajar, mengajar, dan bertumbuh bersama.") { onNavigate("Akademi") }
-                SpaceCard("02", "CREATE & PLAY", "Faber Ludens", "Ruang eksplorasi, kreativitas, dan pengalaman belajar.") { onNavigate("Studio") }
-                SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.") { onNavigate("Studio") }
+                SpaceCard("01", stringResource(R.string.home_academic_tag), stringResource(R.string.home_academic_title), stringResource(R.string.home_academic_description)) { onNavigate("Akademi") }
+                SpaceCard("02", stringResource(R.string.home_create_tag), stringResource(R.string.home_create_title), stringResource(R.string.home_create_description)) { onNavigate("Studio") }
+                SpaceCard("03", stringResource(R.string.home_production_tag), stringResource(R.string.home_production_title), stringResource(R.string.home_production_description)) { onNavigate("Studio") }
             }
             AinunPanel()
             SupportingRouteLinks(supportingRoutes, onNavigateRoute)
@@ -417,11 +419,11 @@ private fun RenaissanceHome(
                     .border(1.dp, MaterialTheme.colorScheme.outline).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text("IDENTITAS EKOSISTEM", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.ecosystem_identity), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
                 Text("LYCEUM | IX — Imperial Academy", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 16.sp)
-                Text("Human dignity · Lifelong learning · Meaningful creation", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 16.sp)
+                Text(stringResource(R.string.ecosystem_values), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 16.sp)
             }
-            Text("RENAISSANCE  ·  ANDROID FOUNDATION", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 1.2.sp,
+            Text(stringResource(R.string.android_foundation_footer), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, letterSpacing = 1.2.sp,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = TextAlign.Center)
         }
     }
@@ -447,7 +449,7 @@ private fun BrandHeader() {
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outline, CircleShape).padding(horizontal = 11.dp, vertical = 7.dp)
-        ) { Text("PREVIEW", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 8.sp, letterSpacing = 1.1.sp) }
+        ) { Text(stringResource(R.string.preview_label), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 8.sp, letterSpacing = 1.1.sp) }
     }
 }
 
@@ -460,25 +462,25 @@ private fun HeroPanel() {
             .padding(horizontal = 21.dp, vertical = 25.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp)
     ) {
-        Text("THE RENAISSANCE OF LEARNING", color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.hero_eyebrow), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
         Text("RENAISSANCE", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 30.sp, lineHeight = 35.sp)
         Text("FABER LUDENS", color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Serif, fontSize = 18.sp, letterSpacing = 2.sp)
         Text(
-            "Belajar bukan sekadar mengetahui. Belajar adalah menjadi. Temukan ruang untuk belajar, mencipta, dan bertumbuh.",
+            stringResource(R.string.hero_description),
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp
         )
-        Text("LEARN  ·  CREATE  ·  GROW", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.hero_motto), color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
 private fun OverviewStrip() {
     Row(modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline)) {
-        MetricCell("01", "EKOSISTEM", Modifier.weight(1f))
+        MetricCell("01", stringResource(R.string.metric_ecosystem), Modifier.weight(1f))
         Box(Modifier.width(1.dp).height(82.dp).background(MaterialTheme.colorScheme.outline))
-        MetricCell("03", "RUANG UTAMA", Modifier.weight(1f))
+        MetricCell("03", stringResource(R.string.metric_main_spaces), Modifier.weight(1f))
         Box(Modifier.width(1.dp).height(82.dp).background(MaterialTheme.colorScheme.outline))
-        MetricCell("IX", "IMPERIAL", Modifier.weight(1f))
+        MetricCell("IX", stringResource(R.string.metric_imperial), Modifier.weight(1f))
     }
 }
 
@@ -502,7 +504,7 @@ private fun SpaceCard(number: String, tag: String, title: String, description: S
         }
         Text(title, color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 20.sp)
         Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
-        Text("KENALI RUANG  →", color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.action_explore_space), color = MaterialTheme.colorScheme.primary, fontSize = 8.sp, letterSpacing = 1.2.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -514,12 +516,12 @@ private fun AinunPanel() {
         verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         Text("AINUN CORE", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, letterSpacing = 2.2.sp, fontWeight = FontWeight.Bold)
-        Text("Orkestrasi dan kecerdasan ekosistem", color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 25.sp)
+        Text(stringResource(R.string.ainun_summary_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 25.sp)
         Text(
-            "Pusat koordinasi LYCEUM untuk membantu berpikir, merencanakan, dan menghubungkan ruang kerja.",
+            stringResource(R.string.ainun_summary_description),
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 18.sp
         )
-        Text("IDENTITAS LOGO ASLI MENUNGGU ASET SUMBER", color = MaterialTheme.colorScheme.primary, fontSize = 7.sp, letterSpacing = 1.sp)
+        Text(stringResource(R.string.logo_asset_pending), color = MaterialTheme.colorScheme.primary, fontSize = 7.sp, letterSpacing = 1.sp)
     }
 }
 
@@ -531,7 +533,7 @@ fun SupportingRouteLinks(
     if (routes.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            "RUANG TERKAIT",
+            stringResource(R.string.related_spaces),
             color = MaterialTheme.colorScheme.primary,
             fontSize = 9.sp,
             letterSpacing = 1.8.sp,
