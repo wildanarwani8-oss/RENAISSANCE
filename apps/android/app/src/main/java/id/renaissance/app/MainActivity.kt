@@ -196,13 +196,22 @@ private fun RenaissanceApp(
             } else {
                 DestinationScreen(
                     destination = when (currentRoute) {
-                        RouteId.ACADEMY -> "Akademi"
-                        RouteId.AINUN -> "AINUN"
-                        RouteId.STUDIO -> "Studio"
-                        RouteId.PERSONAL -> "Ruang Saya"
-                        else -> currentRoute.value.substringAfter('.')
-                            .replace('_', ' ')
-                            .replaceFirstChar { it.uppercase() }
+                        RouteId.ACADEMY -> contextString(R.string.nav_academy)
+                        RouteId.AINUN -> contextString(R.string.nav_ainun)
+                        RouteId.STUDIO -> contextString(R.string.nav_studio)
+                        RouteId.PERSONAL -> contextString(R.string.nav_personal)
+                        RouteId.HOME_COMMAND_CENTER -> contextString(R.string.route_home_command_center)
+                        RouteId.ACADEMY_TEACHER_WORKSPACE -> contextString(R.string.route_academy_teacher_workspace)
+                        RouteId.ACADEMY_VIRTUAL_CLASSROOM -> contextString(R.string.route_academy_virtual_classroom)
+                        RouteId.ACADEMY_WISDOM_LIBRARY -> contextString(R.string.route_academy_wisdom_library)
+                        RouteId.AINUN_INTEGRATION_HUB -> contextString(R.string.route_ainun_integration_hub)
+                        RouteId.AINUN_NOTIFICATIONS_APPROVALS -> contextString(R.string.route_ainun_notifications_approvals)
+                        RouteId.PERSONAL_SAFETY_RECOVERY -> contextString(R.string.route_personal_safety_recovery)
+                        RouteId.STUDIO_FABER_LABS -> contextString(R.string.route_studio_faber_labs)
+                        RouteId.STUDIO_LIVING_WORLD -> contextString(R.string.route_studio_living_world)
+                        RouteId.PERSONAL_PROFILE -> contextString(R.string.route_personal_profile)
+                        RouteId.PERSONAL_PREFERENCES -> contextString(R.string.route_personal_preferences)
+                        else -> currentRoute.value
                     },
                     ainunDrafts = ainunDrafts,
                     activePreset = activePreset,
