@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import id.renaissance.app.network.ApiCallResult
 import id.renaissance.app.network.ApiEnvironment
@@ -462,17 +463,24 @@ private fun ApiConnectivityPanel() {
                 scope.launch {
                     isChecking = true
                     resultText = null
-                    resultText = when (val result = client?.getHealth()) {
-                        is ApiCallResult.Success -> {
-                            val health = result.value
-                            "${health.service} · ${health.version}\n" +
-                                "Identity: ${health.identityCapability} · Data: ${health.dataCapability}\n" +
-                                "AINUN: ${health.ainunCapability}"
+                    try {
+                        resultText = when (val result = client?.getHealth()) {
+                            is ApiCallResult.Success -> {
+                                val health = result.value
+                                "${health.service} · ${health.version}\n" +
+                                    "Identity: ${health.identityCapability} · Data: ${health.dataCapability}\n" +
+                                    "AINUN: ${health.ainunCapability}"
+                            }
+                            is ApiCallResult.Failure -> result.message
+                            null -> null
                         }
-                        is ApiCallResult.Failure -> result.message
-                        null -> null
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        resultText = error.message ?: "Unable to read Renaissance API status."
+                    } finally {
+                        isChecking = false
                     }
-                    isChecking = false
                 }
             },
             enabled = client != null && !isChecking,
