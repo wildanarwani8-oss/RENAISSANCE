@@ -116,4 +116,5 @@
     <string name="api_not_configured">API address is not configured. Remote features remain disabled.</string>
     <string name="api_check">Check API connection</string>
     <string name="api_checking">Checking connection…</string>
+    <string name="local_data_recovery_warning">Encrypted local data cannot be opened. Existing data is preserved. Do not clear app data or reinstall before recovery is reviewed.</string>
 </resources>
