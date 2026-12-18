@@ -1,12 +1,17 @@
 import { apiSuccess } from "@/shared/api/response";
+import { probeDatabaseConnection } from "@/db/client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export function GET(): Response {
+export async function GET(): Promise<Response> {
   const identityConfigured = Boolean(
     process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY,
   );
+  const databaseConfigured = Boolean(process.env.DATABASE_URL);
+  const databaseConnected = databaseConfigured
+    ? await probeDatabaseConnection()
+    : false;
 
   return apiSuccess({
     service: "lyceum-renaissance",
@@ -15,7 +20,11 @@ export function GET(): Response {
     capabilities: {
       application: "available",
       identity: identityConfigured ? "provider_configured" : "foundation_only",
-      data: process.env.DATABASE_URL ? "configured_not_connected" : "not_configured",
+      data: !databaseConfigured
+        ? "not_configured"
+        : databaseConnected
+          ? "connected"
+          : "configured_unavailable",
       ainunCore: "contracts_only",
     },
     timestamp: new Date().toISOString(),
