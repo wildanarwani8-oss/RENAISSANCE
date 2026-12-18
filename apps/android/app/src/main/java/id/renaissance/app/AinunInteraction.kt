@@ -166,12 +166,12 @@ fun AinunInteractionScreen(
                 Text(stringResource(R.string.draft_count, drafts.size), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
             }
 
-            if (drafts.isEmpty()) {
+            if (drafts.isEmpty() && storageAvailable) {
                 Text(
                     stringResource(R.string.empty_drafts),
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp
                 )
-            } else {
+            } else if (drafts.isNotEmpty()) {
                 drafts.forEach { draft ->
                     Column(
                         modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
