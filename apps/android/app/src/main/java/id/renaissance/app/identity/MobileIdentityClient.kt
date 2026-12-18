@@ -17,7 +17,14 @@ class MobileIdentityClient(private val environment: ApiEnvironment, private val 
     }
     suspend fun currentSession(): MobileAccount = withContext(Dispatchers.IO) {
         val tokens=tokenStore.read() ?: throw IOException("Belum masuk.")
-        val data=request("GET",null,tokens.first); val user=data.getJSONObject("user")
+        val data = try { request("GET", null, tokens.first) }
+        catch (error: ApiHttpException) {
+            if (error.status != 401) throw error
+            val refreshed = request("POST", JSONObject().put("action", "refresh").put("refreshToken", tokens.second), null)
+            tokenStore.save(refreshed.getString("access_token"), refreshed.getString("refresh_token"))
+            request("GET", null, refreshed.getString("access_token"))
+        }
+        val user=data.getJSONObject("user")
         MobileAccount(user.getString("id"),user.optString("email").takeIf(String::isNotBlank))
     }
     suspend fun signOut() = withContext(Dispatchers.IO) {
@@ -40,9 +47,10 @@ class MobileIdentityClient(private val environment: ApiEnvironment, private val 
                 while(true){ val n=input.read(buffer); if(n<0) break; total+=n; require(total<=MAX_BYTES); out.write(buffer,0,n) }; out.toByteArray()
             } ?: throw IOException("Server tidak mengirim respons.")
             val root=JSONObject(bytes.toString(Charsets.UTF_8))
-            if(status !in 200..299 || !root.optBoolean("ok")) throw IOException(root.optJSONObject("error")?.optString("message")?.takeIf(String::isNotBlank) ?: "Autentikasi gagal ($status).")
+            if(status !in 200..299 || !root.optBoolean("ok")) throw ApiHttpException(status, root.optJSONObject("error")?.optString("message")?.takeIf(String::isNotBlank) ?: "Autentikasi gagal ($status).")
             return root.getJSONObject("data")
         } finally { connection?.disconnect() }
     }
+    private class ApiHttpException(val status: Int, message: String) : IOException(message)
     private companion object { const val MAX_BYTES=128*1024 }
 }

@@ -20,7 +20,7 @@ export async function GET(request: Request): Promise<Response> {
       user: { id: principal.id, email: principal.attributes.email ?? null },
     }));
   } catch {
-    return noStore(apiFailure("IDENTITY_UNAVAILABLE", "Layanan identitas belum tersedia.", { status: 503 }));
+    return noStore(apiFailure("INTERNAL_ERROR", "Layanan identitas belum tersedia.", { status: 503 }));
   }
 }
 
@@ -44,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
       if (!principal) throw new Error("IDENTITY_VERIFICATION_FAILED");
       return noStore(apiSuccess({ ...tokens, user: { id: principal.id, email: principal.attributes.email ?? null }, principal: { id: principal.id, identity: principal.identity } }));
     } catch {
-      return noStore(apiFailure("AUTHENTICATION_FAILED", "Email atau kata sandi salah, atau layanan identitas tidak tersedia.", { status: 401 }));
+      return noStore(apiFailure("UNAUTHENTICATED", "Email atau kata sandi salah, atau layanan identitas tidak tersedia.", { status: 401 }));
     }
   }
 
@@ -53,9 +53,17 @@ export async function POST(request: Request): Promise<Response> {
     if (!refreshToken || refreshToken.length > 4096) return noStore(apiFailure("BAD_REQUEST", "Refresh token tidak valid.", { status: 400 }));
     try {
       const tokens = await refreshSession(refreshToken);
-      return noStore(apiSuccess(tokens));
+      const headers = new Headers(request.headers);
+      headers.set("authorization", `Bearer ${tokens.access_token}`);
+      const principal = await createSupabaseIdentityAdapter().sessions.verify(new Request(request.url, { headers }));
+      if (!principal) throw new Error("REFRESH_IDENTITY_INVALID");
+      return noStore(apiSuccess({
+        ...tokens,
+        user: { id: principal.id, email: principal.attributes.email ?? null },
+        principal: { id: principal.id, identity: principal.identity },
+      }));
     } catch {
-      return noStore(apiFailure("SESSION_EXPIRED", "Sesi berakhir. Silakan masuk kembali.", { status: 401 }));
+      return noStore(apiFailure("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk kembali.", { status: 401 }));
     }
   }
 
