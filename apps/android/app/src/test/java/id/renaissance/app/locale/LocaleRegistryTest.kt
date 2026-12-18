@@ -15,6 +15,11 @@ class LocaleRegistryTest {
     @Test fun phasedLocalesRemainEvidenceGated() {
         assertEquals(LocaleStage.PHASE_1, LocaleRegistry.find("ja-JP")!!.stage)
         assertEquals(LocaleStage.PHASE_2, LocaleRegistry.find("ko-KR")!!.stage)
+        assertEquals(LocaleStage.PHASE_2, LocaleRegistry.find("ko-KP")!!.stage)
+        assertEquals("한국어 · 표준어 (South Korea)", LocaleRegistry.find("ko-KR")!!.displayName)
+        assertEquals("조선말 · 문화어 (North Korea)", LocaleRegistry.find("ko-KP")!!.displayName)
+        assertEquals(LocaleStage.PHASE_3, LocaleRegistry.find("de-DE")!!.stage)
+        assertEquals("Deutsch", LocaleRegistry.find("de-DE")!!.displayName)
         assertEquals(LocaleStage.PHASE_3, LocaleRegistry.find("ru-RU")!!.stage)
         assertEquals(LocaleStage.PREVIEW, LocaleRegistry.find("ar")!!.stage)
         assertEquals(TextDirection.RTL, LocaleRegistry.find("ar")!!.direction)
