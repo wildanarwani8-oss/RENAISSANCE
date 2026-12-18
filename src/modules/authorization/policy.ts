@@ -4,7 +4,7 @@
  */
 
 import type { Principal } from "../identity/contracts";
-import { hasRequiredAssurance, minimumAssuranceForAction } from "../identity/security-policy";
+import { hasRequiredAssurance, minimumAssuranceForAction } from "../identity/security-policy.ts";
 
 export interface ProtectedResource {
   readonly type: string;
