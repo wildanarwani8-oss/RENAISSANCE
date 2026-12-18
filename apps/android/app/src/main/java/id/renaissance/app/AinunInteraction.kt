@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.renaissance.app.navigation.RouteId
 
 data class AinunDraft(
     val id: String,
@@ -73,7 +74,11 @@ class AinunDraftRepository(context: Context) {
 }
 
 @Composable
-fun AinunInteractionScreen(repository: AinunDraftRepository) {
+fun AinunInteractionScreen(
+    repository: AinunDraftRepository,
+    supportingRoutes: List<RouteId>,
+    onNavigate: (RouteId) -> Unit
+) {
     val drafts = remember { mutableStateListOf<AinunDraft>().apply { addAll(repository.load()) } }
     var prompt by remember { mutableStateOf("") }
 
@@ -89,6 +94,7 @@ fun AinunInteractionScreen(repository: AinunDraftRepository) {
                 "Ruang menyusun gagasan dan menyiapkan pekerjaan. Saat ini catatan disimpan lokal di perangkat.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 20.sp
             )
+            SupportingRouteLinks(supportingRoutes, onNavigate)
 
             Column(
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
