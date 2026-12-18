@@ -46,7 +46,7 @@ class AinunDraftRepository(context: Context) {
     private val localStore = EncryptedLocalTextStore(context, "ainun_local_drafts")
 
     fun load(): List<AinunDraft> {
-        val raw = localStore.getString("drafts", "[]")
+        val raw = runCatching { localStore.getString("drafts", "[]") }.getOrDefault("[]")
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).mapNotNull { index ->
@@ -67,7 +67,7 @@ class AinunDraftRepository(context: Context) {
         localStore.putString("drafts", array.toString())
     }
 
-    fun loadComposer(): String = localStore.getString("composer_text", "")
+    fun loadComposer(): String = runCatching { localStore.getString("composer_text", "") }.getOrDefault("")
 
     fun saveComposer(text: String) {
         localStore.putString("composer_text", text)
