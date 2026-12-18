@@ -1,6 +1,6 @@
 # Stage 3 CP02 — Android Identity Boundary
 
-Status: **CONTRACT SHAPE IMPLEMENTED; PROVIDER INTEGRATION BLOCKED BY DESIGN**.
+Status: **CONTRACT CORRECTION IMPLEMENTED; AUTHENTICATION AND PROVIDER INTEGRATION REMAIN DISABLED**.
 
 Branch: `feature/android-stage-2-core-app`.
 
@@ -17,6 +17,7 @@ The repository already contains:
 - A fail-closed authorization evaluator in `src/modules/authorization/policy.ts`.
 
 Important mismatch and risk:
+- Backend `Principal.id` and `Principal.identity.subject` are distinct fields. They represent different namespaces and must not be assumed equal by Android.
 - The current session GET is not read-only. It may exchange a refresh token, rotate session cookies, and return Set-Cookie.
 - The current session success payload exposes only `user.id` and `email`; it does not expose the full provider-neutral Principal contract.
 - The health endpoint reports provider configuration, not authenticated identity or a security attestation.
@@ -29,10 +30,10 @@ Therefore Android MUST NOT call `/api/v1/session`, infer authentication from the
 File: `apps/android/app/src/main/java/id/renaissance/app/identity/IdentityBoundaryContract.kt`.
 
 - Provider-neutral verified identity data shape: subject, issuer, audience, issued-at, expiry, assurance level, and MFA status.
-- Minimal verified server-principal reference whose ID must match the identity subject.
+- Minimal verified server-principal reference with an independent, nonblank principal ID. It does not assume the principal ID equals the external identity subject.
 - Roles and authorization decisions are deliberately excluded from Android's local authorization model.
 - Explicit fail-closed policy flags for remote login, token storage, session refresh, remote-principal persistence, and cross-device sync. All remain false.
-- Session endpoint access is denied by the Android boundary because the existing GET may mutate cookies.
+- Exact session-route classification blocks `/api/v1/session` (including query strings and trailing slash) without misclassifying unrelated read-only endpoints.
 
 The contract types are not currently wired to a network call, storage, login UI, or provider SDK.
 
@@ -57,4 +58,4 @@ The contract types are not currently wired to a network call, storage, login UI,
 
 ## Verification boundary
 
-Unit tests validate the contract invariants and disabled capability gates. They do not verify a live provider, session, database, or login flow.
+Unit tests validate the contract invariants, distinct principal/subject identifiers, exact session-route classification, and disabled capability gates. They do not verify a live provider, session, database, or login flow.

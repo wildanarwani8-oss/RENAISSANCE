@@ -2,12 +2,13 @@ package id.renaissance.app.identity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class IdentityBoundaryContractTest {
     private val identity = VerifiedServerIdentityContract(
-        subject = "user-123",
+        subject = "external-subject-456",
         issuer = "https://identity.example.test",
         audience = "renaissance-api",
         issuedAtEpochSeconds = 1_800_000_000,
@@ -20,10 +21,16 @@ class IdentityBoundaryContractTest {
         assertEquals("v1", IDENTITY_CONTRACT_VERSION)
     }
 
-    @Test fun verifiedPrincipalMustMatchIdentitySubject() {
-        assertEquals("user-123", VerifiedServerPrincipalContract("user-123", identity).principalId)
+    @Test fun principalIdIsIndependentFromExternalIdentitySubject() {
+        assertEquals(
+            "internal-principal-123",
+            VerifiedServerPrincipalContract("internal-principal-123", identity).principalId
+        )
+    }
+
+    @Test fun principalContractRejectsBlankPrincipalId() {
         assertThrows(IllegalArgumentException::class.java) {
-            VerifiedServerPrincipalContract("another-user", identity)
+            VerifiedServerPrincipalContract(" ", identity)
         }
     }
 
@@ -44,9 +51,11 @@ class IdentityBoundaryContractTest {
         assertFalse(IdentityBoundaryPolicy.CROSS_DEVICE_SYNC_ENABLED)
     }
 
-    @Test fun androidCannotCallCurrentSessionEndpoint() {
-        assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/session"))
-        assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/session?refresh=true"))
-        assertFalse(IdentityBoundaryPolicy.mayCallSessionEndpoint("/api/v1/health"))
+    @Test fun onlyCurrentSessionRouteIsClassifiedAsBlocked() {
+        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session"))
+        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session?refresh=true"))
+        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session/"))
+        assertFalse(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/health"))
+        assertFalse(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/learning/progress"))
     }
 }

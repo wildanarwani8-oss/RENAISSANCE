@@ -36,8 +36,8 @@ data class VerifiedServerIdentityContract(
 
 /**
  * Minimal server principal reference for future API response contracts.
- * Roles and authorization decisions remain server-owned and are intentionally
- * excluded from Android's local authorization model.
+ * Principal IDs and external identity subjects are distinct namespaces and
+ * must not be assumed equal. Roles and authorization remain server-owned.
  */
 data class VerifiedServerPrincipalContract(
     val principalId: String,
@@ -45,9 +45,6 @@ data class VerifiedServerPrincipalContract(
 ) {
     init {
         require(principalId.isNotBlank()) { "Principal ID must not be blank." }
-        require(principalId == identity.subject) {
-            "Principal ID must match the verified identity subject."
-        }
     }
 }
 
@@ -62,8 +59,13 @@ object IdentityBoundaryPolicy {
     const val REMOTE_PRINCIPAL_PERSISTENCE_ENABLED = false
     const val CROSS_DEVICE_SYNC_ENABLED = false
 
-    fun mayCallSessionEndpoint(path: String): Boolean {
-        // The current web GET /api/v1/session can refresh cookies; Android must not call it.
-        return path.substringBefore("?") != "/api/v1/session" && REMOTE_LOGIN_ENABLED
+    /**
+     * Identifies the existing web session route, whose GET can refresh tokens
+     * and rotate cookies. This is route classification only, not an activation
+     * decision for unrelated read-only API endpoints.
+     */
+    fun isSessionEndpointBlocked(path: String): Boolean {
+        val normalizedPath = path.substringBefore("?").trimEnd('/')
+        return normalizedPath == "/api/v1/session"
     }
 }
