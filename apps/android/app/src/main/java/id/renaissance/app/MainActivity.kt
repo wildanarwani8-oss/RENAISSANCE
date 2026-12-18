@@ -213,8 +213,9 @@ private fun RenaissanceApp(
                     interfaceLocale = interfaceLocale,
                     onSetInterfaceLocale = onSetInterfaceLocale,
                     supportingRoutes = RouteRegistry.supporting.filter { route ->
-                        (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
-                            ?.primaryDestination == currentPrimary
+                        route != currentRoute &&
+                            (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
+                                ?.primaryDestination == currentPrimary
                     },
                     onNavigate = ::navigate
                 )
