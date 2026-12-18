@@ -68,4 +68,15 @@
     <string name="theme_cosmic_description">Cosmic indigo with cyan and violet accents. The default Renaissance theme.</string>
     <string name="theme_classical_title">Neo-Classical Digital Academy</string>
     <string name="theme_classical_description">Ivory, forest green, and bronze for a calm academic atmosphere.</string>
+    <string name="route_home_command_center">Command Center</string>
+    <string name="route_academy_teacher_workspace">Teacher Workspace</string>
+    <string name="route_academy_virtual_classroom">Virtual Classroom</string>
+    <string name="route_academy_wisdom_library">Wisdom Library</string>
+    <string name="route_ainun_integration_hub">Integration Hub</string>
+    <string name="route_ainun_notifications_approvals">Notifications &amp; Approvals</string>
+    <string name="route_personal_safety_recovery">Safety &amp; Recovery</string>
+    <string name="route_studio_faber_labs">Faber Labs</string>
+    <string name="route_studio_living_world">Living World</string>
+    <string name="route_personal_profile">Profile</string>
+    <string name="route_personal_preferences">Preferences</string>
 </resources>
