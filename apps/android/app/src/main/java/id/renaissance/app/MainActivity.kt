@@ -416,6 +416,82 @@ private fun ThemeSettingsScreen(
     }
 }
 
+
+@Composable
+private fun ApiConnectivityPanel() {
+    val environment = remember {
+        runCatching { ApiEnvironment.from(BuildConfig.API_BASE_URL) }.getOrNull()
+    }
+    val client = remember(environment) { environment?.let(::RenaissanceApiClient) }
+    var isChecking by remember { mutableStateOf(false) }
+    var resultText by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
+    ) {
+        Text(
+            stringResource(R.string.api_status_title),
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 9.sp,
+            letterSpacing = 1.8.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            stringResource(R.string.api_status_intro),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 11.sp,
+            lineHeight = 17.sp
+        )
+        if (client == null) {
+            Text(
+                stringResource(R.string.api_not_configured),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 11.sp
+            )
+        }
+        Button(
+            onClick = {
+                scope.launch {
+                    isChecking = true
+                    resultText = null
+                    resultText = when (val result = client?.getHealth()) {
+                        is ApiCallResult.Success -> {
+                            val health = result.value
+                            "${health.service} · ${health.version}\n" +
+                                "Identity: ${health.identityCapability} · Data: ${health.dataCapability}\n" +
+                                "AINUN: ${health.ainunCapability}"
+                        }
+                        is ApiCallResult.Failure -> result.message
+                        null -> null
+                    }
+                    isChecking = false
+                }
+            },
+            enabled = client != null && !isChecking,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                stringResource(
+                    if (isChecking) R.string.api_checking else R.string.api_check
+                )
+            )
+        }
+        resultText?.let { message ->
+            Text(
+                message,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 10.sp,
+                lineHeight = 16.sp
+            )
+        }
+    }
+}
+
 @Composable
 private fun RenaissanceHome(
     onNavigate: (String) -> Unit,
@@ -444,6 +520,7 @@ private fun RenaissanceHome(
                 SpaceCard("03", stringResource(R.string.home_production_tag), stringResource(R.string.home_production_title), stringResource(R.string.home_production_description)) { onNavigate("Produksi") }
             }
             AinunPanel { onNavigate("AINUN") }
+            ApiConnectivityPanel()
             SupportingRouteLinks(supportingRoutes, onNavigateRoute)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
