@@ -195,6 +195,7 @@ private fun RenaissanceApp(
                 )
             } else {
                 DestinationScreen(
+                    route = currentRoute,
                     destination = when (currentRoute) {
                         RouteId.ACADEMY -> contextString(R.string.nav_academy)
                         RouteId.AINUN -> contextString(R.string.nav_ainun)
@@ -235,6 +236,7 @@ private fun RenaissanceApp(
 
 @Composable
 private fun DestinationScreen(
+    route: RouteId,
     destination: String,
     ainunDrafts: AinunDraftRepository,
     activePreset: ThemePreset,
@@ -247,8 +249,8 @@ private fun DestinationScreen(
     supportingRoutes: List<RouteId>,
     onNavigate: (RouteId) -> Unit
 ) {
-    when (destination) {
-        "AINUN" -> {
+    when (route) {
+        RouteId.AINUN -> {
             // Keep AINUN's own scroll container outside the generic destination scroller.
             AinunInteractionScreen(
                 repository = ainunDrafts,
@@ -256,7 +258,7 @@ private fun DestinationScreen(
                 onNavigate = onNavigate
             )
         }
-        "Ruang Saya" -> {
+        RouteId.PERSONAL, RouteId.PERSONAL_PREFERENCES -> {
             ThemeSettingsScreen(
                 activePreset = activePreset,
                 previewThemeId = previewThemeId,
