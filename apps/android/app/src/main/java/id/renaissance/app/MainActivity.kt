@@ -1,6 +1,7 @@
 package id.renaissance.app
 
 import android.os.Bundle
+import android.view.View
 import android.content.res.Configuration
 import java.util.Locale
 import androidx.activity.ComponentActivity
@@ -34,16 +35,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -84,6 +88,18 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalContext provides localizedContext) {
                 RenaissanceTheme(preset = renderedPreset) {
+                    SideEffect {
+                        val themedWindow = this@MainActivity.window
+                        themedWindow.statusBarColor = renderedPreset.tokens.background.toArgb()
+                        themedWindow.navigationBarColor = renderedPreset.tokens.background.toArgb()
+                        val lightBarFlags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                        val currentFlags = themedWindow.decorView.systemUiVisibility
+                        themedWindow.decorView.systemUiVisibility = if (renderedPreset.isLight) {
+                            currentFlags or lightBarFlags
+                        } else {
+                            currentFlags and lightBarFlags.inv()
+                        }
+                    }
                     RenaissanceApp(
                     activePreset = activePreset,
                     ainunDrafts = ainunDrafts,
@@ -128,7 +144,8 @@ private fun RenaissanceApp(
             else -> route.value to "•"
         }
     }
-    var routeStack by remember { mutableStateOf(listOf(RouteId.HOME)) }
+    var routeStackEncoded by rememberSaveable { mutableStateOf(RouteId.HOME.value) }
+    val routeStack = routeStackEncoded.split('|').mapNotNull(RouteRegistry::find).ifEmpty { listOf(RouteId.HOME) }
     val currentRoute = routeStack.last()
     val currentPrimary = (RouteResolver.resolve(currentRoute.value) as? RouteResolution.Resolved)
         ?.primaryDestination ?: RouteId.HOME
@@ -136,14 +153,19 @@ private fun RenaissanceApp(
     fun navigate(route: RouteId) {
         val resolved = RouteResolver.resolve(route.value) as? RouteResolution.Resolved ?: return
         if (resolved.destination.primary) {
-            routeStack = listOf(resolved.destination)
+            routeStackEncoded = resolved.destination.value
         } else {
-            routeStack = routeStack + resolved.destination
+            val existingIndex = routeStack.indexOf(resolved.destination)
+            routeStackEncoded = if (existingIndex >= 0) {
+                routeStack.take(existingIndex + 1).joinToString("|") { it.value }
+            } else {
+                (routeStack + resolved.destination).joinToString("|") { it.value }
+            }
         }
     }
 
     BackHandler(enabled = routeStack.size > 1) {
-        routeStack = routeStack.dropLast(1)
+        routeStackEncoded = routeStack.dropLast(1).joinToString("|") { it.value }
     }
 
     Scaffold(
@@ -176,10 +198,7 @@ private fun RenaissanceApp(
                             }
                         )
                     },
-                    supportingRoutes = RouteRegistry.supporting.filter { route ->
-                        (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
-                            ?.primaryDestination == RouteId.HOME
-                    },
+                    supportingRoutes = listOf(RouteId.HOME_COMMAND_CENTER),
                     onNavigateRoute = ::navigate
                 )
             } else {
@@ -262,14 +281,11 @@ private fun DestinationScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 21.sp
                     )
                     supportingRoutes.forEach { route ->
-                        val label = route.value.substringAfter('.')
-                            .replace('_', ' ')
-                            .replaceFirstChar { it.uppercase() }
                         OutlinedButton(
                             onClick = { onNavigate(route) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(label)
+                            Text(stringResource(route.supportingLabelResId()))
                         }
                     }
                 }
@@ -540,13 +556,27 @@ fun SupportingRouteLinks(
             fontWeight = FontWeight.Bold
         )
         routes.forEach { route ->
-            val label = route.value.substringAfter('.')
-                .replace('_', ' ')
-                .replaceFirstChar { it.uppercase() }
             OutlinedButton(
                 onClick = { onNavigate(route) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(label) }
+            ) { Text(stringResource(route.supportingLabelResId())) }
         }
     }
+}
+
+
+@androidx.annotation.StringRes
+private fun RouteId.supportingLabelResId(): Int = when (this) {
+    RouteId.HOME_COMMAND_CENTER -> R.string.route_home_command_center
+    RouteId.ACADEMY_TEACHER_WORKSPACE -> R.string.route_academy_teacher_workspace
+    RouteId.ACADEMY_VIRTUAL_CLASSROOM -> R.string.route_academy_virtual_classroom
+    RouteId.ACADEMY_WISDOM_LIBRARY -> R.string.route_academy_wisdom_library
+    RouteId.AINUN_INTEGRATION_HUB -> R.string.route_ainun_integration_hub
+    RouteId.AINUN_NOTIFICATIONS_APPROVALS -> R.string.route_ainun_notifications_approvals
+    RouteId.PERSONAL_SAFETY_RECOVERY -> R.string.route_personal_safety_recovery
+    RouteId.STUDIO_FABER_LABS -> R.string.route_studio_faber_labs
+    RouteId.STUDIO_LIVING_WORLD -> R.string.route_studio_living_world
+    RouteId.PERSONAL_PROFILE -> R.string.route_personal_profile
+    RouteId.PERSONAL_PREFERENCES -> R.string.route_personal_preferences
+    else -> R.string.related_spaces
 }
