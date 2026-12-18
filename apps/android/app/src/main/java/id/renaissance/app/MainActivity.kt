@@ -330,7 +330,7 @@ private fun ThemeSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(preset.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(stringResource(preset.titleResId), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Text(
                             when {
                                 isActive && isPreviewed -> stringResource(R.string.theme_status_active)
@@ -355,7 +355,7 @@ private fun ThemeSettingsScreen(
                             )
                         }
                     }
-                    Text(preset.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
+                    Text(stringResource(preset.descriptionResId), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
                 }
             }
             if (hasPendingPreview) {
