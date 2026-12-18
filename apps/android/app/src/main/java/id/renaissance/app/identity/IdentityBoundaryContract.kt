@@ -6,6 +6,8 @@ package id.renaissance.app.identity
  * This is a data contract only. CP02 does not parse JWTs, call session endpoints,
  * persist remote principals, or establish authentication on the Android client.
  */
+const val IDENTITY_CONTRACT_VERSION = "v1"
+
 enum class IdentityAssuranceLevel {
     LOW,
     STANDARD,
@@ -62,6 +64,6 @@ object IdentityBoundaryPolicy {
 
     fun mayCallSessionEndpoint(path: String): Boolean {
         // The current web GET /api/v1/session can refresh cookies; Android must not call it.
-        return false
+        return path.substringBefore("?") != "/api/v1/session" && REMOTE_LOGIN_ENABLED
     }
 }
