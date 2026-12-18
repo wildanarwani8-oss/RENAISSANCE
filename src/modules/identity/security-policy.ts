@@ -17,7 +17,7 @@ export function minimumAssuranceForAction(action: string): AssuranceLevel {
   const normalized = action.trim().toLowerCase();
   if (
     /^(credential|security:mfa|user:role|admin)(:|$)/.test(normalized) ||
-    /^(data|account):(export|delete)(:|$)/.test(normalized)
+    /(^|:)(export|delete)(:|$)/.test(normalized)
   ) return "high";
   return "standard";
 }
@@ -26,6 +26,7 @@ export function hasRequiredAssurance(
   principal: Principal,
   required: AssuranceLevel,
 ): boolean {
-  if (ASSURANCE_RANK[principal.identity.assuranceLevel] < ASSURANCE_RANK[required]) return false;
+  const actualRank = ASSURANCE_RANK[principal.identity.assuranceLevel];
+  if (!actualRank || actualRank < ASSURANCE_RANK[required]) return false;
   return required !== "high" || principal.identity.mfaVerified;
 }
