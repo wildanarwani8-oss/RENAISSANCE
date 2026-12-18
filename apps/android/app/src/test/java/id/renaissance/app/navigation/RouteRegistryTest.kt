@@ -25,6 +25,7 @@ class RouteRegistryTest {
             "personal.safety_recovery",
             "studio.faber_labs",
             "studio.living_world",
+            "studio.production",
             "personal.profile",
             "personal.preferences"
         )
