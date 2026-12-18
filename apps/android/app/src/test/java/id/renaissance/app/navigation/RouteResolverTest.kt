@@ -7,53 +7,32 @@ import org.junit.Test
 class RouteResolverTest {
     @Test
     fun resolvesPrimaryRouteToItself() {
-        val result = RouteResolver.resolve("academy", RouteOwner.LIA)
         assertEquals(
-            RouteResolution.Allowed(RouteId.ACADEMY, RouteId.ACADEMY),
-            result
+            RouteResolution.Resolved(RouteId.ACADEMY, RouteId.ACADEMY),
+            RouteResolver.resolve("academy")
         )
     }
 
     @Test
     fun resolvesSupportingRouteToItsPrimaryParent() {
-        val result = RouteResolver.resolve(
-            "academy.wisdom_library",
-            RouteOwner.MIA
-        )
         assertEquals(
-            RouteResolution.Allowed(
+            RouteResolution.Resolved(
                 RouteId.ACADEMY_WISDOM_LIBRARY,
                 RouteId.ACADEMY
             ),
-            result
+            RouteResolver.resolve("academy.wisdom_library")
         )
     }
 
     @Test
     fun rejectsUnknownRoute() {
-        assertEquals(
-            RouteResolution.NotFound,
-            RouteResolver.resolve("academy.unknown", RouteOwner.LIA)
-        )
+        assertEquals(RouteResolution.NotFound, RouteResolver.resolve("academy.unknown"))
     }
 
     @Test
-    fun keepsSafetyRecoveryPlatformOwned() {
-        val denied = RouteResolver.resolve(
-            "personal.safety_recovery",
-            RouteOwner.MIA
-        )
-        assertTrue(denied is RouteResolution.Denied)
-
-        assertEquals(
-            RouteResolution.Allowed(
-                RouteId.PERSONAL_SAFETY_RECOVERY,
-                RouteId.PERSONAL
-            ),
-            RouteResolver.resolve(
-                "personal.safety_recovery",
-                RouteOwner.PLATFORM
-            )
-        )
+    fun safetyRecoveryOwnershipRemainsPlatformMetadata() {
+        val result = RouteResolver.resolve("personal.safety_recovery")
+        assertTrue(result is RouteResolution.Resolved)
+        assertEquals(RouteOwner.PLATFORM, (result as RouteResolution.Resolved).destination.owner)
     }
 }
