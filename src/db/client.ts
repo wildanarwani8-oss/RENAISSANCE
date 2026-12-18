@@ -41,7 +41,16 @@ export async function probeDatabaseConnection(): Promise<boolean> {
     if (!pool) return false;
     await pool.query("SELECT 1");
     return true;
-  } catch {
+  } catch (error: unknown) {
+    const rawCode =
+      typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: unknown }).code
+        : undefined;
+    const safeCode =
+      typeof rawCode === "string" && /^[A-Z0-9_]{1,32}$/.test(rawCode)
+        ? rawCode
+        : "UNKNOWN";
+    console.warn("[database-probe] connection failed", { code: safeCode });
     return false;
   }
 }
