@@ -1,7 +1,9 @@
 export const API_VERSION = "v1" as const;
+export const API_VERSION_HEADER = "X-API-Version" as const;
 
 export interface ApiMeta {
   readonly requestId: string;
+  readonly apiVersion: typeof API_VERSION;
 }
 
 export interface ApiSuccess<T> {
