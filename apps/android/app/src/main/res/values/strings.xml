@@ -68,4 +68,15 @@
     <string name="theme_cosmic_description">Indigo kosmik dengan aksen cyan dan violet. Tema awal Renaissance.</string>
     <string name="theme_classical_title">Neo-Classical Digital Academy</string>
     <string name="theme_classical_description">Ivory, forest green, dan bronze untuk suasana akademik yang tenang.</string>
+    <string name="route_home_command_center">Pusat Komando</string>
+    <string name="route_academy_teacher_workspace">Ruang Kerja Pengajar</string>
+    <string name="route_academy_virtual_classroom">Kelas Virtual</string>
+    <string name="route_academy_wisdom_library">Perpustakaan Kebijaksanaan</string>
+    <string name="route_ainun_integration_hub">Pusat Integrasi</string>
+    <string name="route_ainun_notifications_approvals">Notifikasi &amp; Persetujuan</string>
+    <string name="route_personal_safety_recovery">Keamanan &amp; Pemulihan</string>
+    <string name="route_studio_faber_labs">Laboratorium Faber</string>
+    <string name="route_studio_living_world">Dunia Virtual</string>
+    <string name="route_personal_profile">Profil</string>
+    <string name="route_personal_preferences">Preferensi</string>
 </resources>
