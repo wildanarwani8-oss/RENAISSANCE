@@ -29,6 +29,23 @@ export function getDatabase(): NodePgDatabase<typeof schema> {
   return database;
 }
 
+/**
+ * Performs a read-only connectivity probe. It executes only SELECT 1 and
+ * deliberately returns no connection details or driver error information.
+ */
+export async function probeDatabaseConnection(): Promise<boolean> {
+  if (!process.env.DATABASE_URL) return false;
+
+  try {
+    getDatabase();
+    if (!pool) return false;
+    await pool.query("SELECT 1");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Close the pool during controlled shutdown or integration-test teardown. */
 export async function closeDatabase(): Promise<void> {
   if (!pool) return;
