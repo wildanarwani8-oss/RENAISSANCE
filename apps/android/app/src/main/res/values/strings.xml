@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_academy">Akademi</string>
+    <string name="nav_ainun">AINUN</string>
+    <string name="nav_studio">Studio</string>
+    <string name="nav_personal">Ruang Saya</string>
+    <string name="settings_title">Tampilan &amp; Tema</string>
+    <string name="interface_language">Bahasa antarmuka</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_english">English</string>
+    <string name="home_tagline">Ruang tumbuh dan berkarya</string>
+    <string name="home_choose_space">Pilih ruang perjalananmu</string>
+    <string name="home_intro">Tiga ruang untuk belajar, mencipta, dan bertumbuh.</string>
+</resources>
