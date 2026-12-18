@@ -80,3 +80,9 @@ test("ordinary authenticated actions retain standard assurance threshold", () =>
 test("unknown assurance values fail closed even when MFA flag is true", () => {
   assert.equal(hasRequiredAssurance(principal("unknown", true), "high"), false);
 });
+
+test("all destructive and export action namespaces require high assurance", () => {
+  for (const action of ["course:delete", "user:delete", "report:export", "account:export"]) {
+    assert.equal(minimumAssuranceForAction(action), "high", action);
+  }
+});
