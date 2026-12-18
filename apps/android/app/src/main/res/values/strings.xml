@@ -79,4 +79,36 @@
     <string name="route_studio_living_world">Dunia Virtual</string>
     <string name="route_personal_profile">Profil</string>
     <string name="route_personal_preferences">Preferensi</string>
+
+    <string name="profile_eyebrow">RENAISSANCE  /  IDENTITAS</string>
+    <string name="profile_title">Profil Saya</string>
+    <string name="profile_intro">Atur nama tampilan untuk pengalaman lokal di perangkat ini.</string>
+    <string name="profile_display_name">Nama tampilan</string>
+    <string name="profile_save">Simpan profil</string>
+    <string name="profile_saved">Profil tersimpan di perangkat.</string>
+    <string name="profile_account_status">STATUS AKUN</string>
+    <string name="profile_local_only">Profil lokal · tanpa login</string>
+    <string name="profile_cloud_notice">Sinkronisasi cloud dan akun online belum diaktifkan.</string>
+    <string name="academy_eyebrow">RENAISSANCE  /  ACADEMY</string>
+    <string name="academy_title">Cordova</string>
+    <string name="academy_intro">Ruang belajar dan pertukaran ilmu yang terinspirasi tradisi keilmuan Cordoba, Andalusia.</string>
+    <string name="academy_library_title">Perpustakaan Kebijaksanaan</string>
+    <string name="academy_library_description">Fondasi filsafat, sejarah gagasan, dan kebijaksanaan lintas peradaban. Konten terkurasi belum tersedia.</string>
+    <string name="academy_classroom_title">Kelas Virtual</string>
+    <string name="academy_classroom_description">Ruang sesi belajar dan interaksi kelas. Integrasi kelas daring belum tersedia.</string>
+    <string name="academy_teacher_title">Ruang Kerja Pengajar</string>
+    <string name="academy_teacher_description">Persiapan pembelajaran dan ruang kerja pendidik. Pengelolaan kelas belum tersedia.</string>
+    <string name="studio_eyebrow">RENAISSANCE  /  FABER LUDENS</string>
+    <string name="studio_title">Faber Ludens Studio</string>
+    <string name="studio_intro">Ruang eksplorasi, kreasi, eksperimen, dan pengalaman belajar yang menyenangkan.</string>
+    <string name="studio_labs_title">Laboratorium Faber</string>
+    <string name="studio_labs_description">Area eksperimen ide dan prototipe kreatif. Perangkat produksi belum tersedia.</string>
+    <string name="studio_world_title">Dunia Virtual</string>
+    <string name="studio_world_description">Ruang pengalaman interaktif. Konten dunia virtual belum tersedia.</string>
+    <string name="studio_production_title">Produksi Media</string>
+    <string name="studio_production_description">Ruang perencanaan produksi media dan pembelajaran digital. Editor dan alat produksi belum tersedia.</string>
+    <string name="modules_preview_notice">Pratinjau struktur modul. Fitur inti dan konten akan diaktifkan bertahap.</string>
+    <string name="action_open_space">BUKA RUANG  →</string>
+    <string name="module_current">SEDANG DIBUKA</string>
+    <string name="route_studio_production">Produksi Media</string>
 </resources>
