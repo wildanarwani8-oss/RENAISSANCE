@@ -4,30 +4,28 @@ Native Android application workspace for Renaissance, built with Kotlin and Jetp
 
 ## Build
 
-Requirements: JDK 17, Android SDK 36, Gradle wrapper. Run unit tests and build the debug APK with `./gradlew :app:testDebugUnitTest :app:assembleDebug`.
+Requirements: JDK 17, Android SDK 36, Gradle 8.13. Run unit tests and build the debug APK with:
 
-## Stage 3: read-only API connectivity
+```bash
+gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+```
 
-The home screen includes an optional API status panel. It performs a user-triggered, read-only health check against the existing web API.
+## API configuration
 
-- Configure the HTTPS API origin with Gradle property `RENAISSANCE_API_BASE_URL`.
-- Leave the property empty to keep remote connectivity disabled; the panel reports that it is not configured.
-- The only request is `GET /api/v1/health`, matching the web route's `{ ok, data, meta }` success envelope.
-- The panel displays service/version and the declared identity, data, and AINUN capability states.
-- No login, session, token, cloud sync, data mutation, file upload, or AINUN execution is performed.
-- No provider secrets, credentials, or user tokens belong in the APK.
-- Requests use bounded connect/read timeouts, no automatic redirects/retries, and a 256 KiB response limit.
-- UI state is restored safely after success, API failure, or cancellation. The local app remains usable without API configuration.
+Configure the non-secret HTTPS API origin with Gradle property `RENAISSANCE_API_BASE_URL`. Keep it empty to disable remote calls. Example:
 
-Example non-secret build property: `RENAISSANCE_API_BASE_URL=https://your-non-production-api.example`.
+```bash
+gradle -PRENAISSANCE_API_BASE_URL=https://your-approved-api.example :app:assembleDebug
+```
 
-A successful Android build does not prove live API reachability. A non-production HTTPS endpoint must be explicitly configured before a live connectivity check can be marked verified.
+The value is compiled into the APK and must never contain credentials, tokens, or secret keys. The GitHub Actions build currently leaves this property empty unless explicitly configured, so its APK builds successfully but remote login remains disabled.
 
-## Stage 3 CP02: identity boundary (contract-only)
+## Stage 3 CP02: mobile identity
 
-- Android has provider-neutral identity/principal DTOs under `identity/IdentityBoundaryContract.kt`.
-- These DTOs are not connected to HTTP, storage, login UI, or a provider SDK.
-- Remote login, token storage, session refresh, remote-principal persistence, and cross-device sync are hard-disabled.
-- Do not call `GET /api/v1/session` from Android: the current web handler may refresh a session and rotate cookies, so it is not a read-only probe.
-- The local profile remains device-local and is not a backend principal.
-- Provider selection and activation require separate CEO approval after the backend contract and security review are reconciled.
+- Profile screen provides email/password sign-in and sign-out.
+- Android calls `POST /api/v1/mobile/session` for sign-in, refresh, and sign-out, and `GET /api/v1/mobile/session` for session verification.
+- Supabase access and refresh tokens are encrypted with AES-GCM using a non-exportable Android Keystore key.
+- Access tokens are sent only as HTTPS bearer credentials. Refresh tokens are sent to the backend over HTTPS and rotated on refresh.
+- The existing web `GET /api/v1/session` route is not used by Android.
+- Local learning data remains local. This implementation does not activate cloud sync, remote-principal persistence, or production deployment.
+- The API origin must resolve to a reachable deployment with the required Supabase Auth environment configuration before login can be live.
