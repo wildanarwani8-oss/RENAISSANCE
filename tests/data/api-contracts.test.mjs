@@ -15,11 +15,11 @@ test("success responses include a request ID and disable caching", async () => {
   const response = apiSuccess({ status: "ok" }, { requestId: "req-test" });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), { ok: true, data: { status: "ok" }, meta: { requestId: "req-test" } });
+  assert.deepEqual(await response.json(), { ok: true, data: { status: "ok" }, meta: { requestId: "req-test", apiVersion: "v1" } });
 });
 
 test("failure responses preserve a stable error envelope", async () => {
   const response = apiFailure("UNAUTHENTICATED", "Authentication required", { status: 401, requestId: "req-denied" });
   assert.equal(response.status, 401);
-  assert.deepEqual(await response.json(), { ok: false, error: { code: "UNAUTHENTICATED", message: "Authentication required" }, meta: { requestId: "req-denied" } });
+  assert.deepEqual(await response.json(), { ok: false, error: { code: "UNAUTHENTICATED", message: "Authentication required" }, meta: { requestId: "req-denied", apiVersion: "v1" } });
 });
