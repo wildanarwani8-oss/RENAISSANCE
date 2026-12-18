@@ -186,6 +186,7 @@ private fun RenaissanceApp(
                                 "AINUN" -> RouteId.AINUN
                                 "Studio" -> RouteId.STUDIO
                                 "Ruang Saya" -> RouteId.PERSONAL_PROFILE
+                                "Produksi" -> RouteId.STUDIO_PRODUCTION
                                 else -> RouteId.HOME
                             }
                         )
@@ -254,7 +255,7 @@ private fun DestinationScreen(
         RouteId.ACADEMY_VIRTUAL_CLASSROOM, RouteId.ACADEMY_WISDOM_LIBRARY -> {
             CordovaAcademyScreen(route, supportingRoutes, onNavigate)
         }
-        RouteId.STUDIO, RouteId.STUDIO_FABER_LABS, RouteId.STUDIO_LIVING_WORLD -> {
+        RouteId.STUDIO, RouteId.STUDIO_FABER_LABS, RouteId.STUDIO_LIVING_WORLD, RouteId.STUDIO_PRODUCTION -> {
             FaberStudioScreen(route, supportingRoutes, onNavigate)
         }
         RouteId.PERSONAL, RouteId.PERSONAL_PROFILE -> {
@@ -591,6 +592,7 @@ private fun RouteId.supportingLabelResId(): Int = when (this) {
     RouteId.PERSONAL_SAFETY_RECOVERY -> R.string.route_personal_safety_recovery
     RouteId.STUDIO_FABER_LABS -> R.string.route_studio_faber_labs
     RouteId.STUDIO_LIVING_WORLD -> R.string.route_studio_living_world
+    RouteId.STUDIO_PRODUCTION -> R.string.route_studio_production
     RouteId.PERSONAL_PROFILE -> R.string.route_personal_profile
     RouteId.PERSONAL_PREFERENCES -> R.string.route_personal_preferences
     else -> R.string.related_spaces
