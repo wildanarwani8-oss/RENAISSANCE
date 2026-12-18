@@ -42,8 +42,11 @@ data class AinunDraft(
     val createdAt: Long
 )
 
-class AinunDraftRepository(context: Context) {
-    private val localStore = EncryptedLocalTextStore(context, "ainun_local_drafts")
+class AinunDraftRepository(context: Context, accountScope: String = "anonymous") {
+    private val localStore = EncryptedLocalTextStore(
+        context,
+        LocalAccountStorageNamespace.preferencesName("ainun_local_drafts", accountScope)
+    )
 
     fun load(): List<AinunDraft> {
         val raw = runCatching { localStore.getString("drafts", "[]") }.getOrDefault("[]")
