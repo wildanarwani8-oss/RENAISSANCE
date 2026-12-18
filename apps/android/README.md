@@ -30,6 +30,27 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Current scope
 
-Version 0.1.0 is the native application shell: a dark, mobile-first Renaissance home screen with entry points for Wisdom Library, AINUN Core, and Learning Studio.
+Version 0.1.0 is the native application foundation: a mobile-first Renaissance shell with the five primary destinations, supporting-route navigation, three selectable themes, and Indonesian/English interface resources.
 
-The screen is currently a UI foundation. Persistence, offline content, assistant orchestration, authentication, and sync will be added behind explicit module boundaries in subsequent work. No existing web app, Supabase schema, or production configuration is changed.
+### Local persistence available now
+
+The app currently stores these preferences and working notes locally on the device:
+
+- Selected theme preference.
+- Interface language preference (Indonesian or English).
+- AINUN composer text while preparing a task.
+- AINUN drafts explicitly saved by the user.
+
+These are local device capabilities. They do not imply cloud backup or cross-device synchronization.
+
+### Still planned
+
+The following capabilities are not yet delivered by this foundation and remain subject to their own implementation and acceptance gates:
+
+- Downloadable/offline learning content and media.
+- Full AINUN orchestration and external AI/provider execution.
+- Authentication and account/session lifecycle.
+- Cloud synchronization and remote backup.
+- Production service provisioning and deployment.
+
+No existing web app, Supabase schema, or production configuration is changed by this Android foundation.
