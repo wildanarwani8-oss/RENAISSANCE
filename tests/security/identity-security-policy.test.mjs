@@ -49,3 +49,30 @@ test("high assurance requires verified MFA and high assurance evidence", () => {
   assert.equal(hasRequiredAssurance(principal("high", true), "high"), true);
   assert.equal(hasRequiredAssurance(principal("standard", false), "standard"), true);
 });
+
+import { authorize } from "../../src/modules/authorization/policy.ts";
+
+test("authorization applies assurance requirements before role policies", () => {
+  const standardPrincipal = principal("standard", false);
+  const highRiskPolicy = [{
+    id: "account-export",
+    effect: "allow",
+    roles: [],
+    actions: ["data:export"],
+    resourceTypes: ["account"],
+  }];
+  const denied = authorize(standardPrincipal, "data:export", { type: "account", id: "acct-1" }, highRiskPolicy);
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.reason, "mfa_required");
+});
+
+test("ordinary authenticated actions retain standard assurance threshold", () => {
+  const standardPrincipal = { ...principal("standard", false), roles: ["learner"] };
+  const allowed = authorize(
+    standardPrincipal,
+    "course:read",
+    { type: "course", id: "course-1" },
+    [{ id: "learner-read", effect: "allow", roles: ["learner"], actions: ["course:read"], resourceTypes: ["course"] }],
+  );
+  assert.equal(allowed.allowed, true);
+});
