@@ -79,4 +79,36 @@
     <string name="route_studio_living_world">Living World</string>
     <string name="route_personal_profile">Profile</string>
     <string name="route_personal_preferences">Preferences</string>
+
+    <string name="profile_eyebrow">RENAISSANCE  /  IDENTITY</string>
+    <string name="profile_title">My Profile</string>
+    <string name="profile_intro">Set a display name for the local experience on this device.</string>
+    <string name="profile_display_name">Display name</string>
+    <string name="profile_save">Save profile</string>
+    <string name="profile_saved">Profile saved on this device.</string>
+    <string name="profile_account_status">ACCOUNT STATUS</string>
+    <string name="profile_local_only">Local profile · no sign-in</string>
+    <string name="profile_cloud_notice">Cloud sync and online accounts are not enabled.</string>
+    <string name="academy_eyebrow">RENAISSANCE  /  ACADEMY</string>
+    <string name="academy_title">Cordova</string>
+    <string name="academy_intro">A learning and knowledge exchange space inspired by the scholarly tradition of Cordoba, Andalusia.</string>
+    <string name="academy_library_title">Wisdom Library</string>
+    <string name="academy_library_description">Foundations of philosophy, intellectual history, and cross-civilizational wisdom. Curated content is not available yet.</string>
+    <string name="academy_classroom_title">Virtual Classroom</string>
+    <string name="academy_classroom_description">A space for learning sessions and classroom interaction. Online classroom integration is not available yet.</string>
+    <string name="academy_teacher_title">Teacher Workspace</string>
+    <string name="academy_teacher_description">Lesson preparation and educator workspace. Classroom management is not available yet.</string>
+    <string name="studio_eyebrow">RENAISSANCE  /  FABER LUDENS</string>
+    <string name="studio_title">Faber Ludens Studio</string>
+    <string name="studio_intro">A space for exploration, creation, experimentation, and playful learning experiences.</string>
+    <string name="studio_labs_title">Faber Labs</string>
+    <string name="studio_labs_description">An area for idea experiments and creative prototypes. Production tools are not available yet.</string>
+    <string name="studio_world_title">Virtual World</string>
+    <string name="studio_world_description">An interactive experience space. Virtual world content is not available yet.</string>
+    <string name="studio_production_title">Media Production</string>
+    <string name="studio_production_description">A space to plan media production and digital learning. Editing and production tools are not available yet.</string>
+    <string name="modules_preview_notice">Module structure preview. Core features and content will be enabled incrementally.</string>
+    <string name="action_open_space">OPEN SPACE  →</string>
+    <string name="module_current">CURRENTLY OPEN</string>
+    <string name="route_studio_production">Media Production</string>
 </resources>
