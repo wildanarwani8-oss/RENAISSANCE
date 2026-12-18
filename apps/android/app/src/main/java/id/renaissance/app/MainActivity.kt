@@ -142,17 +142,24 @@ private fun RenaissanceApp(
     ) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             if (currentRoute == RouteId.HOME) {
-                RenaissanceHome(onNavigate = { destination ->
-                    navigate(
-                        when (destination) {
-                            "Akademi" -> RouteId.ACADEMY
-                            "AINUN" -> RouteId.AINUN
-                            "Studio" -> RouteId.STUDIO
-                            "Ruang Saya" -> RouteId.PERSONAL
-                            else -> RouteId.HOME
-                        }
-                    )
-                })
+                RenaissanceHome(
+                    onNavigate = { destination ->
+                        navigate(
+                            when (destination) {
+                                "Akademi" -> RouteId.ACADEMY
+                                "AINUN" -> RouteId.AINUN
+                                "Studio" -> RouteId.STUDIO
+                                "Ruang Saya" -> RouteId.PERSONAL
+                                else -> RouteId.HOME
+                            }
+                        )
+                    },
+                    supportingRoutes = RouteRegistry.supporting.filter { route ->
+                        (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
+                            ?.primaryDestination == RouteId.HOME
+                    },
+                    onNavigateRoute = ::navigate
+                )
             } else {
                 DestinationScreen(
                     destination = when (currentRoute) {
@@ -196,7 +203,11 @@ private fun DestinationScreen(
     when (destination) {
         "AINUN" -> {
             // Keep AINUN's own scroll container outside the generic destination scroller.
-            AinunInteractionScreen(repository = ainunDrafts)
+            AinunInteractionScreen(
+                repository = ainunDrafts,
+                supportingRoutes = supportingRoutes,
+                onNavigate = onNavigate
+            )
         }
         "Ruang Saya" -> {
             ThemeSettingsScreen(
@@ -204,7 +215,9 @@ private fun DestinationScreen(
                 previewThemeId = previewThemeId,
                 onPreviewTheme = onPreviewTheme,
                 onApplyTheme = onApplyTheme,
-                onCancelTheme = onCancelTheme
+                onCancelTheme = onCancelTheme,
+                supportingRoutes = supportingRoutes,
+                onNavigate = onNavigate
             )
         }
         else -> {
@@ -242,7 +255,9 @@ private fun ThemeSettingsScreen(
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
-    onCancelTheme: () -> Unit
+    onCancelTheme: () -> Unit,
+    supportingRoutes: List<RouteId>,
+    onNavigate: (RouteId) -> Unit
 ) {
     val selectedId = previewThemeId ?: activePreset.id
     val hasPendingPreview = previewThemeId != null && previewThemeId != activePreset.id
@@ -330,12 +345,17 @@ private fun ThemeSettingsScreen(
                 "Preferensi disimpan di perangkat dan tetap tersedia saat offline.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 16.sp
             )
+            SupportingRouteLinks(supportingRoutes, onNavigate)
         }
     }
 }
 
 @Composable
-private fun RenaissanceHome(onNavigate: (String) -> Unit) {
+private fun RenaissanceHome(
+    onNavigate: (String) -> Unit,
+    supportingRoutes: List<RouteId>,
+    onNavigateRoute: (RouteId) -> Unit
+) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -358,6 +378,7 @@ private fun RenaissanceHome(onNavigate: (String) -> Unit) {
                 SpaceCard("03", "PRODUCTION", "Studio & Virtual Classroom", "Ruang produksi konten dan pembelajaran virtual.") { onNavigate("Studio") }
             }
             AinunPanel()
+            SupportingRouteLinks(supportingRoutes, onNavigateRoute)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     .border(1.dp, MaterialTheme.colorScheme.outline).padding(16.dp),
@@ -466,5 +487,31 @@ private fun AinunPanel() {
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 18.sp
         )
         Text("IDENTITAS LOGO ASLI MENUNGGU ASET SUMBER", color = MaterialTheme.colorScheme.primary, fontSize = 7.sp, letterSpacing = 1.sp)
+    }
+}
+
+@Composable
+private fun SupportingRouteLinks(
+    routes: List<RouteId>,
+    onNavigate: (RouteId) -> Unit
+) {
+    if (routes.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "RUANG TERKAIT",
+            color = MaterialTheme.colorScheme.primary,
+            fontSize = 9.sp,
+            letterSpacing = 1.8.sp,
+            fontWeight = FontWeight.Bold
+        )
+        routes.forEach { route ->
+            val label = route.value.substringAfter('.')
+                .replace('_', ' ')
+                .replaceFirstChar { it.uppercase() }
+            OutlinedButton(
+                onClick = { onNavigate(route) },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(label) }
+        }
     }
 }
