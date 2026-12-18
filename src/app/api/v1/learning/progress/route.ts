@@ -1,6 +1,5 @@
 import { apiFailure } from "@/shared/api/response";
 import { isIdentityRuntimeEnabled } from "@/modules/identity/activation";
-import { getDatabase } from "@/db/client";
 import { createSupabaseIdentityAdapter } from "@/modules/identity/supabase";
 import { createLearningProgressHandlers } from "@/modules/learning/progress";
 import { listLearningProgress, saveLearningProgress } from "@/modules/learning/progress-repository";
