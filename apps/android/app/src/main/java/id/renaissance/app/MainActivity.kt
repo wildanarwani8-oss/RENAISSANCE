@@ -185,7 +185,7 @@ private fun RenaissanceApp(
                                 "Akademi" -> RouteId.ACADEMY
                                 "AINUN" -> RouteId.AINUN
                                 "Studio" -> RouteId.STUDIO
-                                "Ruang Saya" -> RouteId.PERSONAL
+                                "Ruang Saya" -> RouteId.PERSONAL_PROFILE
                                 else -> RouteId.HOME
                             }
                         )
@@ -250,6 +250,16 @@ private fun DestinationScreen(
     onNavigate: (RouteId) -> Unit
 ) {
     when (route) {
+        RouteId.ACADEMY, RouteId.ACADEMY_TEACHER_WORKSPACE,
+        RouteId.ACADEMY_VIRTUAL_CLASSROOM, RouteId.ACADEMY_WISDOM_LIBRARY -> {
+            CordovaAcademyScreen(route, supportingRoutes, onNavigate)
+        }
+        RouteId.STUDIO, RouteId.STUDIO_FABER_LABS, RouteId.STUDIO_LIVING_WORLD -> {
+            FaberStudioScreen(route, supportingRoutes, onNavigate)
+        }
+        RouteId.PERSONAL_PROFILE -> {
+            PersonalProfileScreen(supportingRoutes, onNavigate)
+        }
         RouteId.AINUN -> {
             // Keep AINUN's own scroll container outside the generic destination scroller.
             AinunInteractionScreen(
@@ -258,7 +268,7 @@ private fun DestinationScreen(
                 onNavigate = onNavigate
             )
         }
-        RouteId.PERSONAL, RouteId.PERSONAL_PREFERENCES -> {
+        RouteId.PERSONAL_PREFERENCES -> {
             ThemeSettingsScreen(
                 activePreset = activePreset,
                 previewThemeId = previewThemeId,
