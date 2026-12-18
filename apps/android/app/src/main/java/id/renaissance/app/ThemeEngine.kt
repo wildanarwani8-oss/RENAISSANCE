@@ -26,7 +26,7 @@ enum class ThemePreset(
     val isLight: Boolean
 ) {
     IMPERIAL_COMMAND_CENTER(
-        id = "imperial_command",
+        id = "imperial_command_center",
         title = "Imperial Command Center",
         description = "Navy, emas, dan ivory untuk ruang kendali yang tegas dan strategis.",
         tokens = ThemeTokens(
@@ -43,7 +43,7 @@ enum class ThemePreset(
         isLight = false
     ),
     RENAISSANCE_COSMIC_INTELLIGENCE(
-        id = "renaissance_cosmic",
+        id = "renaissance_cosmic_intelligence",
         title = "Renaissance Cosmic Intelligence",
         description = "Indigo kosmik dengan aksen cyan dan violet. Tema awal Renaissance.",
         tokens = ThemeTokens(
@@ -60,7 +60,7 @@ enum class ThemePreset(
         isLight = false
     ),
     NEO_CLASSICAL_DIGITAL_ACADEMY(
-        id = "neo_classical",
+        id = "neo_classical_digital_academy",
         title = "Neo-Classical Digital Academy",
         description = "Ivory, forest green, dan bronze untuk suasana akademik yang tenang.",
         tokens = ThemeTokens(
@@ -80,21 +80,8 @@ enum class ThemePreset(
     companion object {
         val default: ThemePreset = RENAISSANCE_COSMIC_INTELLIGENCE
 
-        private val legacyIds = mapOf(
-            "imperial_command_center" to "imperial_command",
-            "renaissance_cosmic_intelligence" to "renaissance_cosmic",
-            "neo_classical_digital_academy" to "neo_classical"
-        )
-
-        fun canonicalIdFor(id: String?): String? {
-            if (id == null) return null
-            return entries.firstOrNull { it.id == id }?.id ?: legacyIds[id]
-        }
-
-        fun isLegacyId(id: String?): Boolean = id != null && legacyIds.containsKey(id)
-
         fun fromId(id: String): ThemePreset =
-            entries.firstOrNull { it.id == canonicalIdFor(id) } ?: default
+            entries.firstOrNull { it.id == id } ?: default
     }
 }
 

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-private val Context.renaissancePreferences by preferencesDataStore(
+internal val Context.renaissancePreferences by preferencesDataStore(
     name = "renaissance_preferences"
 )
 

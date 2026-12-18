@@ -7,7 +7,7 @@ import org.junit.Test
 class ThemePresetTest {
     @Test
     fun cosmicIsTheFirstLaunchDefault() {
-        assertEquals("renaissance_cosmic", ThemePreset.default.id)
+        assertEquals("renaissance_cosmic_intelligence", ThemePreset.default.id)
     }
 
     @Test
@@ -19,16 +19,7 @@ class ThemePresetTest {
     }
 
     @Test
-    fun legacyIdsResolveToCanonicalThemeIds() {
-        assertEquals("imperial_command", ThemePreset.canonicalIdFor("imperial_command_center"))
-        assertEquals("renaissance_cosmic", ThemePreset.canonicalIdFor("renaissance_cosmic_intelligence"))
-        assertEquals("neo_classical", ThemePreset.canonicalIdFor("neo_classical_digital_academy"))
-        assertEquals(ThemePreset.IMPERIAL_COMMAND_CENTER, ThemePreset.fromId("imperial_command_center"))
-    }
-
-    @Test
-    fun unknownThemeFallsBackWithoutARecognizedMigrationTarget() {
-        assertEquals(null, ThemePreset.canonicalIdFor("unrecognized-theme"))
+    fun unknownThemeFallsBackToCosmic() {
         assertEquals(ThemePreset.default, ThemePreset.fromId("unrecognized-theme"))
     }
 }
