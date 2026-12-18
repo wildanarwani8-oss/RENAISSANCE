@@ -242,6 +242,8 @@ private fun DestinationScreen(
                 onPreviewTheme = onPreviewTheme,
                 onApplyTheme = onApplyTheme,
                 onCancelTheme = onCancelTheme,
+                interfaceLocale = interfaceLocale,
+                onSetInterfaceLocale = onSetInterfaceLocale,
                 supportingRoutes = supportingRoutes,
                 onNavigate = onNavigate
             )
