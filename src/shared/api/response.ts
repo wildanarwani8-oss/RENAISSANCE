@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { API_VERSION, API_VERSION_HEADER } from "./contracts";
-import type { ApiErrorCode, ApiFailure, ApiSuccess } from "./contracts";
+import { API_VERSION, API_VERSION_HEADER } from "./contracts.ts";
+import type { ApiErrorCode, ApiFailure, ApiSuccess } from "./contracts.ts";
 
 function resolveRequestId(requestId?: string): string {
   return requestId?.trim() ? requestId : randomUUID();
