@@ -76,3 +76,7 @@ test("ordinary authenticated actions retain standard assurance threshold", () =>
   );
   assert.equal(allowed.allowed, true);
 });
+
+test("unknown assurance values fail closed even when MFA flag is true", () => {
+  assert.equal(hasRequiredAssurance(principal("unknown", true), "high"), false);
+});
