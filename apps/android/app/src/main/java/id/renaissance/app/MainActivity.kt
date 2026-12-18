@@ -2,6 +2,7 @@ package id.renaissance.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -103,7 +104,23 @@ private fun RenaissanceApp(
             else -> route.value to "•"
         }
     }
-    var selectedDestination by remember { mutableStateOf(RouteId.HOME) }
+    var routeStack by remember { mutableStateOf(listOf(RouteId.HOME)) }
+    val currentRoute = routeStack.last()
+    val currentPrimary = (RouteResolver.resolve(currentRoute.value) as? RouteResolution.Resolved)
+        ?.primaryDestination ?: RouteId.HOME
+
+    fun navigate(route: RouteId) {
+        val resolved = RouteResolver.resolve(route.value) as? RouteResolution.Resolved ?: return
+        if (resolved.destination.primary) {
+            routeStack = listOf(resolved.destination)
+        } else {
+            routeStack = routeStack + resolved.destination
+        }
+    }
+
+    BackHandler(enabled = routeStack.size > 1) {
+        routeStack = routeStack.dropLast(1)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -112,8 +129,8 @@ private fun RenaissanceApp(
                 destinations.forEach { (route, display) ->
                     val (label, symbol) = display
                     NavigationBarItem(
-                        selected = selectedDestination == route,
-                        onClick = { selectedDestination = route },
+                        selected = currentPrimary == route,
+                        onClick = { navigate(route) },
                         icon = { Text(symbol, fontSize = 18.sp) },
                         label = { Text(label, fontSize = 9.sp, maxLines = 1) }
                     )
@@ -122,31 +139,40 @@ private fun RenaissanceApp(
         }
     ) { contentPadding ->
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
-            if (selectedDestination == RouteId.HOME) {
+            if (currentRoute == RouteId.HOME) {
                 RenaissanceHome(onNavigate = { destination ->
-                    selectedDestination = when (destination) {
-                        "Akademi" -> RouteId.ACADEMY
-                        "AINUN" -> RouteId.AINUN
-                        "Studio" -> RouteId.STUDIO
-                        "Ruang Saya" -> RouteId.PERSONAL
-                        else -> RouteId.HOME
-                    }
+                    navigate(
+                        when (destination) {
+                            "Akademi" -> RouteId.ACADEMY
+                            "AINUN" -> RouteId.AINUN
+                            "Studio" -> RouteId.STUDIO
+                            "Ruang Saya" -> RouteId.PERSONAL
+                            else -> RouteId.HOME
+                        }
+                    )
                 })
             } else {
                 DestinationScreen(
-                    destination = when (selectedDestination) {
+                    destination = when (currentRoute) {
                         RouteId.ACADEMY -> "Akademi"
                         RouteId.AINUN -> "AINUN"
                         RouteId.STUDIO -> "Studio"
                         RouteId.PERSONAL -> "Ruang Saya"
-                        else -> "Beranda"
+                        else -> currentRoute.value.substringAfter('.')
+                            .replace('_', ' ')
+                            .replaceFirstChar { it.uppercase() }
                     },
                     ainunDrafts = ainunDrafts,
                     activePreset = activePreset,
                     previewThemeId = previewThemeId,
                     onPreviewTheme = onPreviewTheme,
                     onApplyTheme = onApplyTheme,
-                    onCancelTheme = onCancelTheme
+                    onCancelTheme = onCancelTheme,
+                    supportingRoutes = RouteRegistry.supporting.filter { route ->
+                        (RouteResolver.resolve(route.value) as? RouteResolution.Resolved)
+                            ?.primaryDestination == currentPrimary
+                    },
+                    onNavigate = ::navigate
                 )
             }
         }
@@ -161,7 +187,9 @@ private fun DestinationScreen(
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
     onApplyTheme: (String) -> Unit,
-    onCancelTheme: () -> Unit
+    onCancelTheme: () -> Unit,
+    supportingRoutes: List<RouteId>,
+    onNavigate: (RouteId) -> Unit
 ) {
     when (destination) {
         "AINUN" -> {
@@ -190,6 +218,17 @@ private fun DestinationScreen(
                         "Navigasi $destination sudah aktif. Konten modul akan diintegrasikan bertahap sesuai arsitektur CP-R2.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, lineHeight = 21.sp
                     )
+                    supportingRoutes.forEach { route ->
+                        val label = route.value.substringAfter('.')
+                            .replace('_', ' ')
+                            .replaceFirstChar { it.uppercase() }
+                        OutlinedButton(
+                            onClick = { onNavigate(route) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(label)
+                        }
+                    }
                 }
             }
         }
