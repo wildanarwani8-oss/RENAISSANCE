@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_home">Home</string>
-    <string name="nav_academy">Academy</string>
+    <string name="nav_academy">Cordova</string>
     <string name="nav_ainun">AINUN</string>
     <string name="nav_studio">Studio</string>
     <string name="nav_personal">My Space</string>
@@ -26,9 +26,9 @@
     <string name="preferences_offline">Preferences are saved on this device and remain available offline.</string>
     <string name="home_section_heading">LYCEUM  /  HOME</string>
     <string name="home_eyebrow">YOUR WORLD, YOUR JOURNEY</string>
-    <string name="home_academic_tag">ACADEMIC</string>
-    <string name="home_academic_title">Academy &amp; Learning</string>
-    <string name="home_academic_description">A space to learn, teach, and grow together.</string>
+    <string name="home_academic_tag">ANDALUSIAN KNOWLEDGE</string>
+    <string name="home_academic_title">Cordova</string>
+    <string name="home_academic_description">A space for knowledge, learning, and the exchange of ideas inspired by Cordoba, Andalusia.</string>
     <string name="home_create_tag">CREATE &amp; PLAY</string>
     <string name="home_create_title">Faber Ludens</string>
     <string name="home_create_description">A space for exploration, creativity, and learning experiences.</string>
