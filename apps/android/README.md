@@ -30,7 +30,7 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ## Current scope
 
-Version 0.1.0 is the native application foundation: a mobile-first Renaissance shell with five primary destinations, including the Cordova knowledge-and-learning space, supporting-route navigation, three selectable themes, and Indonesian/English interface resources. Cordova is a product destination name inspired by the historic scholarly center of Córdoba, Andalusia; the internal route remains `academy`.
+Version 0.2.0 is the native application foundation: a mobile-first Renaissance shell with five primary destinations, including the Cordova knowledge-and-learning space, supporting-route navigation, three selectable themes, and Indonesian/English interface resources. Cordova is a product destination name inspired by the historic scholarly center of Córdoba, Andalusia; the internal route remains `academy`.
 
 ### Local persistence available now
 
@@ -49,7 +49,7 @@ The following capabilities are not yet delivered by this foundation and remain s
 
 - Downloadable/offline learning content and media.
 - Full AINUN orchestration and external AI/provider execution.
-- Authentication and account/session lifecycle.
+- Optional native email/password account panel on the Home screen; authentication remains disabled until an approved HTTPS Preview endpoint is configured.
 - Cloud synchronization and remote backup.
 - Production service provisioning and deployment.
 
