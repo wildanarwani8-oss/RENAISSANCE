@@ -5,11 +5,12 @@ Status: IMPLEMENTED ON FEATURE BRANCH; NOT APPROVED FOR PRODUCTION.
 ## Implementation checkpoint (2026-12-19)
 
 - Implemented on `feature/cp02-r1-safe-remediation`: PostgreSQL-backed application sessions, opaque 256-bit credentials with keyed digests, AES-256-GCM encrypted provider tokens, CSRF binding, active internal-user mapping, 30-minute idle timeout, 7-day absolute expiry, refresh claim fencing, and terminal local logout.
-- Added migration `0004_identity_sessions.sql`, Drizzle schema, session API integration, and PostgreSQL integration coverage using two independent connection pools.
+- Added migrations `0004_identity_sessions.sql` and `0005_renaissance_runtime_role.sql`, Drizzle schema, session API integration, and PostgreSQL integration coverage using two independent connection pools. Migration 0005 creates a NOLOGIN, NOBYPASSRLS group role and grants only `users` SELECT plus `identity_sessions` SELECT/INSERT/UPDATE under role-scoped RLS policies.
 - CI run #301 on commit `3a4f09ab5c99e40cbdf19c7ff97becc92ae241a3` completed with `success` for all configured repository/application checks. This validates the feature-branch build and isolated PostgreSQL integration job, not a live Supabase Auth or deployment runtime.
 - The PostgreSQL race test verifies a single durable claim winner across 20 workers/two pools. Its provider-call counter simulates the application rule that only the winner may call the provider; it is not a live Supabase or multi-process HTTP refresh test.
 - NOT IMPLEMENTED: automatic recovery after provider refresh succeeds but before the durable database commit. Ambiguous outcomes fail closed and require re-authentication. Key rotation/version rollover procedure is also not implemented.
-- NOT VERIFIED: least-privilege runtime database role and RLS access policy; actual deployment DATABASE_URL/role mapping; runtime secret configuration; live Supabase Auth session-ID continuity; end-to-end provider refresh and crash-window behavior.
+- PARTIALLY VERIFIED: runtime database role/RLS design is implemented on the feature branch and integration coverage now exercises it with `SET ROLE`; latest CI result is pending. The Supabase project has not received either migration. A separate LOGIN role/password and Vercel Preview `DATABASE_URL` mapping remain unprovisioned and unverified.
+- NOT VERIFIED: runtime secret configuration; live Supabase Auth session-ID continuity; end-to-end provider refresh and crash-window behavior.
 - Vercel evidence checked 2026-12-19: project `renaissance` (`prj_B3wJWJCa48x8BmRDMVJDDugQZDEe`) is `live: false`; its latest deployment is READY with no Production target. The visible Preview `DATABASE_URL` inventory previously observed is assigned to `feature/cp02-stage-3-continuation`, not this R1 branch. A branch-filtered inventory for `feature/cp02-r1-safe-remediation` returned no entries; hidden Production entry count was zero. No value was decrypted or retrieved. The R1 runtime database connection and role mapping therefore remain unverified.
 - CEO has confirmed the existing Supabase project `LYCEUM` (`hsuvzcifxwfxwajxgaet`) as the RENAISSANCE target to preserve the existing Free-tier allocation. This is the selected target; it is not yet proven to be wired to the RENAISSANCE R1 Vercel runtime.
 - Read-only Supabase inspection on 2026-12-19: project is `ACTIVE_HEALTHY`, PostgreSQL 17.12, region `ap-southeast-1`, migrations through `0003`, and no `identity_sessions` table. Existing `public.users`, `organizations`, `organization_memberships`, `audit_events`, and `learning_progress` tables are present; inventory reported zero rows for these tables. `public.users` has the unique `(identity_issuer, identity_subject)` mapping and an `auth.users` insert trigger (`on_auth_user_created_lyceum`). However, the live `identity_issuer` column has no default, so the current trigger's insert omitting that column would fail. Migration `0004_identity_sessions.sql` explicitly sets the default to `supabase-auth`, matching the RENAISSANCE provider ID and resolving this schema drift when the migration is separately approved and applied.
@@ -206,9 +207,9 @@ Use a real disposable PostgreSQL instance for integration tests. Unit/static tes
 - Assert database state, provider call count, returned HTTP status, cookie issuance, and generation after each race.
 - Use deterministic clock injection for unit tests; use database time and controlled fixtures for integration boundary tests.
 
-## 9. CI gap and implementation gate
+## 9. CI and implementation gate
 
-Current CI does not provision PostgreSQL, so it cannot validate the required database concurrency guarantees. A future implementation must add a disposable PostgreSQL integration job while keeping the existing fast static/unit suite.
+CI provisions a disposable PostgreSQL 17 service for the D07 integration test. The test creates a unique isolated schema, applies migrations 0004 and 0005, verifies RLS and the runtime role's exact grants, then exercises concurrent refresh/logout behavior using two independent pools. The provider-call counter remains a simulation, not a live Supabase HTTP test.
 
 Before coding or migration, require:
 1. CEO approval of this data model and lifecycle semantics.
@@ -218,6 +219,14 @@ Before coding or migration, require:
 5. Separate implementation authorization.
 6. Separate migration/production authorization; this document grants neither.
 
-## 10. Change boundary
+## 10. Runtime database role and RLS contract
 
-This document is design only. It creates no table, migration, schema code, repository code, endpoint, secret, CI service, provider setting, or production change. Authentication remains DISABLED. No PR, merge, deployment, or production migration is authorized.
+- Migration `0005_renaissance_runtime_role.sql` creates the group role `renaissance_runtime` as `NOLOGIN`, `NOSUPERUSER`, `NOBYPASSRLS`, `NOCREATEDB`, `NOCREATEROLE`, and `NOREPLICATION`. It fails closed if an existing role with that name has unsafe attributes.
+- The role receives `USAGE` on the application schema, `SELECT` on `users`, and `SELECT`, `INSERT`, `UPDATE` on `identity_sessions`. It receives no DELETE, DDL, role-management, or access to unrelated application tables.
+- RLS policies are scoped only to `renaissance_runtime`: read `users`; read/insert/update `identity_sessions`. The policies use `true` because the current backend uses one trusted server-side PostgreSQL connection without a per-request database identity claim. This is table-level isolation for a server-only backend role, not per-user database isolation. Application queries must continue binding session/user predicates; database credentials must never reach browsers or client bundles.
+- A separate LOGIN role must be provisioned out-of-band, with a strong generated password held only in the secret manager, then granted membership in `renaissance_runtime`. Do not use `postgres`, `service_role`, `anon`, or `authenticated` as the application runtime login. The runtime `DATABASE_URL` must use this dedicated login role. Never commit its password.
+- Supabase project migrations and role provisioning are NOT applied. The role migration is feature-branch code and has only been exercised against disposable CI PostgreSQL. A Preview connection must be validated with `current_user`, `session_user`, `rolsuper`, `rolbypassrls`, and table privileges before auth can be enabled.
+
+## 11. Change boundary
+
+The migrations and tests exist on the feature branch only. They have not been applied to the LYCEUM Supabase database. No runtime role/password, secret, Vercel environment variable, provider setting, production schema, PR, merge, or deployment has been changed or authorized. Authentication remains DISABLED.
