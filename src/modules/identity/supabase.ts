@@ -3,9 +3,19 @@ import type { IdentityProviderAdapter, Principal } from "./contracts";
 const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const HIGH_ASSURANCE_MAX_AGE_SECONDS = 5 * 60;
 
 type SupabaseUser = { id: string; email?: string };
 type TokenResponse = { access_token: string; refresh_token: string; expires_in?: number };
+type JwtClaims = {
+  iat?: number;
+  exp?: number;
+  iss?: string;
+  aud?: string | string[];
+  sub?: string;
+  aal?: string;
+  amr?: Array<{ method?: string; timestamp?: number }>;
+};
 
 function config() {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
@@ -28,21 +38,31 @@ function cookies(request: Request): Map<string, string> {
   return result;
 }
 
-function jwtClaims(token: string): { iat: number; exp: number; iss: string; aud: string } {
+/**
+ * Claims are parsed only after Supabase Auth has accepted the same bearer token
+ * through /auth/v1/user. This local decode is not a signature-verification step.
+ */
+function jwtClaims(token: string): JwtClaims | null {
   try {
-    const payload = token.split(".")[1];
-    const claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
-      iat?: number; exp?: number; iss?: string; aud?: string;
-    };
-    return {
-      iat: Number(claims.iat ?? 0),
-      exp: Number(claims.exp ?? 0),
-      iss: String(claims.iss ?? ""),
-      aud: String(claims.aud ?? ""),
-    };
+    const parts = token.split(".");
+    if (parts.length !== 3 || !parts[1]) return null;
+    const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8")) as unknown;
+    if (!claims || typeof claims !== "object" || Array.isArray(claims)) return null;
+    return claims as JwtClaims;
   } catch {
-    return { iat: 0, exp: 0, iss: "", aud: "" };
+    return null;
   }
+}
+
+function hasRecentVerifiedMfa(claims: JwtClaims, nowSeconds: number): boolean {
+  const latestMethod = Array.isArray(claims.amr) ? claims.amr[0] : undefined;
+  if (claims.aal !== "aal2" || latestMethod?.method !== "totp") return false;
+  const timestamp = latestMethod.timestamp;
+  return typeof timestamp === "number" &&
+    Number.isFinite(timestamp) &&
+    timestamp > 0 &&
+    timestamp <= nowSeconds &&
+    nowSeconds - timestamp <= HIGH_ASSURANCE_MAX_AGE_SECONDS;
 }
 
 async function getVerifiedUser(accessToken: string): Promise<SupabaseUser | null> {
@@ -63,28 +83,42 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
       async verify(request): Promise<Principal | null> {
         const accessToken = cookies(request).get(ACCESS_COOKIE);
         if (!accessToken) return null;
+
+        // Provider validation verifies the token signature and active user before
+        // any decoded claim is trusted for local authorization decisions.
         const user = await getVerifiedUser(accessToken);
         if (!user) return null;
-        const times = jwtClaims(accessToken);
-        const { url } = config();
+
+        const claims = jwtClaims(accessToken);
+        if (!claims) return null;
+        const nowSeconds = Math.floor(Date.now() / 1000);
+        const audienceMatches = Array.isArray(claims.aud)
+          ? claims.aud.includes("authenticated")
+          : claims.aud === "authenticated";
+
         if (
-          !times.exp ||
-          times.exp <= Math.floor(Date.now() / 1000) ||
-          times.iss !== `${url}/auth/v1` ||
-          times.aud !== "authenticated"
+          !claims.exp ||
+          claims.exp <= nowSeconds ||
+          !claims.iat ||
+          claims.iat > nowSeconds ||
+          claims.iss !== `${config().url}/auth/v1` ||
+          !audienceMatches ||
+          claims.sub !== user.id
         ) return null;
+
+        const mfaVerified = hasRecentVerifiedMfa(claims, nowSeconds);
         return {
           id: user.id,
           roles: [],
           attributes: user.email ? { email: user.email } : {},
           identity: {
             subject: user.id,
-            issuer: times.iss,
-            audience: times.aud,
-            issuedAt: times.iat,
-            expiresAt: times.exp,
-            assuranceLevel: "standard",
-            mfaVerified: false,
+            issuer: claims.iss,
+            audience: "authenticated",
+            issuedAt: claims.iat,
+            expiresAt: claims.exp,
+            assuranceLevel: mfaVerified ? "high" : "standard",
+            mfaVerified,
           },
         };
       },
