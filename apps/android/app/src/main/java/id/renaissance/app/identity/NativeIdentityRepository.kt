@@ -24,6 +24,7 @@ sealed interface IdentityState {
 
 /** Guest is local-only. Authenticated identity always comes from the backend. */
 class NativeIdentityRepository(context: Context, private val baseUrl: String) {
+    val isConfigured: Boolean get() = baseUrl.startsWith("https://")
     private val appContext = context.applicationContext
 
     suspend fun login(email: String, password: String): IdentityState = withContext(Dispatchers.IO) {

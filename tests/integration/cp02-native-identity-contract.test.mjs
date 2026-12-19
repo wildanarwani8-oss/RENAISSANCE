@@ -31,3 +31,13 @@ test("Android network access requires HTTPS and INTERNET permission", () => {
   assert.match(manifest, /android.permission.INTERNET/);
   assert.match(gradle, /RENAISSANCE_API_BASE_URL/);
 });
+
+test("Android profile exposes Guest and login/logout UI with opt-in endpoint configuration", () => {
+  const activity = read("../../apps/android/app/src/main/java/id/renaissance/app/MainActivity.kt");
+  assert.match(activity, /NativeIdentityPanel/);
+  assert.match(activity, /OutlinedTextField/);
+  assert.match(activity, /repository\.isConfigured/);
+  assert.match(activity, /repository\.login/);
+  assert.match(activity, /repository\.logout/);
+  assert.match(android, /val isConfigured: Boolean get\(\) = baseUrl\.startsWith\("https:\/\/"\)/);
+});

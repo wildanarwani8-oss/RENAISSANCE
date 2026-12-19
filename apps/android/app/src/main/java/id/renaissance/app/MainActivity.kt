@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -84,9 +85,10 @@ class MainActivity : ComponentActivity() {
             )
             LaunchedEffect(Unit) {
                 themePreferences.migrateLegacyThemeId()
-                nativeIdentity.restoreSession()
+                identityState = nativeIdentity.restoreSession()
             }
             var previewThemeId by remember { mutableStateOf<String?>(null) }
+            var identityState by remember { mutableStateOf<id.renaissance.app.identity.IdentityState>(id.renaissance.app.identity.IdentityState.Guest) }
             val activePreset = ThemePreset.fromId(savedThemeId)
             val renderedPreset = previewThemeId?.let(ThemePreset::fromId) ?: activePreset
             val scope = rememberCoroutineScope()
@@ -107,6 +109,9 @@ class MainActivity : ComponentActivity() {
                     }
                     RenaissanceApp(
                     activePreset = activePreset,
+                    nativeIdentity = nativeIdentity,
+                    identityState = identityState,
+                    onIdentityStateChange = { identityState = it },
                     ainunDrafts = ainunDrafts,
                     interfaceLocale = savedLocales.interfaceTag,
                     onSetInterfaceLocale = { tag -> scope.launch { localePreferences.setInterfaceLocale(tag) } },
@@ -130,6 +135,9 @@ class MainActivity : ComponentActivity() {
 private fun RenaissanceApp(
     activePreset: ThemePreset,
     ainunDrafts: AinunDraftRepository,
+    nativeIdentity: id.renaissance.app.identity.NativeIdentityRepository,
+    identityState: id.renaissance.app.identity.IdentityState,
+    onIdentityStateChange: (id.renaissance.app.identity.IdentityState) -> Unit,
     interfaceLocale: String,
     onSetInterfaceLocale: (String) -> Unit,
     previewThemeId: String?,
@@ -219,6 +227,9 @@ private fun RenaissanceApp(
                         else -> currentRoute.value
                     },
                     ainunDrafts = ainunDrafts,
+                    nativeIdentity = nativeIdentity,
+                    identityState = identityState,
+                    onIdentityStateChange = onIdentityStateChange,
                     activePreset = activePreset,
                     previewThemeId = previewThemeId,
                     onPreviewTheme = onPreviewTheme,
@@ -243,6 +254,9 @@ private fun DestinationScreen(
     route: RouteId,
     destination: String,
     ainunDrafts: AinunDraftRepository,
+    nativeIdentity: id.renaissance.app.identity.NativeIdentityRepository,
+    identityState: id.renaissance.app.identity.IdentityState,
+    onIdentityStateChange: (id.renaissance.app.identity.IdentityState) -> Unit,
     activePreset: ThemePreset,
     previewThemeId: String?,
     onPreviewTheme: (String) -> Unit,
@@ -264,6 +278,9 @@ private fun DestinationScreen(
         }
         RouteId.PERSONAL, RouteId.PERSONAL_PREFERENCES -> {
             ThemeSettingsScreen(
+                nativeIdentity = nativeIdentity,
+                identityState = identityState,
+                onIdentityStateChange = onIdentityStateChange,
                 activePreset = activePreset,
                 previewThemeId = previewThemeId,
                 onPreviewTheme = onPreviewTheme,
@@ -303,6 +320,9 @@ private fun DestinationScreen(
 }
 @Composable
 private fun ThemeSettingsScreen(
+    nativeIdentity: id.renaissance.app.identity.NativeIdentityRepository,
+    identityState: id.renaissance.app.identity.IdentityState,
+    onIdentityStateChange: (id.renaissance.app.identity.IdentityState) -> Unit,
     activePreset: ThemePreset,
     interfaceLocale: String,
     onSetInterfaceLocale: (String) -> Unit,
@@ -324,6 +344,7 @@ private fun ThemeSettingsScreen(
         ) {
             Text(stringResource(R.string.personal_preferences_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 29.sp)
+            NativeIdentityPanel(nativeIdentity, identityState, onIdentityStateChange)
             Text(stringResource(R.string.interface_language), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { onSetInterfaceLocale("id-ID") }, enabled = interfaceLocale != "id-ID") { Text(stringResource(R.string.language_indonesian)) }
@@ -406,6 +427,63 @@ private fun ThemeSettingsScreen(
             )
             SupportingRouteLinks(supportingRoutes, onNavigate)
         }
+    }
+}
+
+
+@Composable
+private fun NativeIdentityPanel(
+    repository: id.renaissance.app.identity.NativeIdentityRepository,
+    identityState: id.renaissance.app.identity.IdentityState,
+    onStateChange: (id.renaissance.app.identity.IdentityState) -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(14.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Akun Renaissance", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        when (val state = identityState) {
+            is id.renaissance.app.identity.IdentityState.SignedIn -> {
+                Text("Masuk sebagai " + (state.user.email ?: state.user.id), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        busy = true
+                        error = null
+                        try { onStateChange(repository.logout()) }
+                        catch (_: Exception) { error = "Logout server belum terkonfirmasi. Periksa koneksi." }
+                        finally { busy = false }
+                    }
+                }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Memproses..." else "Keluar")
+                }
+            }
+            id.renaissance.app.identity.IdentityState.Guest -> {
+                Text("Mode Guest. Aplikasi tetap dapat digunakan tanpa akun.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                if (!repository.isConfigured) Text("Login belum aktif pada build ini. Endpoint HTTPS belum dikonfigurasi.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text("Kata sandi") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    scope.launch {
+                        busy = true
+                        error = null
+                        try { onStateChange(repository.login(email.trim(), password)); password = "" }
+                        catch (_: Exception) { error = "Login gagal. Periksa koneksi dan kredensial." }
+                        finally { busy = false }
+                    }
+                }, enabled = repository.isConfigured && !busy && email.isNotBlank() && password.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Memproses..." else "Masuk")
+                }
+            }
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
     }
 }
 

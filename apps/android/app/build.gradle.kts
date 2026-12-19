@@ -5,6 +5,10 @@ plugins {
 }
 
 val renaissanceApiBaseUrl = providers.gradleProperty("renaissanceApiBaseUrl").orElse("").get()
+require(renaissanceApiBaseUrl.isBlank() || renaissanceApiBaseUrl.startsWith("https://")) {
+    "renaissanceApiBaseUrl must be blank (local Guest mode) or an HTTPS URL."
+}
+val escapedApiBaseUrl = renaissanceApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "id.renaissance.app"
@@ -16,7 +20,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "RENAISSANCE_API_BASE_URL", "\"${renaissanceApiBaseUrl}\"")
+        buildConfigField("String", "RENAISSANCE_API_BASE_URL", "\"${escapedApiBaseUrl}\"")
     }
 
     buildFeatures {

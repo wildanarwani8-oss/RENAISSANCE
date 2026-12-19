@@ -54,3 +54,25 @@ The following capabilities are not yet delivered by this foundation and remain s
 - Production service provisioning and deployment.
 
 No existing web app, Supabase schema, or production configuration is changed by this Android foundation.
+
+## Native identity endpoint configuration
+
+Native authentication is optional. Without an endpoint, the app stays in local Guest mode.
+
+For a local or explicitly approved Preview build, add this property to the developer's
+user-level Gradle properties file (never commit credentials or provider secrets):
+
+```properties
+renaissanceApiBaseUrl=https://YOUR-APPROVED-PREVIEW-HOST
+```
+
+Then build from this directory:
+
+```bash
+gradle :app:assembleDebug
+```
+
+The app accepts HTTPS endpoints only. Do not point this property at Production until
+the CEO separately authorizes Production configuration and release. The property is
+a public API base URL, not an authentication secret. Never put Supabase service-role
+keys, database passwords, or provider secrets in Gradle properties or the APK.
