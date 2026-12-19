@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_ASSERTION_CLOCK_SKEW_SECONDS,
+  areJwtTimeClaimsWithinClockSkew,
   hasRequiredAssurance,
   isAssertionTimeWithinSkew,
   minimumAssuranceForAction,
@@ -28,6 +29,22 @@ test("clock skew is inclusive at plus or minus 60 seconds", () => {
   assert.equal(isAssertionTimeWithinSkew(1_000, 1_060), true);
   assert.equal(isAssertionTimeWithinSkew(1_000, 939), false);
   assert.equal(isAssertionTimeWithinSkew(1_000, 1_061), false);
+});
+
+test("JWT time claims apply the 60-second tolerance against trusted server time", () => {
+  const now = 1_000;
+  assert.equal(areJwtTimeClaimsWithinClockSkew(1_000, 1_600, now), true);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(1_060, 1_600, now), true);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(1_061, 1_600, now), false);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(900, 940, now), false);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(900, 941, now), true);
+});
+
+test("JWT time claims reject invalid, reversed and unsafe timestamps", () => {
+  assert.equal(areJwtTimeClaimsWithinClockSkew(0, 1_600, 1_000), false);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(1_100, 1_000, 1_000), false);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(Number.MAX_SAFE_INTEGER + 1, 1_600, 1_000), false);
+  assert.equal(areJwtTimeClaimsWithinClockSkew(900, 1_600, 0), false);
 });
 
 test("clock validation rejects invalid values and negative skew", () => {
