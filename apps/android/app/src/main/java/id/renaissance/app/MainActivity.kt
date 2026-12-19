@@ -191,6 +191,9 @@ private fun RenaissanceApp(
         Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
             if (currentRoute == RouteId.HOME) {
                 RenaissanceHome(
+                    nativeIdentity = nativeIdentity,
+                    identityState = identityState,
+                    onIdentityStateChange = onIdentityStateChange,
                     onNavigate = { destination ->
                         navigate(
                             when (destination) {
@@ -344,7 +347,6 @@ private fun ThemeSettingsScreen(
         ) {
             Text(stringResource(R.string.personal_preferences_heading), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.sp)
             Text(stringResource(R.string.settings_title), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 29.sp)
-            NativeIdentityPanel(nativeIdentity, identityState, onIdentityStateChange)
             Text(stringResource(R.string.interface_language), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { onSetInterfaceLocale("id-ID") }, enabled = interfaceLocale != "id-ID") { Text(stringResource(R.string.language_indonesian)) }
@@ -489,6 +491,9 @@ private fun NativeIdentityPanel(
 
 @Composable
 private fun RenaissanceHome(
+    nativeIdentity: id.renaissance.app.identity.NativeIdentityRepository,
+    identityState: id.renaissance.app.identity.IdentityState,
+    onIdentityStateChange: (id.renaissance.app.identity.IdentityState) -> Unit,
     onNavigate: (String) -> Unit,
     supportingRoutes: List<RouteId>,
     onNavigateRoute: (RouteId) -> Unit
@@ -505,6 +510,14 @@ private fun RenaissanceHome(
                 Text(stringResource(R.string.home_tagline), color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif, fontSize = 15.sp)
             }
             HeroPanel()
+            NativeIdentityPanel(nativeIdentity, identityState, onIdentityStateChange)
+            Text(
+                "PREVIEW BUILD 0.2.0",
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 9.sp,
+                letterSpacing = 1.5.sp,
+                fontWeight = FontWeight.Bold
+            )
             OverviewStrip()
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Text(stringResource(R.string.home_eyebrow), color = MaterialTheme.colorScheme.primary, fontSize = 9.sp, letterSpacing = 2.1.sp, fontWeight = FontWeight.Bold)
