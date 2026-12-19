@@ -1,0 +1,205 @@
+# CP02-R1 D07 PostgreSQL Session Store and Concurrency Specification
+
+Status: SPECIFICATION ONLY / NOT IMPLEMENTED.
+Authentication remains DISABLED. No migration, schema edit, runtime wiring, secret configuration, or production operation is authorized by this document.
+
+## 1. Repository baseline
+
+Target branch: `feature/cp02-r1-safe-remediation`.
+
+Reviewed repository facts:
+- PostgreSQL access is provided by `src/db/client.ts` through a lazy `pg.Pool` and Drizzle ORM.
+- `src/db/schema.ts` currently defines users, organizations, memberships, audit events, and learning progress. No application session table exists.
+- `package.json` pins Drizzle ORM 0.45.4, Drizzle Kit 0.31.11, and pg 8.23.1.
+- Current CI runs Node tests, typecheck, and build. It has no PostgreSQL service/container job.
+- Existing identity tests are mostly static source-contract tests; they do not prove PostgreSQL row locking, transaction isolation, or multi-instance concurrency.
+- Existing session adapter validates Supabase identity but does not persist an application session. Refresh exists as a provider call but is not exposed through a refresh route.
+
+## 2. Goals and non-goals
+
+Goals:
+- Enforce 30-minute idle timeout and immutable 7-day absolute expiry.
+- Support multiple independently revocable sessions per user/device.
+- Coordinate refresh across application instances using PostgreSQL only.
+- Store no raw provider refresh token in the database.
+- Fail closed on database uncertainty and prevent stale refresh attempts from overwriting newer state.
+- Make the refresh state machine testable with real PostgreSQL.
+
+Non-goals:
+- No provider authentication activation.
+- No Supabase project/Auth setting changes.
+- No production database connection or migration.
+- No single-session-per-user policy.
+- No in-memory lock or distributed cache fallback.
+
+## 3. Proposed table: `public.identity_sessions`
+
+Candidate schema only. Exact Drizzle definitions, SQL types, constraints, indexes, RLS policy, and migration remain subject to a separate implementation review.
+
+| Field | Proposed type | Purpose |
+|---|---|---|
+| id | uuid PK | Opaque application session ID; generated server-side |
+| user_id | uuid FK users(id) | Internal user owner |
+| provider_id | varchar(64) | Provider namespace, currently Supabase adapter |
+| provider_subject | varchar(500) | Verified provider subject |
+| provider_session_id | uuid nullable | Supabase JWT `session_id`, correlation only |
+| refresh_token_digest | bytea | HMAC-SHA-256 digest of current refresh token |
+| refresh_generation | bigint | Monotonic generation, starts at 0 |
+| status | varchar(16) | active or revoked |
+| refresh_state | varchar(16) | idle, in_flight, or uncertain |
+| refresh_attempt_id | uuid nullable | Unique owner of current refresh attempt |
+| refresh_lease_until | timestamptz nullable | Bounds ordinary in-flight ownership |
+| created_at | timestamptz | Immutable creation time |
+| last_seen_at | timestamptz | Last accepted authenticated application request |
+| absolute_expires_at | timestamptz | Immutable created_at + 7 days |
+| revoked_at | timestamptz nullable | Local revocation time |
+| revocation_reason | varchar(64) nullable | Bounded reason code |
+| updated_at | timestamptz | Last state update |
+
+### Constraints and indexes to evaluate
+
+- FK `user_id -> users.id` with restrictive deletion semantics; user deletion must explicitly revoke/delete sessions according to an approved retention policy.
+- CHECK constraints for known status/state values and non-negative generation.
+- CHECK that `absolute_expires_at > created_at`.
+- CHECK that `refresh_state = 'idle'` implies attempt/lease fields are null; in-flight/uncertain states require an attempt ID.
+- Index active sessions by `user_id` and `created_at` for device/session management.
+- Index `absolute_expires_at` and `last_seen_at` for bounded cleanup and diagnostics.
+- Partial unique index on `(provider_id, provider_session_id)` when provider_session_id is non-null, if provider semantics and migration data confirm one local row per provider session.
+- Do not index or log raw refresh tokens. Digest lookup is performed with a keyed digest and session ID.
+
+## 4. Token and cookie binding
+
+- Introduce a random opaque application session ID in an HttpOnly cookie (proposed name `lyceum_session`). Store only its identifier in the database; if the lookup design uses a separate cookie secret, store only a keyed digest.
+- Keep access and refresh tokens HttpOnly. The raw refresh token remains in the protected cookie boundary and is sent to the provider only by server code.
+- Store `HMAC-SHA-256(REFRESH_TOKEN_PEPPER, refresh_token)` in `refresh_token_digest`. Use a dedicated server-only secret with at least 32 random bytes, separate from `AUTH_CSRF_SECRET`. Key rotation and key-version metadata must be designed before production.
+- Never use an unkeyed SHA hash for the refresh token digest, and never write raw tokens, cookies, Authorization headers, or request bodies to logs.
+- After Supabase validates the bearer token, parse the already provider-validated JWT's `session_id` claim for correlation. It is not a replacement for application session state.
+- Rotate the CSRF token whenever the access token/session binding rotates. Preserve the exact Origin allowlist and CSRF requirements for refresh/logout mutations.
+
+## 5. Time and expiry rules
+
+Use PostgreSQL time for all authoritative decisions, not client timestamps.
+
+- Session creation sets `created_at = statement_timestamp()` and `absolute_expires_at = created_at + interval '7 days'`. The latter is immutable.
+- A protected request is accepted only while status is active, `last_seen_at > statement_timestamp() - interval '30 minutes'`, and `absolute_expires_at > statement_timestamp()`.
+- After identity and session binding checks pass, update `last_seen_at` in the same database operation that confirms the session is still active.
+- A background refresh alone does not update `last_seen_at`; otherwise automatic refresh could keep an unattended session alive indefinitely.
+- At exactly 30 minutes idle or at/past absolute expiry, reject.
+- Cookie Max-Age is a convenience only. Server-side timestamps are authoritative.
+- Cleanup is asynchronous and must not be required for access rejection. Expired rows remain invalid even if cleanup has not run.
+
+## 6. Repository operations / transaction contract
+
+Implement a provider-neutral repository interface in a later approved implementation. Suggested operations:
+
+- `createSession(input)`
+- `getActiveSession(sessionId)`
+- `touchIfActive(sessionId, expectedUserId, expectedProviderSubject)`
+- `claimRefresh(input)`
+- `completeRefresh(input)`
+- `markRefreshUncertain(input)`
+- `revokeSession(sessionId, reason)`
+- `revokeUserSessions(userId, reason)`
+
+No operation may silently fall back to process memory.
+
+### Protected request
+
+Use one conditional UPDATE ... RETURNING (or an equivalent short transaction) that:
+- matches session ID, user ID, provider ID, provider subject, and active status;
+- checks idle and absolute deadlines using database time;
+- advances last_seen_at;
+- returns the row only if every predicate passes.
+
+No row means invalid/expired/revoked/mismatched session. Database errors mean unavailable and fail closed (503 or equivalent), not unauthenticated success.
+
+### Refresh claim
+
+1. Validate exact Origin and CSRF, then validate the session cookie and provider token binding.
+2. Begin a short database transaction.
+3. Lock the target session row with `SELECT ... FOR UPDATE`.
+4. Check active status, idle deadline, absolute deadline, provider/user binding, expected generation, and keyed digest of the presented refresh token.
+5. If state is already in_flight, return a retryable conflict without calling Supabase.
+6. If state is uncertain, do not grant a new ordinary refresh claim. Enter only the explicit recovery procedure below.
+7. Set `refresh_state = 'in_flight'`, a fresh attempt UUID, and a bounded lease; commit before network I/O.
+8. Call Supabase once with the presented refresh token. Never hold a database transaction/row lock open across provider network I/O.
+
+### Refresh completion
+
+After provider success:
+1. Validate the returned access token through the provider user endpoint.
+2. Verify subject and provider session_id match the stored session.
+3. Compute the new keyed refresh-token digest.
+4. In a new transaction, update only where session ID, attempt ID, generation, and in_flight state still match.
+5. Replace digest, increment generation exactly once, clear attempt/lease, set state idle, and commit.
+6. Only after commit, return new cookies with no-store headers.
+
+A stale attempt must not overwrite a newer generation. If the conditional update affects zero rows, do not issue cookies.
+
+### Provider timeout / process crash recovery
+
+A provider refresh and a PostgreSQL commit cannot be one atomic transaction. A timeout or process crash can leave the provider rotated while local state still contains the parent digest.
+
+Supabase documents two refresh-token reuse exceptions: a default 10-second reuse interval, and recovery when the parent of the currently active refresh token is presented. Therefore:
+- A duplicate client request while an attempt is in_flight receives a retryable conflict and must not call the provider.
+- If the provider outcome is ambiguous, persist/retain `uncertain` state. Lease expiry alone must not authorize another ordinary refresh.
+- A dedicated recovery worker/request may make one bounded recovery attempt with the same parent token, relying only on Supabase's documented parent-token recovery behavior. Validate the returned identity/session binding and persist the active token digest with a compare-and-swap.
+- Do not invent a wider reuse interval, retry indefinitely, or classify every duplicate as theft.
+- If recovery cannot be proven, revoke the local application session and require sign-in. Do not restore the session from stale cookies.
+- Provider behavior must be verified in an isolated non-production test before this recovery path is implemented.
+
+## 7. Revocation semantics
+
+- Local revocation is authoritative for application access and must commit even if Supabase is unavailable.
+- Provider local sign-out is a separate best-effort operation with explicit CONFIRMED / REJECTED / UNAVAILABLE / NOT_ATTEMPTED outcome.
+- Do not claim provider-wide revocation when only local revocation is confirmed.
+- Revoking one device/session must not revoke other sessions for the same user.
+- Administrative all-device revocation must be a separate explicit operation with audit evidence.
+
+## 8. Concurrency and failure test plan
+
+Use a real disposable PostgreSQL instance for integration tests. Unit/static tests are supplementary and cannot prove row-lock behavior.
+
+| Test | Parallelism / setup | Required result |
+|---|---|---|
+| Single refresh claim | 1 request | One claim, generation unchanged until completion |
+| Simultaneous same-token refresh | 20 requests, 2+ independent DB pools | Exactly 1 provider call/claim; others receive retryable conflict |
+| Stale generation | Old generation after successful rotation | Rejected; no provider call |
+| Wrong token digest | Correct session ID, wrong refresh token | Rejected; no state mutation |
+| Refresh completion race | Two completions with same attempt ID | Exactly one update increments generation |
+| Expired lease | Lease elapsed, state in_flight | No blind takeover; transition to uncertain/recovery |
+| Idle boundary | 29m59s and 30m | Before boundary accepted; at boundary rejected |
+| Absolute boundary | Just before and at 7 days | Before accepted; at/past rejected |
+| Refresh without activity | Refresh succeeds, last_seen unchanged | Idle expiry remains based on last real authenticated activity |
+| DB outage | Disconnect pool during validation/claim | Fail closed; no memory fallback |
+| Provider timeout | Provider outcome unknown | uncertain state; bounded recovery only |
+| Crash after provider success | Simulate process stop before DB completion | Recovery returns active token or local session is revoked |
+| Logout vs refresh race | Concurrent local revoke and refresh completion | Revocation wins; completion cannot resurrect session |
+| Multi-instance | Two independent app processes/pools | Same serialization and generation guarantees |
+| Secret rotation | Old/new digest key versions | Only explicitly supported key versions accepted; no plaintext token storage |
+
+### Test harness requirements
+
+- Add a dedicated PostgreSQL service/container to CI only in a later approved implementation checkpoint.
+- Use a fresh isolated database/schema per test run; never point tests at production or the connected Supabase project.
+- Run migrations only against that disposable test database after a separate migration is approved.
+- Use at least two independent `pg.Pool` instances and concurrent workers to prove cross-process coordination.
+- Inject a fake provider adapter for deterministic success, rejection, timeout, malformed response, and crash-window tests. Keep live Supabase tests separate and explicitly opt-in.
+- Assert database state, provider call count, returned HTTP status, cookie issuance, and generation after each race.
+- Use deterministic clock injection for unit tests; use database time and controlled fixtures for integration boundary tests.
+
+## 9. CI gap and implementation gate
+
+Current CI does not provision PostgreSQL, so it cannot validate the required database concurrency guarantees. A future implementation must add a disposable PostgreSQL integration job while keeping the existing fast static/unit suite.
+
+Before coding or migration, require:
+1. CEO approval of this data model and lifecycle semantics.
+2. Confirmation of the actual runtime database owner/URL mapping and environment boundary.
+3. Approved secret manager and rotation plan for the refresh-token digest pepper.
+4. Reviewed Supabase recovery test plan.
+5. Separate implementation authorization.
+6. Separate migration/production authorization; this document grants neither.
+
+## 10. Change boundary
+
+This document is design only. It creates no table, migration, schema code, repository code, endpoint, secret, CI service, provider setting, or production change. Authentication remains DISABLED. No PR, merge, deployment, or production migration is authorized.
