@@ -21,7 +21,7 @@ test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () 
   assert.match(auth, /assuranceLevel: mfaVerified \? "high" : "standard"/); assert.match(auth, /mfaVerified/);
 });
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
-  assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_refresh/);
+  assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_refresh/); assert.match(auth, /lyceum_session/);
 });
 test("session GET is read-only and browser login requires an explicit Origin allowlist", () => {
   const getHandler = session.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
@@ -50,3 +50,28 @@ test("database migration creates internal users before progress and enables RLS"
   assert.match(migration, /ALTER TABLE public\.users ENABLE ROW LEVEL SECURITY/); assert.match(migration, /ALTER TABLE public\.learning_progress ENABLE ROW LEVEL SECURITY/);
 });
 test("health reports Supabase identity configuration instead of the placeholder provider", () => { assert.match(health, /SUPABASE_URL && process\.env\.SUPABASE_PUBLISHABLE_KEY/); });
+
+test("application login binds provider identity to an active internal user and persists an opaque session", () => {
+  const store = read("../../src/modules/identity/postgres-session-store.ts");
+  assert.match(session, /resolveInternalUserId/);
+  assert.match(session, /createApplicationSession/);
+  assert.match(session, /readApplicationSession/);
+  assert.match(session, /revokeApplicationSession/);
+  assert.match(store, /randomBytes\(32\)/);
+  assert.match(store, /SESSION_LOOKUP_PEPPER/);
+  assert.match(store, /SESSION_TOKEN_ENCRYPTION_KEY/);
+  assert.match(store, /AES-256-GCM/i);
+  assert.match(store, /identity_issuer/);
+  assert.match(store, /status='active'/);
+});
+test("D07 database session migration stores digests and encrypted tokens with expiry and terminal revocation", () => {
+  const migration = read("../../src/db/migrations/0004_identity_sessions.sql");
+  assert.match(migration, /credential_digest text NOT NULL UNIQUE/);
+  assert.match(migration, /refresh_token_digest text NOT NULL/);
+  assert.match(migration, /token_ciphertext text NOT NULL/);
+  assert.match(migration, /interval '30 minutes'/); // applied by session repository
+  assert.match(migration, /refresh_state IN/);
+  assert.match(migration, /status IN \('active','revoked'\)/);
+  assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(migration, /REVOKE ALL ON TABLE identity_sessions FROM PUBLIC/);
+});
