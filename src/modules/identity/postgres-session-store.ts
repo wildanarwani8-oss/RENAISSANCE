@@ -48,24 +48,34 @@ export async function createApplicationSession(input: NewApplicationSession): Pr
 export async function readApplicationSession(credential: string): Promise<ApplicationSession | null> {
   if (!credential || credential.length > 128) return null;
   const db = getDatabase();
-  const result = await db.execute(sql`UPDATE identity_sessions s
-    SET last_seen_at=GREATEST(s.last_seen_at,now()),
-        expires_at=LEAST(now()+interval '30 minutes',s.absolute_expires_at),
-        state_version=s.state_version+1
-    FROM users u WHERE s.credential_digest=${digest(credential)}
-      AND s.user_id=u.id AND u.status='active' AND s.status='active'
-      AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now()
-      AND s.absolute_expires_at>now()
-    RETURNING s.id,s.user_id,s.provider_id,s.provider_issuer,s.provider_subject,s.provider_session_id,
-      s.generation,s.token_ciphertext,s.token_nonce,s.token_auth_tag,s.expires_at,s.absolute_expires_at`);
+  const result = await db.execute(sql`SELECT s.id,s.user_id,s.provider_id,s.provider_issuer,s.provider_subject,s.provider_session_id,
+      s.generation,s.token_ciphertext,s.token_nonce,s.token_auth_tag,s.expires_at,s.absolute_expires_at
+    FROM identity_sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.credential_digest=${digest(credential)} AND u.status='active' AND s.status='active'
+      AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now() AND s.absolute_expires_at>now()
+    LIMIT 1`);
   const row = (result as unknown as {rows?:Array<Record<string,unknown>>}).rows?.[0];
   if (!row) return null;
-  return { id:String(row.id), userId:String(row.user_id), providerId:String(row.provider_id),
-    providerIssuer:String(row.provider_issuer), providerSubject:String(row.provider_subject),
+  return { id:String(row.id),userId:String(row.user_id),providerId:String(row.provider_id),
+    providerIssuer:String(row.provider_issuer),providerSubject:String(row.provider_subject),
     providerSessionId:row.provider_session_id == null ? null : String(row.provider_session_id),
     generation:Number(row.generation),
     tokens:unseal(String(row.token_ciphertext),String(row.token_nonce),String(row.token_auth_tag)),
     expiresAt:new Date(String(row.expires_at)),absoluteExpiresAt:new Date(String(row.absolute_expires_at)) };
+}
+export async function touchApplicationSession(credential: string): Promise<boolean> {
+  if (!credential || credential.length > 128) return false;
+  const db=getDatabase();
+  const result=await db.execute(sql`UPDATE identity_sessions s
+    SET last_seen_at=GREATEST(s.last_seen_at,now()),
+        expires_at=LEAST(now()+interval '30 minutes',s.absolute_expires_at),
+        state_version=s.state_version+1
+    FROM users u WHERE s.credential_digest=${digest(credential)} AND s.user_id=u.id
+      AND u.status='active' AND s.status='active'
+      AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now()
+      AND s.absolute_expires_at>now()
+    RETURNING s.id`);
+  return ((result as unknown as {rows?:unknown[]}).rows?.length ?? 0)===1;
 }
 export async function revokeApplicationSession(credential: string, reason = "user_logout"): Promise<boolean> {
   if (!credential || credential.length > 128) return false;
