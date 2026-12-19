@@ -75,10 +75,10 @@ export async function POST(request: Request): Promise<Response> {
 
 export async function DELETE(request: Request): Promise<Response> {
   const { accessToken } = readSessionTokens(request);
-  if (accessToken) {
-    try { await revokeSession(accessToken); } catch { /* Clear local cookies even if remote revocation is unavailable. */ }
-  }
-  const response = apiSuccess({ authenticated: false });
+  const providerRevocation = accessToken
+    ? await revokeSession(accessToken)
+    : "NOT_ATTEMPTED";
+  const response = apiSuccess({ authenticated: false, providerRevocation });
   for (const value of clearSessionCookies()) response.headers.append("Set-Cookie", value);
   return noStore(response);
 }
