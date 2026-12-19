@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { apiFailure, apiSuccess } from "@/shared/api/response";
 import { noStore } from "@/shared/api/no-store";
-import { createApplicationSession, resolveInternalUserId } from "@/modules/identity/postgres-session-store";
+import { createApplicationSession, readApplicationSession, resolveInternalUserId } from "@/modules/identity/postgres-session-store";
+import { createSupabaseIdentityAdapter } from "@/modules/identity/supabase";
 import { verifySupabaseAccessToken } from "@/modules/identity/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type PasskeyAction = "options" | "verify";
+type PasskeyAction = "options" | "verify" | "register-options" | "register-verify";
 
 function failure(code: "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "SESSION_UNAVAILABLE", message: string, status: number, requestId: string) {
   return noStore(apiFailure(code, message, { status, requestId }));
@@ -29,10 +30,45 @@ export async function POST(request: Request): Promise<Response> {
 
   const input = body as Record<string, unknown>;
   const action = input.action as PasskeyAction;
-  if (action !== "options" && action !== "verify") return failure("BAD_REQUEST", "Aksi passkey tidak valid.", 400, requestId);
+  if (!["options", "verify", "register-options", "register-verify"].includes(action)) return failure("BAD_REQUEST", "Aksi passkey tidak valid.", 400, requestId);
 
   try {
     const { url, key } = authConfig();
+    if (action === "register-options" || action === "register-verify") {
+      const credential = request.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{40,128})$/)?.[1];
+      if (!credential) return failure("UNAUTHENTICATED", "Sesi tidak tersedia atau tidak valid.", 401, requestId);
+      const principal = await createSupabaseIdentityAdapter().sessions.verify(request);
+      if (!principal) return failure("UNAUTHENTICATED", "Sesi tidak tersedia atau tidak valid.", 401, requestId);
+      const session = await readApplicationSession(credential);
+      if (!session || session.userId !== principal.id) return failure("UNAUTHENTICATED", "Sesi tidak tersedia atau tidak valid.", 401, requestId);
+      const registrationPath = action === "register-options"
+        ? "/auth/v1/passkeys/registration/options"
+        : "/auth/v1/passkeys/registration/verify";
+      const registrationBody = action === "register-options" ? {} : {
+        challenge_id: input.challengeId,
+        credential: input.credential,
+      };
+      if (action === "register-verify" &&
+          (typeof input.challengeId !== "string" || input.challengeId.length < 8 || input.challengeId.length > 256 ||
+           !input.credential || typeof input.credential !== "object" || Array.isArray(input.credential))) {
+        return failure("BAD_REQUEST", "Data registrasi passkey tidak valid.", 400, requestId);
+      }
+      const response = await fetch(url + registrationPath, {
+        method: "POST",
+        headers: { apikey: key, Authorization: "Bearer " + session.tokens.accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify(registrationBody), cache: "no-store",
+      });
+      const result = await response.json() as Record<string, unknown>;
+      if (!response.ok) return failure("SESSION_UNAVAILABLE", "Registrasi passkey tidak berhasil.", 503, requestId);
+      if (action === "register-options" &&
+          (typeof result.challenge_id !== "string" || !result.options || typeof result.options !== "object")) {
+        return failure("SESSION_UNAVAILABLE", "Respons registrasi passkey tidak valid.", 503, requestId);
+      }
+      return noStore(apiSuccess(action === "register-options"
+        ? { challengeId: result.challenge_id, options: result.options, expiresAt: result.expires_at }
+        : { registered: true, passkey: result }, { requestId }));
+    }
+
     if (action === "options") {
       const response = await fetch(`${url}/auth/v1/passkeys/authentication/options`, {
         method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
