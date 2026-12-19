@@ -33,6 +33,8 @@ test("session GET is read-only and browser login requires an explicit Origin all
   assert.doesNotMatch(getHandler, /refreshSession|Set-Cookie|sessionCookies/);
   assert.match(session, /AUTH_ALLOWED_ORIGINS/);
   assert.match(session, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
+  const deleteHandler = session.split("export async function DELETE")[1] ?? "";
+  assert.match(deleteHandler, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   assert.match(session, /signInWithPassword/);
   assert.match(session, /Cache-Control", "private, no-store"/);
 });
