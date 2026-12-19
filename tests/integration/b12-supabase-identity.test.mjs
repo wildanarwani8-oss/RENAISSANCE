@@ -22,12 +22,22 @@ test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in p
   assert.match(auth, /lyceum_refresh/);
 });
 
-test("session endpoints support login, refresh and logout without caching", () => {
+test("session GET is read-only and browser login requires an explicit Origin allowlist", () => {
+  const getHandler = session.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
+  assert.doesNotMatch(getHandler, /refreshSession|Set-Cookie|sessionCookies/);
+  assert.match(session, /AUTH_ALLOWED_ORIGINS/);
+  assert.match(session, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   assert.match(session, /signInWithPassword/);
-  assert.match(session, /refreshSession/);
-  assert.match(session, /revokeSession/);
   assert.match(session, /Cache-Control", "private, no-store"/);
-  assert.match(session, /origin !== new URL\(request.url\)\.origin/);
+});
+
+test("provider logout outcome is explicit and local logout always clears cookies", () => {
+  assert.match(auth, /"CONFIRMED" \| "REJECTED" \| "UNAVAILABLE"/);
+  assert.match(auth, /if \(response\.ok\) return "CONFIRMED"/);
+  assert.match(auth, /return "UNAVAILABLE"/);
+  assert.match(session, /"NOT_ATTEMPTED"/);
+  assert.match(session, /providerRevocation/);
+  assert.match(session, /clearSessionCookies\(\)/);
 });
 
 test("learning progress uses the verified Supabase identity adapter", () => {
