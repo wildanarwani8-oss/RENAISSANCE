@@ -230,3 +230,20 @@ Before coding or migration, require:
 ## 11. Change boundary
 
 The migrations and tests exist on the feature branch only. They have not been applied to the LYCEUM Supabase database. No runtime role/password, secret, Vercel environment variable, provider setting, production schema, PR, merge, or deployment has been changed or authorized. Authentication remains DISABLED.
+
+
+## 12. RLS hardening follow-up (2026-12-19)
+
+This section supersedes the earlier table-level `USING (true)` RLS description in Section 10.
+
+- `users` SELECT is scoped by the transaction-local internal user UUID or the exact provider issuer/subject pair being resolved.
+- `identity_sessions` SELECT is scoped to the keyed digest of the current opaque application session credential.
+- `identity_sessions` INSERT and UPDATE require both the transaction-local internal user UUID and the matching session credential digest.
+- The session store now installs `app.user_id`, `app.identity_issuer`, `app.identity_subject`, and `app.session_credential_digest` with PostgreSQL `set_config(..., true)` inside the same Drizzle transaction as the protected query. The initial lookup is constrained to the credential digest; remaining work uses the resolved user and credential context.
+- Context is transaction-local and is cleared at transaction end, preventing stale context from leaking when the node-postgres pool reuses a connection.
+- Migration 0005 now drops/recreates its named policies so an earlier permissive D07 policy is not silently retained.
+- Integration coverage now creates two users and two sessions, then asserts cross-user reads are invisible, cross-user updates affect zero rows, and cross-user inserts fail RLS checks. Existing unrelated-table denial and refresh/logout race checks remain.
+
+Security boundary: these custom PostgreSQL settings are supplied by the trusted backend. They provide defense-in-depth against accidental cross-user query mistakes, not cryptographic isolation from a fully compromised backend process capable of setting arbitrary custom GUC values. The database credential and session secrets remain server-only.
+
+Current validation status: source changes are pushed to the feature branch; the updated CI run must complete before these RLS assertions are marked VERIFIED. No LYCEUM Supabase migration, login role, password, Vercel environment variable, or Production setting has been changed. See `CP02-R1-D07-RLS-VERCEL-PREVIEW-RUNBOOK.md` for the deferred activation procedure.
