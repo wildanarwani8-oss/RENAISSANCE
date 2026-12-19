@@ -498,9 +498,9 @@ private fun NativeIdentityPanel(
                 }, enabled = repository.isConfigured && activity != null && !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (busy) "Memproses..." else "Masuk dengan Passkey")
                 }
-                Text("Pemulihan akun", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("Login alternatif", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(password, { password = it }, label = { Text("Kata sandi pemulihan") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text("Kata sandi") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     scope.launch {
                         busy = true
