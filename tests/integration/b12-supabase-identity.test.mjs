@@ -34,13 +34,13 @@ test("session GET is read-only and browser login requires an explicit Origin all
 test("session CSRF token is HMAC-bound to the access token and checked on logout", () => {
   assert.match(auth, /AUTH_CSRF_SECRET/); assert.match(auth, /createHmac\("sha256", csrfSecret\(\)\)/);
   assert.match(auth, /timingSafeEqual/); assert.match(auth, /lyceum_csrf/); assert.match(auth, /SameSite=Strict; Path=\//);
-  assert.match(auth, /x-csrf-token/); assert.match(session, /!isValidSessionCsrf\(request\)/);
+  assert.match(auth, /x-csrf-token/); assert.match(session, /!isValidApplicationSessionCsrf\\(request\\)/);
   assert.match(auth, /AUTH_CSRF_SECRET must contain at least 32 bytes/);
 });
 test("provider logout outcome is explicit and local logout always clears cookies", () => {
   assert.match(auth, /"CONFIRMED" \| "REJECTED" \| "UNAVAILABLE"/); assert.match(auth, /if \(response.ok\) return "CONFIRMED"/);
   assert.match(auth, /\/auth\/v1\/logout\?scope=local/); assert.match(auth, /return "UNAVAILABLE"/);
-  assert.match(session, /"NOT_ATTEMPTED"/); assert.match(session, /providerRevocation/); assert.match(session, /clearSessionCookies\(\)/);
+  assert.match(session, /"NOT_ATTEMPTED"/); assert.match(session, /providerRevocation/); assert.match(session, /clearApplicationSessionCookies\\(\\)/);
 });
 test("learning progress uses the verified Supabase identity adapter", () => { assert.match(progress, /createSupabaseIdentityAdapter\(\)\.sessions/); });
 test("database migration creates internal users before progress and enables RLS", () => {
@@ -66,10 +66,11 @@ test("application login binds provider identity to an active internal user and p
 });
 test("D07 database session migration stores digests and encrypted tokens with expiry and terminal revocation", () => {
   const migration = read("../../src/db/migrations/0004_identity_sessions.sql");
+  const store = read("../../src/modules/identity/postgres-session-store.ts");
   assert.match(migration, /credential_digest text NOT NULL UNIQUE/);
   assert.match(migration, /refresh_token_digest text NOT NULL/);
   assert.match(migration, /token_ciphertext text NOT NULL/);
-  assert.match(migration, /interval '30 minutes'/); // applied by session repository
+  assert.match(store, /interval '30 minutes'/);
   assert.match(migration, /refresh_state IN/);
   assert.match(migration, /status IN \('active','revoked'\)/);
   assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
