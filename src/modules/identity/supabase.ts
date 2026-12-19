@@ -121,13 +121,22 @@ export async function refreshSession(refreshToken: string): Promise<TokenRespons
   return tokens;
 }
 
-export async function revokeSession(accessToken: string): Promise<void> {
-  const { url, key } = config();
-  await fetch(`${url}/auth/v1/logout`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
-    cache: "no-store",
-  });
+export type ProviderRevocationOutcome = "CONFIRMED" | "REJECTED" | "UNAVAILABLE";
+
+export async function revokeSession(accessToken: string): Promise<ProviderRevocationOutcome> {
+  try {
+    const { url, key } = config();
+    const response = await fetch(`${url}/auth/v1/logout`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+    });
+    if (response.ok) return "CONFIRMED";
+    if (response.status >= 400 && response.status < 500) return "REJECTED";
+    return "UNAVAILABLE";
+  } catch {
+    return "UNAVAILABLE";
+  }
 }
 
 function cookie(name: string, value: string, maxAge: number): string {
