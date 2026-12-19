@@ -3,6 +3,8 @@ package id.renaissance.app.identity
 import android.app.Activity
 import android.content.Context
 import androidx.credentials.CredentialManager
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
@@ -60,7 +62,28 @@ class NativeIdentityRepository(context: Context, private val baseUrl: String) {
         return state(data.getJSONObject("user"))
     }
 
-    private fun passkeyRequest(body: String): JSONObject {
+    suspend fun registerPasskey(activity: Activity) {
+        require(isConfigured) { "API HTTPS belum dikonfigurasi." }
+        val sessionCredential = CredentialVault(appContext).load()
+            ?: throw IllegalStateException("Sesi harus aktif untuk mendaftarkan passkey.")
+        val manager = CredentialManager.create(activity)
+        val optionsResponse = withContext(Dispatchers.IO) {
+            passkeyRequest(JSONObject().put("action", "register-options").toString(), sessionCredential)
+        }
+        val data = optionsResponse.getJSONObject("data")
+        val request = CreatePublicKeyCredentialRequest(
+            requestJson = data.getJSONObject("options").toString()
+        )
+        val created = manager.createCredential(context = activity, request = request)
+        require(created is CreatePublicKeyCredentialResponse) { "Penyedia kredensial tidak mengembalikan passkey." }
+        val verifyBody = JSONObject()
+            .put("action", "register-verify")
+            .put("challengeId", data.getString("challengeId"))
+            .put("credential", JSONObject(created.registrationResponseJson))
+        withContext(Dispatchers.IO) { passkeyRequest(verifyBody.toString(), sessionCredential) }
+    }
+
+    private fun passkeyRequest(body: String, sessionCredential: String? = null): JSONObject {
         val connection = (URL(baseUrl.trimEnd('/') + "/api/v1/native/passkey").openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
@@ -68,6 +91,7 @@ class NativeIdentityRepository(context: Context, private val baseUrl: String) {
             doOutput = true
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Content-Type", "application/json")
+            sessionCredential?.let { setRequestProperty("Authorization", "Bearer $it") }
         }
         try {
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
