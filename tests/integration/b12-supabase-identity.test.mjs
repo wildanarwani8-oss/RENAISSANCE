@@ -24,7 +24,7 @@ test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () 
   assert.match(auth, /assuranceLevel: mfaVerified \? "high" : "standard"/); assert.match(auth, /mfaVerified/);
 });
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
-  assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_refresh/); assert.match(auth, /lyceum_session/);
+  assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_session/); assert.doesNotMatch(auth, /lyceum_access|lyceum_refresh/);
 });
 test("session GET uses fenced refresh without exposing token cookies; browser login requires Origin allowlist", () => {
   const getHandler = session.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
