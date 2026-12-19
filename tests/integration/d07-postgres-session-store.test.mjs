@@ -107,6 +107,7 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
       [otherSessionId]
     );
     assert.equal(crossUserUpdate.rowCount, 0, "runtime role cannot update another user's session");
+    await runtimeClient.query("SAVEPOINT expected_rls_rejection");
     await assert.rejects(
       () => runtimeClient.query(`INSERT INTO identity_sessions
         (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
@@ -117,6 +118,8 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
       /row-level security policy/,
       "runtime role cannot create a session for another user"
     );
+    await runtimeClient.query("ROLLBACK TO SAVEPOINT expected_rls_rejection");
+    await runtimeClient.query("RELEASE SAVEPOINT expected_rls_rejection");
 
     await assert.rejects(
       () => runtimeClient.query("SELECT * FROM unrelated_private_data"),
