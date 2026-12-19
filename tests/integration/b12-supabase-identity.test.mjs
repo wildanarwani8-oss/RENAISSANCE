@@ -32,7 +32,10 @@ test("session GET uses fenced refresh without exposing token cookies; browser lo
   assert.match(session, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   const deleteHandler = session.split("export async function DELETE")[1] ?? "";
   assert.match(deleteHandler, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
-  assert.match(session, /signInWithPassword/); assert.match(session, /Cache-Control", "private, no-store"/);
+  assert.match(session, /signInWithPassword/); assert.match(session, /import \{ noStore \} from "@\\/shared\\/api\\/no-store"/);
+  const noStore = read("../../src/shared/api/no-store.ts");
+  assert.match(noStore, /new Headers\(response\.headers\)/);
+  assert.match(noStore, /headers\.set\("Cache-Control", "private, no-store"\)/);
 });
 test("session CSRF token is HMAC-bound to the opaque app credential and checked on logout", () => {
   assert.match(auth, /AUTH_CSRF_SECRET/); assert.match(auth, /createHmac\("sha256", csrfSecret\(\)\)/);
