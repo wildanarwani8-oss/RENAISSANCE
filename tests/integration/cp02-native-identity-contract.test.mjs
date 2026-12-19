@@ -49,6 +49,9 @@ test("Android profile exposes Guest and login/logout UI with opt-in endpoint con
 test("native passkey flow proxies challenge and verification through Supabase Auth", () => {
   assert.match(passkeyRoute, /passkeys\/authentication\/options/);
   assert.match(passkeyRoute, /passkeys\/authentication\/verify/);
+  assert.match(passkeyRoute, /passkeys\/registration\/options/);
+  assert.match(passkeyRoute, /passkeys\/registration\/verify/);
+  assert.match(passkeyRoute, /sessions\.verify\(request\)/);
   assert.match(passkeyRoute, /verifySupabaseAccessToken/);
   assert.match(passkeyRoute, /resolveInternalUserId\("supabase-auth"/);
   assert.match(passkeyRoute, /createApplicationSession/);
@@ -59,11 +62,15 @@ test("Android uses Credential Manager for passkeys and keeps email/password as r
   assert.match(android, /CredentialManager\.create/);
   assert.match(android, /GetPublicKeyCredentialOption/);
   assert.match(android, /authenticationResponseJson/);
+  assert.match(android, /CreatePublicKeyCredentialRequest/);
+  assert.match(android, /registrationResponseJson/);
+  assert.match(android, /registerPasskey/);
   assert.match(android, /loginWithPasskey/);
   assert.match(android, /passkeyRequest/);
   assert.match(gradle, /androidx\.credentials:credentials:1\.6\.0/);
   assert.match(gradle, /credentials-play-services-auth:1\.6\.0/);
   const activity = read("../../apps/android/app/src/main/java/id/renaissance/app/MainActivity.kt");
   assert.match(activity, /Masuk dengan Passkey/);
+  assert.match(activity, /Daftarkan Passkey pada Perangkat Ini/);
   assert.match(activity, /Kata sandi pemulihan/);
 });
