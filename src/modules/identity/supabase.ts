@@ -177,3 +177,8 @@ export async function verifySupabaseAccessToken(accessToken: string): Promise<{s
   const extended=claims as JwtClaims & {session_id?:unknown};
   return {subject:user.id,issuer,sessionId:typeof extended.session_id==="string"?extended.session_id:null,...(user.email?{email:user.email}:{})};
 }
+
+export function isSupabaseAccessTokenExpired(accessToken: string, skewSeconds = 60): boolean {
+  const claims=jwtClaims(accessToken);
+  return !claims || typeof claims.exp!=="number" || claims.exp<=Math.floor(Date.now()/1000)+skewSeconds;
+}
