@@ -65,7 +65,8 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
         if (!credential) return null;
         const session = await readApplicationSession(credential);
         if (!session) return null;
-        let identity = await verifySupabaseAccessToken(session.tokens.accessToken);
+        let currentAccessToken = session.tokens.accessToken;
+        let identity = await verifySupabaseAccessToken(currentAccessToken);
         if (!identity && isSupabaseAccessTokenExpired(session.tokens.accessToken)) {
           const claim = await claimApplicationSessionRefresh(credential);
           if (!claim) return null;
@@ -77,6 +78,7 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
               throw new Error("REFRESH_IDENTITY_BINDING_FAILED");
             if (!await completeApplicationSessionRefresh(credential, claim, { accessToken: refreshed.access_token, refreshToken: refreshed.refresh_token })) return null;
             identity = verified;
+            currentAccessToken = refreshed.access_token;
           } catch {
             await markApplicationSessionRefreshUncertain(credential, claim.attemptId);
             return null;
@@ -88,7 +90,7 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
           return null;
         }
         if (!await touchApplicationSession(credential)) return null;
-        const claims = jwtClaims(identity.subject === session.providerSubject ? session.tokens.accessToken : session.tokens.accessToken);
+        const claims = jwtClaims(currentAccessToken);
         if (!claims) return null;
         const mfaVerified = hasRecentVerifiedMfa(claims, Math.floor(Date.now() / 1000));
         return {
