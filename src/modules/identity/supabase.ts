@@ -136,3 +136,37 @@ export function readSessionTokens(request: Request): { accessToken?: string; ref
   const values = cookies(request);
   return { accessToken: values.get(ACCESS_COOKIE), refreshToken: values.get(REFRESH_COOKIE) };
 }
+
+const APPLICATION_SESSION_COOKIE = "lyceum_session";
+function createApplicationCsrfToken(credential: string): string {
+  return createHmac("sha256", csrfSecret()).update("lyceum-session:" + credential, "utf8").digest("base64url");
+}
+export function readApplicationSessionCredential(request: Request): string | undefined { return cookies(request).get(APPLICATION_SESSION_COOKIE); }
+export function applicationSessionCookies(credential: string): string[] {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return [
+    `${APPLICATION_SESSION_COOKIE}=${encodeURIComponent(credential)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800${secure}`,
+    `${CSRF_COOKIE}=${encodeURIComponent(createApplicationCsrfToken(credential))}; SameSite=Strict; Path=/; Max-Age=604800${secure}`,
+  ];
+}
+export function clearApplicationSessionCookies(): string[] {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return [`${APPLICATION_SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`, `${CSRF_COOKIE}=; SameSite=Strict; Path=/; Max-Age=0${secure}`];
+}
+export function isValidApplicationSessionCsrf(request: Request): boolean {
+  const credential = readApplicationSessionCredential(request), cookieToken = cookies(request).get(CSRF_COOKIE), headerToken = request.headers.get("x-csrf-token");
+  if (!credential || !cookieToken || !headerToken) return false;
+  try {
+    const expected=Buffer.from(createApplicationCsrfToken(credential),"utf8"), supplied=Buffer.from(headerToken,"utf8"), cookieValue=Buffer.from(cookieToken,"utf8");
+    return supplied.length===expected.length && cookieValue.length===expected.length && timingSafeEqual(supplied,expected) && timingSafeEqual(cookieValue,expected);
+  } catch { return false; }
+}
+export async function verifySupabaseAccessToken(accessToken: string): Promise<{subject:string;issuer:string;sessionId:string|null;email?:string}|null> {
+  const user=await getVerifiedUser(accessToken), claims=jwtClaims(accessToken);
+  if(!user||!claims)return null;
+  const now=Math.floor(Date.now()/1000), audienceMatches=Array.isArray(claims.aud)?claims.aud.includes("authenticated"):claims.aud==="authenticated";
+  const issuer=`${config().url}/auth/v1`;
+  if(!claims.exp||claims.exp<=now||!claims.iat||claims.iat>now||claims.iss!==issuer||!audienceMatches||claims.sub!==user.id)return null;
+  const extended=claims as JwtClaims & {session_id?:unknown};
+  return {subject:user.id,issuer,sessionId:typeof extended.session_id==="string"?extended.session_id:null,...(user.email?{email:user.email}:{})};
+}
