@@ -66,7 +66,7 @@ export async function POST(request:Request):Promise<Response>{
       userId,providerId:"supabase-auth",providerIssuer:identity.issuer,providerSubject:identity.subject,
       providerSessionId:identity.sessionId,tokens:{accessToken:tokens.access_token,refreshToken:tokens.refresh_token},
     });
-    const response=Response.redirect(new URL("/learn",request.url),303);
+    const response=new Response(null,{status:303,headers:{Location:new URL("/learn",request.url).toString()}});
     for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
     return noStore(response);
   }catch{
