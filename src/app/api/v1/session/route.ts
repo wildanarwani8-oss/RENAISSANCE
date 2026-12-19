@@ -16,6 +16,29 @@ function noStore(response: Response): Response {
   return response;
 }
 
+function isAllowedBrowserOrigin(originHeader: string | null): boolean {
+  const configured = process.env.AUTH_ALLOWED_ORIGINS;
+  if (!configured || !originHeader) return false;
+  let requestOrigin: string;
+  try {
+    const parsed = new URL(originHeader);
+    if (parsed.origin !== originHeader || parsed.username || parsed.password) return false;
+    requestOrigin = parsed.origin;
+  } catch {
+    return false;
+  }
+  const allowed = configured.split(",").map((value) => value.trim()).filter(Boolean);
+  if (allowed.length === 0) return false;
+  return allowed.some((value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.origin === value && !parsed.username && !parsed.password && parsed.origin === requestOrigin;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export async function GET(request: Request): Promise<Response> {
   const principal = await createSupabaseIdentityAdapter().sessions.verify(request);
   const response = principal
@@ -25,8 +48,7 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!isAllowedBrowserOrigin(request.headers.get("origin"))) {
     return noStore(apiFailure("FORBIDDEN", "Asal permintaan tidak diizinkan.", { status: 403 }));
   }
   let email = "";
