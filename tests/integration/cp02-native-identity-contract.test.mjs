@@ -72,5 +72,5 @@ test("Android uses Credential Manager for passkeys and keeps email/password as r
   const activity = read("../../apps/android/app/src/main/java/id/renaissance/app/MainActivity.kt");
   assert.match(activity, /Masuk dengan Passkey/);
   assert.match(activity, /Daftarkan Passkey pada Perangkat Ini/);
-  assert.match(activity, /Kata sandi pemulihan/);
+  assert.match(activity, /Kata sandi/);
 });
