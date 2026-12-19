@@ -16,7 +16,7 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey(),
-    identityIssuer: varchar("identity_issuer", { length: 500 }).notNull(),
+    identityIssuer: varchar("identity_issuer", { length: 500 }).notNull().default("supabase-auth"),
     identitySubject: varchar("identity_subject", { length: 500 }).notNull(),
     email: varchar("email", { length: 320 }),
     displayName: varchar("display_name", { length: 160 }),
