@@ -106,3 +106,34 @@ export const learningProgress = pgTable("learning_progress", {
   index("learning_progress_experience_idx").on(table.experienceId),
 ]);
 export type LearningProgressRecord = typeof learningProgress.$inferSelect;
+
+export const identitySessions = pgTable("identity_sessions", {
+ id: uuid("id").defaultRandom().primaryKey(),
+ userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+ providerId: varchar("provider_id", { length: 80 }).notNull(),
+ providerIssuer: varchar("provider_issuer", { length: 500 }).notNull(),
+ providerSubject: varchar("provider_subject", { length: 500 }).notNull(),
+ providerSessionId: varchar("provider_session_id", { length: 500 }),
+ credentialDigest: text("credential_digest").notNull().unique(),
+ refreshTokenDigest: text("refresh_token_digest").notNull(),
+ tokenCiphertext: text("token_ciphertext").notNull(),
+ tokenNonce: text("token_nonce").notNull(),
+ tokenAuthTag: text("token_auth_tag").notNull(),
+ keyVersion: integer("key_version").notNull().default(1),
+ generation: integer("generation").notNull().default(0),
+ stateVersion: integer("state_version").notNull().default(0),
+ refreshState: varchar("refresh_state", { length: 24 }).notNull().default("idle"),
+ refreshAttemptId: uuid("refresh_attempt_id"),
+ refreshLeaseUntil: timestamp("refresh_lease_until", { withTimezone: true }),
+ status: varchar("status", { length: 24 }).notNull().default("active"),
+ lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+ createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+ expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+ absoluteExpiresAt: timestamp("absolute_expires_at", { withTimezone: true }).notNull(),
+ revokedAt: timestamp("revoked_at", { withTimezone: true }),
+ revokeReason: varchar("revoke_reason", { length: 80 }),
+}, (table) => [
+ index("identity_sessions_user_active_idx").on(table.userId, table.createdAt),
+ index("identity_sessions_refresh_lease_idx").on(table.refreshLeaseUntil),
+]);
+export type IdentitySessionRecord = typeof identitySessions.$inferSelect;
