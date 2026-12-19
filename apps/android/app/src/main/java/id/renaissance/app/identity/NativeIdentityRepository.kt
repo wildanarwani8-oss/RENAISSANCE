@@ -1,6 +1,11 @@
 package id.renaissance.app.identity
 
+import android.app.Activity
 import android.content.Context
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPublicKeyCredentialOption
+import androidx.credentials.PublicKeyCredential
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -31,6 +36,47 @@ class NativeIdentityRepository(context: Context, private val baseUrl: String) {
         val data = request("POST", null, JSONObject().put("email", email).put("password", password).toString()).getJSONObject("data")
         CredentialVault(appContext).save(data.getJSONObject("session").getString("credential"))
         state(data.getJSONObject("user"))
+    }
+
+    suspend fun loginWithPasskey(activity: Activity): IdentityState {
+        require(isConfigured) { "API HTTPS belum dikonfigurasi." }
+        val manager = CredentialManager.create(activity)
+        val optionsResponse = withContext(Dispatchers.IO) {
+            passkeyRequest(JSONObject().put("action", "options").toString())
+        }
+        val options = optionsResponse.getJSONObject("data").getJSONObject("options")
+        val request = GetCredentialRequest(
+            credentialOptions = listOf(GetPublicKeyCredentialOption(requestJson = options.toString()))
+        )
+        val credential = manager.getCredential(context = activity, request = request).credential
+        require(credential is PublicKeyCredential) { "Penyedia kredensial tidak mengembalikan passkey." }
+        val verifyBody = JSONObject()
+            .put("action", "verify")
+            .put("challengeId", optionsResponse.getJSONObject("data").getString("challengeId"))
+            .put("credential", JSONObject(credential.authenticationResponseJson))
+        val result = withContext(Dispatchers.IO) { passkeyRequest(verifyBody.toString()) }
+        val data = result.getJSONObject("data")
+        CredentialVault(appContext).save(data.getJSONObject("session").getString("credential"))
+        return state(data.getJSONObject("user"))
+    }
+
+    private fun passkeyRequest(body: String): JSONObject {
+        val connection = (URL(baseUrl.trimEnd('/') + "/api/v1/native/passkey").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            doOutput = true
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Content-Type", "application/json")
+        }
+        try {
+            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val json = JSONObject(stream?.bufferedReader()?.use { it.readText() } ?: "{}")
+            check(status in 200..299 && json.optBoolean("ok")) { "Autentikasi passkey gagal." }
+            return json
+        } finally { connection.disconnect() }
     }
 
     suspend fun restoreSession(): IdentityState = withContext(Dispatchers.IO) {
