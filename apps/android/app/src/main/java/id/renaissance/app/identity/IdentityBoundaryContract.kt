@@ -11,7 +11,38 @@ const val IDENTITY_CONTRACT_VERSION = "v1"
 enum class IdentityAssuranceLevel {
     LOW,
     STANDARD,
-    HIGH
+    HIGH;
+
+    companion object {
+        fun fromWireValue(value: String?): IdentityAssuranceLevel? =
+            when (value?.trim()?.lowercase()) {
+                "low" -> LOW
+                "standard" -> STANDARD
+                "high" -> HIGH
+                else -> null
+            }
+
+        fun requireKnown(value: String?): IdentityAssuranceLevel =
+            fromWireValue(value) ?: throw IllegalArgumentException("Unknown identity assurance level.")
+    }
+}
+
+object IdentityClockPolicy {
+    const val MAX_ASSERTION_CLOCK_SKEW_SECONDS = 60L
+
+    fun isWithinAllowedSkew(
+        assertionEpochSeconds: Long,
+        trustedServerEpochSeconds: Long,
+        allowedSkewSeconds: Long = MAX_ASSERTION_CLOCK_SKEW_SECONDS,
+    ): Boolean {
+        if (assertionEpochSeconds <= 0 || trustedServerEpochSeconds <= 0 || allowedSkewSeconds < 0) return false
+        val difference = if (assertionEpochSeconds >= trustedServerEpochSeconds) {
+            assertionEpochSeconds - trustedServerEpochSeconds
+        } else {
+            trustedServerEpochSeconds - assertionEpochSeconds
+        }
+        return difference <= allowedSkewSeconds
+    }
 }
 
 data class VerifiedServerIdentityContract(
@@ -32,6 +63,11 @@ data class VerifiedServerIdentityContract(
             "Identity expiry must be later than issue time."
         }
     }
+
+    fun hasRequiredAssurance(required: IdentityAssuranceLevel): Boolean {
+        val meetsLevel = assuranceLevel.ordinal >= required.ordinal
+        return meetsLevel && (required != IdentityAssuranceLevel.HIGH || mfaVerified)
+    }
 }
 
 /**
@@ -48,10 +84,11 @@ data class VerifiedServerPrincipalContract(
     }
 }
 
-/**
- * Explicit CP02 guard. These capabilities stay disabled until a separately
- * approved provider, endpoint contract, threat review, and activation checkpoint.
- */
+/** Explicit fail-closed CP02 boundary. Authentication requires a separate CEO approval. */
+class AuthenticationDisabledException : IllegalStateException(
+    "Mobile authentication is disabled in CP02."
+)
+
 object IdentityBoundaryPolicy {
     const val REMOTE_LOGIN_ENABLED = false
     const val TOKEN_STORAGE_ENABLED = false
@@ -59,13 +96,28 @@ object IdentityBoundaryPolicy {
     const val REMOTE_PRINCIPAL_PERSISTENCE_ENABLED = false
     const val CROSS_DEVICE_SYNC_ENABLED = false
 
+    fun requireRemoteLoginEnabled(): Nothing {
+        check(REMOTE_LOGIN_ENABLED) { "Mobile login is disabled." }
+        throw AuthenticationDisabledException()
+    }
+
+    fun requireTokenStorageEnabled(): Nothing {
+        check(TOKEN_STORAGE_ENABLED) { "Mobile token storage is disabled." }
+        throw AuthenticationDisabledException()
+    }
+
+    fun requireSessionRefreshEnabled(): Nothing {
+        check(SESSION_REFRESH_ENABLED) { "Mobile session refresh is disabled." }
+        throw AuthenticationDisabledException()
+    }
+
     /**
-     * Identifies the existing web session route, whose GET can refresh tokens
-     * and rotate cookies. This is route classification only, not an activation
-     * decision for unrelated read-only API endpoints.
+     * Android must not call either web or mobile session routes. The web GET
+     * route can rotate cookies; the mobile route is intentionally unavailable.
      */
     fun isSessionEndpointBlocked(path: String): Boolean {
         val normalizedPath = path.substringBefore("?").trimEnd('/')
-        return normalizedPath == "/api/v1/session"
+        return normalizedPath == "/api/v1/session" ||
+            normalizedPath == "/api/v1/mobile/session"
     }
 }

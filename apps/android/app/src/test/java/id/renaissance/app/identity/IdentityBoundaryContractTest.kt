@@ -2,8 +2,8 @@ package id.renaissance.app.identity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IdentityBoundaryContractTest {
@@ -43,7 +43,39 @@ class IdentityBoundaryContractTest {
         }
     }
 
-    @Test fun remoteAuthenticationAndSyncRemainDisabled() {
+    @Test fun unknownAssuranceValuesFailClosed() {
+        assertEquals(IdentityAssuranceLevel.HIGH, IdentityAssuranceLevel.requireKnown(" HIGH "))
+        assertThrows(IllegalArgumentException::class.java) {
+            IdentityAssuranceLevel.requireKnown("administrator")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            IdentityAssuranceLevel.requireKnown(null)
+        }
+    }
+
+    @Test fun highAssuranceRequiresVerifiedMfa() {
+        val highWithoutMfa = identity.copy(assuranceLevel = IdentityAssuranceLevel.HIGH, mfaVerified = false)
+        val highWithMfa = highWithoutMfa.copy(mfaVerified = true)
+        assertFalse(highWithoutMfa.hasRequiredAssurance(IdentityAssuranceLevel.HIGH))
+        assertTrue(highWithMfa.hasRequiredAssurance(IdentityAssuranceLevel.HIGH))
+        assertTrue(identity.hasRequiredAssurance(IdentityAssuranceLevel.STANDARD))
+    }
+
+    @Test fun clockSkewIsInclusiveAtPlusOrMinusSixtySeconds() {
+        assertEquals(60L, IdentityClockPolicy.MAX_ASSERTION_CLOCK_SKEW_SECONDS)
+        assertTrue(IdentityClockPolicy.isWithinAllowedSkew(940, 1_000))
+        assertTrue(IdentityClockPolicy.isWithinAllowedSkew(1_060, 1_000))
+        assertFalse(IdentityClockPolicy.isWithinAllowedSkew(939, 1_000))
+        assertFalse(IdentityClockPolicy.isWithinAllowedSkew(1_061, 1_000))
+    }
+
+    @Test fun invalidClockValuesFailClosed() {
+        assertFalse(IdentityClockPolicy.isWithinAllowedSkew(0, 1_000))
+        assertFalse(IdentityClockPolicy.isWithinAllowedSkew(1_000, 0))
+        assertFalse(IdentityClockPolicy.isWithinAllowedSkew(1_000, 1_000, -1))
+    }
+
+    @Test fun allRemoteIdentityCapabilitiesRemainDisabled() {
         assertFalse(IdentityBoundaryPolicy.REMOTE_LOGIN_ENABLED)
         assertFalse(IdentityBoundaryPolicy.TOKEN_STORAGE_ENABLED)
         assertFalse(IdentityBoundaryPolicy.SESSION_REFRESH_ENABLED)
@@ -51,10 +83,28 @@ class IdentityBoundaryContractTest {
         assertFalse(IdentityBoundaryPolicy.CROSS_DEVICE_SYNC_ENABLED)
     }
 
-    @Test fun onlyCurrentSessionRouteIsClassifiedAsBlocked() {
-        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session"))
-        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session?refresh=true"))
-        assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/session/"))
+    @Test fun disabledCapabilitiesRejectActivationPaths() {
+        assertThrows(IllegalStateException::class.java) {
+            IdentityBoundaryPolicy.requireRemoteLoginEnabled()
+        }
+        assertThrows(IllegalStateException::class.java) {
+            IdentityBoundaryPolicy.requireTokenStorageEnabled()
+        }
+        assertThrows(IllegalStateException::class.java) {
+            IdentityBoundaryPolicy.requireSessionRefreshEnabled()
+        }
+    }
+
+    @Test fun webAndMobileSessionRoutesAreBlocked() {
+        listOf(
+            "/api/v1/session",
+            "/api/v1/session?refresh=true",
+            "/api/v1/session/",
+            "/api/v1/mobile/session",
+            "/api/v1/mobile/session?refresh=true",
+            "/api/v1/mobile/session/",
+        ).forEach { assertTrue(IdentityBoundaryPolicy.isSessionEndpointBlocked(it)) }
+
         assertFalse(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/health"))
         assertFalse(IdentityBoundaryPolicy.isSessionEndpointBlocked("/api/v1/learning/progress"))
     }

@@ -20,6 +20,18 @@ class LocalAccountStorageNamespaceTest {
         assertEquals("ainun_local_drafts.account.".length + 64, first.length)
     }
 
+    @Test fun sameAccountGetsStableNamespace() {
+        val first = LocalAccountStorageNamespace.preferencesName("drafts", "principal-A")
+        val second = LocalAccountStorageNamespace.preferencesName("drafts", "principal-A")
+        assertEquals(first, second)
+    }
+
+    @Test fun differentStorageBasesRemainSeparated() {
+        val first = LocalAccountStorageNamespace.preferencesName("drafts", "principal-A")
+        val second = LocalAccountStorageNamespace.preferencesName("profile", "principal-A")
+        assertNotEquals(first, second)
+    }
+
     @Test fun rawAccountIdentifierIsNotIncludedInNamespace() {
         val namespace = LocalAccountStorageNamespace.preferencesName("drafts", "private-principal-123")
         assertEquals(false, namespace.contains("private-principal-123"))

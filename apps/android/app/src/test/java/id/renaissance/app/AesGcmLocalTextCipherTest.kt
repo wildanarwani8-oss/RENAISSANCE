@@ -37,6 +37,12 @@ class AesGcmLocalTextCipherTest {
         assertEquals(null, provider.key)
     }
 
+    @Test fun differentKeyCannotDecryptExistingCiphertext() {
+        val encrypted = AesGcmLocalTextCipher(TestKeyProvider()).encrypt("private draft")
+        val otherCipher = AesGcmLocalTextCipher(TestKeyProvider())
+        assertThrows(Exception::class.java) { otherCipher.decrypt(encrypted) }
+    }
+
     @Test fun modifiedCiphertextFailsAuthentication() {
         val cipher = AesGcmLocalTextCipher(TestKeyProvider())
         val encrypted = cipher.encrypt("integrity protected")

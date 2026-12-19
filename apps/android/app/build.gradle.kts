@@ -26,6 +26,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
+// Resolve and lock every Android configuration when Gradle is invoked with --write-locks.
+// The generated lock state must be committed before D06 can be considered fully verified.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(composeBom)
