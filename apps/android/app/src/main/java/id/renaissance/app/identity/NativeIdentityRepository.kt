@@ -33,6 +33,7 @@ class NativeIdentityRepository(context: Context, private val baseUrl: String) {
     }
 
     suspend fun restoreSession(): IdentityState = withContext(Dispatchers.IO) {
+        if (!baseUrl.startsWith("https://")) return@withContext IdentityState.Guest
         val vault = CredentialVault(appContext)
         val credential = vault.load() ?: return@withContext IdentityState.Guest
         try { state(request("GET", credential, null).getJSONObject("data").getJSONObject("user")) }
