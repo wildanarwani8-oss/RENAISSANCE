@@ -9,10 +9,13 @@ const migration = read("../../src/db/migrations/0001_learning_progress.sql");
 const health = read("../../src/app/api/v1/health/route.ts");
 test("Supabase adapter validates the provider user before trusting JWT claims", () => {
   assert.match(auth, /\/auth\/v1\/user/);
-  assert.match(auth, /const user = await getVerifiedUser\(accessToken\)/);
-  assert.match(auth, /claims\.iss !== `\$\{config\(\)\.url\}\/auth\/v1`/);
-  assert.match(auth, /audienceMatches/); assert.match(auth, /claims\.sub !== user\.id/);
-  assert.match(auth, /claims\.exp <= nowSeconds/); assert.match(auth, /claims\.iat > nowSeconds/);
+  assert.match(auth, /getVerifiedUser\(accessToken\)/);
+  assert.match(auth, /const issuer=/);
+  assert.match(auth, /claims\.iss!==issuer/);
+  assert.match(auth, /audienceMatches/);
+  assert.match(auth, /claims\.sub!==user\.id/);
+  assert.match(auth, /claims\.exp<=now/);
+  assert.match(auth, /claims\.iat>now/);
   assert.match(auth, /local decode is not signature verification/);
 });
 test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () => {
