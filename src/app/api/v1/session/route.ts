@@ -3,7 +3,6 @@ import {
   createSupabaseIdentityAdapter,
   clearSessionCookies,
   readSessionTokens,
-  refreshSession,
   revokeSession,
   sessionCookies,
   signInWithPassword,
@@ -18,31 +17,10 @@ function noStore(response: Response): Response {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const adapter = createSupabaseIdentityAdapter();
-  let principal = await adapter.sessions.verify(request);
-  let cookiesToSet: string[] = [];
-  if (!principal) {
-    const { refreshToken } = readSessionTokens(request);
-    if (refreshToken) {
-      try {
-        const tokens = await refreshSession(refreshToken);
-        const refreshedHeaders = new Headers(request.headers);
-        refreshedHeaders.set(
-          "cookie",
-          `${refreshedHeaders.get("cookie") ?? ""}; lyceum_access=${encodeURIComponent(tokens.access_token)}`,
-        );
-        principal = await adapter.sessions.verify(new Request(request, { headers: refreshedHeaders }));
-        if (principal) cookiesToSet = sessionCookies(tokens);
-        else cookiesToSet = clearSessionCookies();
-      } catch {
-        cookiesToSet = clearSessionCookies();
-      }
-    }
-  }
+  const principal = await createSupabaseIdentityAdapter().sessions.verify(request);
   const response = principal
     ? apiSuccess({ authenticated: true, user: { id: principal.id, email: principal.attributes.email ?? null } })
     : apiFailure("UNAUTHENTICATED", "Sesi masuk belum tersedia atau tidak valid.", { status: 401 });
-  for (const value of cookiesToSet) response.headers.append("Set-Cookie", value);
   return noStore(response);
 }
 
