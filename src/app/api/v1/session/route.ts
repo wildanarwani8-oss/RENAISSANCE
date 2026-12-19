@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { apiFailure, apiSuccess } from "@/shared/api/response";
 import { noStore } from "@/shared/api/no-store";
 import {
@@ -10,6 +11,21 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+type LoginStage = "supabase_password_exchange" | "provider_identity_verification" | "internal_user_resolution" | "application_session_creation";
+const SAFE_LOGIN_ERROR_CODES = new Set([
+  "AUTHENTICATION_FAILED", "SUPABASE_AUTH_UNAVAILABLE", "INVALID_AUTH_RESPONSE",
+  "IDENTITY_VERIFICATION_FAILED", "PROVIDER_IDENTITY_INVALID", "INTERNAL_USER_NOT_PROVISIONED",
+  "ACTIVE_INTERNAL_USER_REQUIRED", "SUPABASE_CONFIGURATION_MISSING",
+  "SESSION_LOOKUP_PEPPER_MISSING", "SESSION_LOOKUP_PEPPER_INVALID",
+  "SESSION_REFRESH_PEPPER_MISSING", "SESSION_REFRESH_PEPPER_INVALID",
+  "SESSION_TOKEN_ENCRYPTION_KEY_MISSING", "SESSION_TOKEN_ENCRYPTION_KEY_INVALID",
+]);
+function safeLoginErrorCode(error: unknown): string {
+  if (!(error instanceof Error)) return "UNCLASSIFIED";
+  if (SAFE_LOGIN_ERROR_CODES.has(error.message)) return error.message;
+  if (error.message.includes("SUPABASE_URL") || error.message.includes("SUPABASE_PUBLISHABLE_KEY")) return "SUPABASE_CONFIGURATION_MISSING";
+  return "UNCLASSIFIED";
+}
 function isAllowedBrowserOrigin(value: string | null): boolean {
   const configured=process.env.AUTH_ALLOWED_ORIGINS; if(!configured||!value)return false;
   let origin:string; try{const u=new URL(value);if(u.origin!==value||u.username||u.password)return false;origin=u.origin;}catch{return false;}
@@ -56,12 +72,17 @@ export async function POST(request:Request):Promise<Response>{
   try{const form=await request.formData();email=String(form.get("email")??"").trim();password=String(form.get("password")??"");}
   catch{return noStore(apiFailure("BAD_REQUEST","Form login tidak valid.",{status:400}));}
   if(!email||email.length>320||!password||password.length>1024)return noStore(apiFailure("BAD_REQUEST","Email atau kata sandi tidak valid.",{status:400}));
+  const requestId=randomUUID();
+  let stage:LoginStage="supabase_password_exchange";
   try{
     const tokens=await signInWithPassword(email,password);
+    stage="provider_identity_verification";
     const identity=await verifySupabaseAccessToken(tokens.access_token);
     if(!identity)throw new Error("PROVIDER_IDENTITY_INVALID");
+    stage="internal_user_resolution";
     const userId=await resolveInternalUserId("supabase-auth",identity.subject);
     if(!userId)throw new Error("INTERNAL_USER_NOT_PROVISIONED");
+    stage="application_session_creation";
     const session=await createApplicationSession({
       userId,providerId:"supabase-auth",providerIssuer:identity.issuer,providerSubject:identity.subject,
       providerSessionId:identity.sessionId,tokens:{accessToken:tokens.access_token,refreshToken:tokens.refresh_token},
@@ -69,7 +90,8 @@ export async function POST(request:Request):Promise<Response>{
     const response=new Response(null,{status:303,headers:{Location:new URL("/learn",request.url).toString()}});
     for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
     return noStore(response);
-  }catch{
+  }catch(error){
+    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error)}));
     return noStore(Response.redirect(new URL("/login?error=invalid",request.url),303));
   }
 }
