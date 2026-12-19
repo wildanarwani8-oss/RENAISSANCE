@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { randomBytes, randomUUID, createHmac } from "node:crypto";
+import pg from "pg";
+
+const connectionString = process.env.DATABASE_URL;
+test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionString }, async (t) => {
+  const root = new pg.Pool({ connectionString, max: 2 });
+  const schema = "d07_" + randomBytes(6).toString("hex");
+  await root.query(`CREATE SCHEMA "${schema}"`);
+  const pool = new pg.Pool({ connectionString, max: 20, options: `-c search_path=${schema},public` });
+  t.after(async () => {
+    await pool.end();
+    await root.query(`DROP SCHEMA "${schema}" CASCADE`);
+    await root.end();
+  });
+
+  await pool.query(`CREATE TABLE users (
+    id uuid PRIMARY KEY, identity_issuer varchar(500) NOT NULL,
+    identity_subject varchar(500) NOT NULL, status varchar(24) NOT NULL DEFAULT 'active'
+  )`);
+  const migration = readFileSync(new URL("../../src/db/migrations/0004_identity_sessions.sql", import.meta.url), "utf8");
+  await pool.query(migration);
+
+  const relation = await pool.query("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid='identity_sessions'::regclass");
+  assert.equal(relation.rows[0].relrowsecurity, true);
+  assert.equal(relation.rows[0].relforcerowsecurity, true);
+
+  const userId = randomUUID();
+  await pool.query("INSERT INTO users(id,identity_issuer,identity_subject) VALUES($1,$2,$3)", [userId,"https://issuer.example/auth/v1","provider-user-1"]);
+  const rawCredential = randomBytes(32).toString("base64url");
+  const pepper = randomBytes(32);
+  const credentialDigest = createHmac("sha256", pepper).update(rawCredential).digest("base64url");
+  assert.notEqual(credentialDigest, rawCredential);
+  const inserted = await pool.query(`INSERT INTO identity_sessions
+    (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
+     token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
+    VALUES($1,'test-provider','https://issuer.example/auth/v1','provider-user-1',$2,'refresh-digest',
+      'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,credentialDigest]);
+  const sessionId = inserted.rows[0].id;
+
+  const attempts = await Promise.all(Array.from({length:20}, () => pool.query(`
+    UPDATE identity_sessions SET status='revoked',revoked_at=now(),revoke_reason='test_logout',
+      refresh_state='idle',refresh_attempt_id=NULL,refresh_lease_until=NULL,state_version=state_version+1
+    WHERE id=$1 AND status='active' RETURNING id`, [sessionId])));
+  assert.equal(attempts.reduce((sum, result) => sum + result.rowCount, 0), 1, "exactly one concurrent logout may revoke an active session");
+  const final = await pool.query("SELECT status,revoked_at FROM identity_sessions WHERE id=$1", [sessionId]);
+  assert.equal(final.rows[0].status, "revoked");
+  assert.ok(final.rows[0].revoked_at);
+});
