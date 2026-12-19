@@ -71,7 +71,7 @@ export async function touchApplicationSession(credential: string): Promise<boole
         expires_at=LEAST(now()+interval '30 minutes',s.absolute_expires_at),
         state_version=s.state_version+1
     FROM users u WHERE s.credential_digest=${digest(credential)} AND s.user_id=u.id
-      AND u.status='active' AND s.status='active'
+      AND u.status='active' AND s.status='active' AND s.refresh_state='idle'
       AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now()
       AND s.absolute_expires_at>now()
     RETURNING s.id`);
