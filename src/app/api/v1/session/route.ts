@@ -4,7 +4,7 @@ import {
   readApplicationSessionCredential, revokeSession, signInWithPassword, verifySupabaseAccessToken,
 } from "@/modules/identity/supabase";
 import {
-  createApplicationSession, readApplicationSession, resolveInternalUserId, revokeApplicationSession,
+  createApplicationSession, readApplicationSession, resolveInternalUserId, revokeApplicationSession, touchApplicationSession,
 } from "@/modules/identity/postgres-session-store";
 
 export const runtime = "nodejs";
@@ -27,6 +27,7 @@ export async function GET(request:Request):Promise<Response>{
       await revokeApplicationSession(credential,"provider_identity_mismatch");
       return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
     }
+    if(!await touchApplicationSession(credential))return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk sudah berakhir.",{status:401}));
     return noStore(apiSuccess({authenticated:true,user:{id:session.userId,email:identity.email??null}}));
   } catch {
     return noStore(apiFailure("SESSION_UNAVAILABLE","Layanan sesi sementara tidak tersedia.",{status:503}));
