@@ -1,4 +1,5 @@
 import { apiFailure, apiSuccess } from "@/shared/api/response";
+import { noStore } from "@/shared/api/no-store";
 import {
   applicationSessionCookies, clearApplicationSessionCookies, isValidApplicationSessionCsrf,
   isSupabaseAccessTokenExpired, readApplicationSessionCredential, refreshSession, revokeSession, signInWithPassword, verifySupabaseAccessToken,
@@ -9,7 +10,6 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-function noStore(response: Response): Response { response.headers.set("Cache-Control", "private, no-store"); return response; }
 function isAllowedBrowserOrigin(value: string | null): boolean {
   const configured=process.env.AUTH_ALLOWED_ORIGINS; if(!configured||!value)return false;
   let origin:string; try{const u=new URL(value);if(u.origin!==value||u.username||u.password)return false;origin=u.origin;}catch{return false;}
