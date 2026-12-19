@@ -12,7 +12,8 @@ import org.json.JSONObject
 data class ApiHealthSnapshot(
     val service: String, val status: String, val version: String,
     val applicationCapability: String, val identityCapability: String,
-    val dataCapability: String, val ainunCapability: String, val requestId: String?
+    val dataCapability: String, val ainunCapability: String, val requestId: String?,
+    val apiVersion: String
 )
 sealed interface ApiCallResult<out T> {
     data class Success<T>(val value: T) : ApiCallResult<T>
@@ -43,7 +44,7 @@ class RenaissanceApiClient(private val environment: ApiEnvironment?) {
             if (statusCode !in 200..299) return@withContext ApiCallResult.Failure(
                 ApiCallResult.Kind.HTTP, parseErrorMessage(payload), statusCode
             )
-            ApiCallResult.Success(parseHealth(payload))
+            ApiCallResult.Success(parseHealth(payload, connection.getHeaderField(API_VERSION_HEADER)))
         } catch (_: SocketTimeoutException) {
             ApiCallResult.Failure(ApiCallResult.Kind.TIMEOUT, "Renaissance API request timed out.")
         } catch (error: IOException) {
@@ -57,9 +58,11 @@ class RenaissanceApiClient(private val environment: ApiEnvironment?) {
         }
     }
 
-    private fun parseHealth(payload: ByteArray): ApiHealthSnapshot {
+    private fun parseHealth(payload: ByteArray, responseApiVersion: String?): ApiHealthSnapshot {
         val root = JSONObject(payload.toString(Charsets.UTF_8))
         require(root.optBoolean("ok")) { "API response did not indicate success." }
+        val meta = root.getJSONObject("meta")
+        val apiVersion = requireSupportedApiVersion(responseApiVersion, meta.optString("apiVersion", null))
         val data = root.getJSONObject("data")
         val capabilities = data.getJSONObject("capabilities")
         return ApiHealthSnapshot(
@@ -67,7 +70,8 @@ class RenaissanceApiClient(private val environment: ApiEnvironment?) {
             version = data.getString("version"), applicationCapability = capabilities.getString("application"),
             identityCapability = capabilities.getString("identity"), dataCapability = capabilities.getString("data"),
             ainunCapability = capabilities.getString("ainunCore"),
-            requestId = root.optJSONObject("meta")?.optString("requestId")
+            requestId = meta.optString("requestId").takeIf { it.isNotBlank() },
+            apiVersion = apiVersion
         )
     }
     private fun parseErrorMessage(payload: ByteArray): String = try {
@@ -93,4 +97,19 @@ class RenaissanceApiClient(private val environment: ApiEnvironment?) {
         const val READ_TIMEOUT_MS = 8_000
         const val MAX_RESPONSE_BYTES = 256 * 1024
     }
+}
+
+internal const val API_VERSION_HEADER = "X-API-Version"
+private const val SUPPORTED_API_VERSION = "v1"
+
+/** Both the HTTP header and JSON metadata must explicitly agree on a supported version. */
+internal fun requireSupportedApiVersion(headerVersion: String?, metadataVersion: String?): String {
+    val header = headerVersion?.trim()?.lowercase()
+        ?: throw IllegalArgumentException("API version header is missing.")
+    val metadata = metadataVersion?.trim()?.lowercase()
+        ?: throw IllegalArgumentException("API metadata version is missing.")
+    require(header == SUPPORTED_API_VERSION) { "Unsupported API version in response header." }
+    require(metadata == SUPPORTED_API_VERSION) { "Unsupported API version in response metadata." }
+    require(header == metadata) { "API version header and metadata do not match." }
+    return header
 }
