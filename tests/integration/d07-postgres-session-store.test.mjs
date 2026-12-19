@@ -29,6 +29,20 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
   assert.equal(relation.rows[0].relrowsecurity, true);
   assert.equal(relation.rows[0].relforcerowsecurity, true);
 
+  // Mirror the active LYCEUM users-table RLS posture, then apply the
+  // RENAISSANCE-only runtime-role grants and policies in an isolated schema.
+  await pool.query("ALTER TABLE users ENABLE ROW LEVEL SECURITY");
+  await pool.query("ALTER TABLE users FORCE ROW LEVEL SECURITY");
+  await pool.query("CREATE TABLE unrelated_private_data (id integer PRIMARY KEY)");
+  const runtimeMigration = readFileSync(new URL("../../src/db/migrations/0005_renaissance_runtime_role.sql", import.meta.url), "utf8");
+  await pool.query(runtimeMigration);
+
+  const runtimeRole = await pool.query("SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls FROM pg_roles WHERE rolname='renaissance_runtime'");
+  assert.deepEqual(runtimeRole.rows[0], {
+    rolcanlogin: false, rolsuper: false, rolcreatedb: false,
+    rolcreaterole: false, rolreplication: false, rolbypassrls: false
+  });
+
   const userId = randomUUID();
   await pool.query("INSERT INTO users(id,identity_issuer,identity_subject) VALUES($1,$2,$3)", [userId,"https://issuer.example/auth/v1","provider-user-1"]);
   const rawCredential = randomBytes(32).toString("base64url");
@@ -41,6 +55,40 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
     VALUES($1,'test-provider','https://issuer.example/auth/v1','provider-user-1',$2,'refresh-digest',
       'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,credentialDigest]);
   const sessionId = inserted.rows[0].id;
+
+  // Exercise the exact non-owner, non-BYPASSRLS role the server will inherit.
+  const runtimeClient = await pool.connect();
+  try {
+    await runtimeClient.query("BEGIN");
+    await runtimeClient.query("SET LOCAL ROLE renaissance_runtime");
+    const visibleUser = await runtimeClient.query("SELECT id FROM users WHERE id=$1", [userId]);
+    assert.equal(visibleUser.rowCount, 1, "runtime role can resolve an internal user");
+    const visibleSession = await runtimeClient.query("SELECT id FROM identity_sessions WHERE id=$1", [sessionId]);
+    assert.equal(visibleSession.rowCount, 1, "runtime role can read application sessions under RLS");
+
+    const runtimeInsert = await runtimeClient.query(`INSERT INTO identity_sessions
+      (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
+       token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
+      VALUES($1,'test-provider','https://issuer.example/auth/v1','provider-user-1',$2,'runtime-refresh-digest',
+        'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`,
+      [userId, "runtime-" + credentialDigest]);
+    assert.equal(runtimeInsert.rowCount, 1, "runtime role can insert sessions");
+
+    const runtimeUpdate = await runtimeClient.query(
+      "UPDATE identity_sessions SET state_version=state_version+1 WHERE id=$1 RETURNING id",
+      [sessionId]
+    );
+    assert.equal(runtimeUpdate.rowCount, 1, "runtime role can update sessions");
+
+    await assert.rejects(
+      () => runtimeClient.query("SELECT * FROM unrelated_private_data"),
+      /permission denied/,
+      "runtime role must not read unrelated application tables"
+    );
+    await runtimeClient.query("ROLLBACK");
+  } finally {
+    runtimeClient.release();
+  }
 
   let providerRefreshCalls = 0;
   const claims = await Promise.all(Array.from({length:20}, async (_, index) => {
