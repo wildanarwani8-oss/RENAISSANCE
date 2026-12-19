@@ -38,7 +38,7 @@ export async function createApplicationSession(input: NewApplicationSession): Pr
     (user_id,provider_id,provider_issuer,provider_subject,provider_session_id,credential_digest,
      refresh_token_digest,token_ciphertext,token_nonce,token_auth_tag,key_version,last_seen_at,expires_at,absolute_expires_at)
     SELECT u.id,${input.providerId},${input.providerIssuer},${input.providerSubject},${input.providerSessionId ?? null},
-      ${digest(credential)},${digest(input.tokens.refreshToken)},${encrypted.ciphertext},${encrypted.nonce},${encrypted.tag},
+      ${digest(credential)},${digest(input.tokens.refreshToken,"SESSION_REFRESH_PEPPER")},${encrypted.ciphertext},${encrypted.nonce},${encrypted.tag},
       ${KEY_VERSION},now(),now()+interval '30 minutes',now()+interval '7 days'
     FROM users u WHERE u.id=${input.userId} AND u.status='active' RETURNING id`);
   const row = (result as unknown as { rows?: Array<{id:string}> }).rows?.[0];
