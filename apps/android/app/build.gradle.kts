@@ -9,6 +9,10 @@ require(renaissanceApiBaseUrl.isBlank() || renaissanceApiBaseUrl.startsWith("htt
     "renaissanceApiBaseUrl must be blank (local Guest mode) or an HTTPS URL."
 }
 val escapedApiBaseUrl = renaissanceApiBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+val buildId = providers.gradleProperty("renaissanceBuildId").orElse("LOCAL").get()
+val buildCommit = providers.gradleProperty("renaissanceBuildCommit").orElse("UNKNOWN").get()
+val buildTimestamp = providers.gradleProperty("renaissanceBuildTimestamp").orElse("LOCAL BUILD").get()
+fun String.asBuildConfigLiteral() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "id.renaissance.app"
@@ -18,9 +22,12 @@ android {
         applicationId = "id.renaissance.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         buildConfigField("String", "RENAISSANCE_API_BASE_URL", "\"${escapedApiBaseUrl}\"")
+        buildConfigField("String", "BUILD_ID", buildId.asBuildConfigLiteral())
+        buildConfigField("String", "BUILD_COMMIT", buildCommit.asBuildConfigLiteral())
+        buildConfigField("String", "BUILD_TIMESTAMP", buildTimestamp.asBuildConfigLiteral())
     }
 
     buildFeatures {
