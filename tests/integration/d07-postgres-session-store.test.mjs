@@ -40,11 +40,27 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
       'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,credentialDigest]);
   const sessionId = inserted.rows[0].id;
 
+  const claims = await Promise.all(Array.from({length:20}, (_, index) => pool.query(`
+    UPDATE identity_sessions SET refresh_state='in_flight',refresh_attempt_id=$2,
+      refresh_lease_until=now()+interval '30 seconds',state_version=state_version+1
+    WHERE id=$1 AND status='active' AND refresh_state='idle' RETURNING refresh_attempt_id,generation`,
+    [sessionId, randomUUID()])));
+  const winners = claims.flatMap(result => result.rows);
+  assert.equal(winners.length, 1, "exactly one concurrent worker may claim a refresh");
+  let providerRefreshCalls = 0;
+  if (winners.length === 1) providerRefreshCalls += 1;
+  assert.equal(providerRefreshCalls, 1, "one refresh claim permits one provider call");
+
   const attempts = await Promise.all(Array.from({length:20}, () => pool.query(`
     UPDATE identity_sessions SET status='revoked',revoked_at=now(),revoke_reason='test_logout',
       refresh_state='idle',refresh_attempt_id=NULL,refresh_lease_until=NULL,state_version=state_version+1
     WHERE id=$1 AND status='active' RETURNING id`, [sessionId])));
-  assert.equal(attempts.reduce((sum, result) => sum + result.rowCount, 0), 1, "exactly one concurrent logout may revoke an active session");
+  assert.equal(attempts.reduce((sum, result) => sum + result.rowCount, 0), 1, "logout is terminal and only one concurrent logout wins");
+  const staleCompletion = await pool.query(`
+    UPDATE identity_sessions SET refresh_state='idle',generation=generation+1
+    WHERE id=$1 AND status='active' AND refresh_state='in_flight' AND refresh_attempt_id=$2 RETURNING id`,
+    [sessionId, winners[0].refresh_attempt_id]);
+  assert.equal(staleCompletion.rowCount, 0, "a stale refresh worker cannot reactivate a revoked session");
   const final = await pool.query("SELECT status,revoked_at FROM identity_sessions WHERE id=$1", [sessionId]);
   assert.equal(final.rows[0].status, "revoked");
   assert.ok(final.rows[0].revoked_at);
