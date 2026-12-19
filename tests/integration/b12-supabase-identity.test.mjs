@@ -26,15 +26,15 @@ test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () 
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
   assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_refresh/); assert.match(auth, /lyceum_session/);
 });
-test("session GET is read-only and browser login requires an explicit Origin allowlist", () => {
+test("session GET uses fenced refresh without exposing token cookies; browser login requires Origin allowlist", () => {
   const getHandler = session.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
-  assert.doesNotMatch(getHandler, /refreshSession|Set-Cookie|sessionCookies/); assert.match(session, /AUTH_ALLOWED_ORIGINS/);
+  assert.match(getHandler, /refreshSession/); assert.doesNotMatch(getHandler, /Set-Cookie|sessionCookies/); assert.match(session, /AUTH_ALLOWED_ORIGINS/);
   assert.match(session, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   const deleteHandler = session.split("export async function DELETE")[1] ?? "";
   assert.match(deleteHandler, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   assert.match(session, /signInWithPassword/); assert.match(session, /Cache-Control", "private, no-store"/);
 });
-test("session CSRF token is HMAC-bound to the access token and checked on logout", () => {
+test("session CSRF token is HMAC-bound to the opaque app credential and checked on logout", () => {
   assert.match(auth, /AUTH_CSRF_SECRET/); assert.match(auth, /createHmac\("sha256", csrfSecret\(\)\)/);
   assert.match(auth, /timingSafeEqual/); assert.match(auth, /lyceum_csrf/); assert.match(auth, /SameSite=Strict; Path=\//);
   assert.match(auth, /x-csrf-token/); assert.match(session, /!isValidApplicationSessionCsrf\(request\)/);
