@@ -35,7 +35,7 @@ test("Android network access requires HTTPS and INTERNET permission", () => {
 test("Android profile exposes Guest and login/logout UI with opt-in endpoint configuration", () => {
   const activity = read("../../apps/android/app/src/main/java/id/renaissance/app/MainActivity.kt");
   assert.match(activity, /NativeIdentityPanel/);
-  assert.ok(activity.includes("PREVIEW BUILD 0.2.0"));
+  assert.match(activity, /PREVIEW BUILD \$\{BuildConfig\.VERSION_NAME\}/);
   assert.match(activity, /OutlinedTextField/);
   const home = activity.slice(activity.indexOf("private fun RenaissanceHome("));
   assert.ok(home.includes("NativeIdentityPanel(nativeIdentity, identityState, onIdentityStateChange)"));
