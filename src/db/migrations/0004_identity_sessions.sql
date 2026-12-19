@@ -24,7 +24,7 @@ CREATE INDEX IF NOT EXISTS identity_sessions_refresh_lease_idx ON identity_sessi
 ALTER TABLE identity_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE identity_sessions FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE identity_sessions FROM PUBLIC;
-DO $ BEGIN
+DO $d07$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN EXECUTE 'REVOKE ALL ON TABLE identity_sessions FROM anon'; END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN EXECUTE 'REVOKE ALL ON TABLE identity_sessions FROM authenticated'; END IF;
-END $;
+END; $d07$;
