@@ -60,7 +60,7 @@ export async function POST(request:Request):Promise<Response>{
     const tokens=await signInWithPassword(email,password);
     const identity=await verifySupabaseAccessToken(tokens.access_token);
     if(!identity)throw new Error("PROVIDER_IDENTITY_INVALID");
-    const userId=await resolveInternalUserId(identity.issuer,identity.subject);
+    const userId=await resolveInternalUserId("supabase-auth",identity.subject);
     if(!userId)throw new Error("INTERNAL_USER_NOT_PROVISIONED");
     const session=await createApplicationSession({
       userId,providerId:"supabase-auth",providerIssuer:identity.issuer,providerSubject:identity.subject,
