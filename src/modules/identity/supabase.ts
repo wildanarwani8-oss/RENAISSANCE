@@ -1,5 +1,5 @@
 import type { IdentityProviderAdapter, Principal } from "./contracts";
-import { areJwtTimeClaimsWithinClockSkew } from "./security-policy";
+import { areJwtTimeClaimsWithinClockSkew } from "./security-policy.ts";
 
 const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
