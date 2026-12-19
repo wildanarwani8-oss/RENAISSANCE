@@ -25,6 +25,22 @@ jobs:
     name: Foundation and application
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lyceum_test
+          POSTGRES_PASSWORD: lyceum_test
+          POSTGRES_DB: lyceum_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lyceum_test -d lyceum_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://lyceum_test:lyceum_test@localhost:5432/lyceum_test
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
