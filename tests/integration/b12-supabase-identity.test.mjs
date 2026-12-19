@@ -35,6 +35,11 @@ test("session GET uses fenced refresh without exposing token cookies; browser lo
   assert.match(session, /signInWithPassword/); assert.ok(session.includes('import { noStore } from "@/shared/api/no-store"'));
   assert.match(session, /new Response\(null,\{status:303,headers:\{Location:/);
   assert.doesNotMatch(session, /Response\.redirect\(new URL\("\/learn"/);
+  assert.match(session, /\[auth\.login_failed\]/);
+  assert.match(session, /requestId,stage,code:safeLoginErrorCode\(error\)/);
+  assert.match(session, /const SAFE_LOGIN_ERROR_CODES = new Set/);
+  assert.doesNotMatch(session, /console\.error\([^\n]*(email|password|token|headers|body)/i);
+  assert.match(session, /"UNCLASSIFIED"/);
   const noStore = read("../../src/shared/api/no-store.ts");
   assert.match(noStore, /new Headers\(response\.headers\)/);
   assert.match(noStore, /headers\.set\("Cache-Control", "private, no-store"\)/);
