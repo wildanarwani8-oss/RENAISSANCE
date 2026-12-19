@@ -1,8 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IdentityProviderAdapter, Principal } from "./contracts";
 import { claimApplicationSessionRefresh, completeApplicationSessionRefresh, markApplicationSessionRefreshUncertain, readApplicationSession, revokeApplicationSession, touchApplicationSession } from "./postgres-session-store";
-const ACCESS_COOKIE = "lyceum_access";
-const REFRESH_COOKIE = "lyceum_refresh";
 const CSRF_COOKIE = "lyceum_csrf";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const HIGH_ASSURANCE_MAX_AGE_SECONDS = 5 * 60;
@@ -19,9 +17,6 @@ function csrfSecret(): string {
   const secret = process.env.AUTH_CSRF_SECRET;
   if (!secret || Buffer.byteLength(secret, "utf8") < 32) throw new Error("AUTH_CSRF_SECRET must contain at least 32 bytes.");
   return secret;
-}
-function createSessionCsrfToken(accessToken: string): string {
-  return createHmac("sha256", csrfSecret()).update(accessToken, "utf8").digest("base64url");
 }
 function cookies(request: Request): Map<string, string> {
   const result = new Map<string, string>();
@@ -130,39 +125,6 @@ export async function revokeSession(accessToken: string): Promise<ProviderRevoca
     return "UNAVAILABLE";
   } catch { return "UNAVAILABLE"; }
 }
-function cookie(name: string, value: string, maxAge: number): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${name}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`;
-}
-function csrfCookie(value: string, maxAge: number): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${CSRF_COOKIE}=${encodeURIComponent(value)}; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`;
-}
-export function sessionCookies(tokens: TokenResponse): string[] {
-  const accessMaxAge = Math.max(60, Math.min(tokens.expires_in ?? 3600, 3600));
-  return [cookie(ACCESS_COOKIE, tokens.access_token, accessMaxAge), cookie(REFRESH_COOKIE, tokens.refresh_token, 60 * 60 * 24 * 30), csrfCookie(createSessionCsrfToken(tokens.access_token), accessMaxAge)];
-}
-export function isValidSessionCsrf(request: Request): boolean {
-  const values = cookies(request);
-  const accessToken = values.get(ACCESS_COOKIE);
-  const cookieToken = values.get(CSRF_COOKIE);
-  const headerToken = request.headers.get("x-csrf-token");
-  if (!accessToken || !cookieToken || !headerToken) return false;
-  try {
-    const expected = Buffer.from(createSessionCsrfToken(accessToken), "utf8");
-    const supplied = Buffer.from(headerToken, "utf8");
-    const cookieValue = Buffer.from(cookieToken, "utf8");
-    return supplied.length === expected.length && cookieValue.length === expected.length && timingSafeEqual(supplied, expected) && timingSafeEqual(cookieValue, expected);
-  } catch { return false; }
-}
-export function clearSessionCookies(): string[] {
-  return [cookie(ACCESS_COOKIE, "", 0), cookie(REFRESH_COOKIE, "", 0), csrfCookie("", 0)];
-}
-export function readSessionTokens(request: Request): { accessToken?: string; refreshToken?: string } {
-  const values = cookies(request);
-  return { accessToken: values.get(ACCESS_COOKIE), refreshToken: values.get(REFRESH_COOKIE) };
-}
-
 const APPLICATION_SESSION_COOKIE = "lyceum_session";
 function createApplicationCsrfToken(credential: string): string {
   return createHmac("sha256", csrfSecret()).update("lyceum-session:" + credential, "utf8").digest("base64url");
@@ -194,7 +156,8 @@ export async function verifySupabaseAccessToken(accessToken: string): Promise<{s
   const issuer=`${config().url}/auth/v1`;
   if(!claims.exp||claims.exp<=now||!claims.iat||claims.iat>now||claims.iss!==issuer||!audienceMatches||claims.sub!==user.id)return null;
   const extended=claims as JwtClaims & {session_id?:unknown};
-  return {subject:user.id,issuer,sessionId:typeof extended.session_id==="string"?extended.session_id:null,...(user.email?{email:user.email}:{})};
+  if(typeof extended.session_id!=="string" || !UUID.test(extended.session_id))return null;
+  return {subject:user.id,issuer,sessionId:extended.session_id,...(user.email?{email:user.email}:{})};
 }
 
 export function isSupabaseAccessTokenExpired(accessToken: string, skewSeconds = 60): boolean {
