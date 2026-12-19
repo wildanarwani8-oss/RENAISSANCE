@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT users_identity_issuer_subject_uq UNIQUE (identity_issuer, identity_subject)
 );
+ALTER TABLE public.users ALTER COLUMN identity_issuer SET DEFAULT 'supabase-auth';
 CREATE INDEX IF NOT EXISTS users_status_idx ON public.users (status);
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 
