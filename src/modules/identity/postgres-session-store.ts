@@ -76,3 +76,10 @@ export async function revokeApplicationSession(credential: string, reason = "use
     WHERE credential_digest=${digest(credential)} AND status='active' RETURNING id`);
   return ((result as unknown as {rows?:unknown[]}).rows?.length ?? 0) === 1;
 }
+
+export async function resolveInternalUserId(issuer: string, subject: string): Promise<string | null> {
+  const db=getDatabase();
+  const result=await db.execute(sql`SELECT id FROM users WHERE identity_issuer=${issuer} AND identity_subject=${subject} AND status='active' LIMIT 1`);
+  const row=(result as unknown as {rows?:Array<{id:string}>}).rows?.[0];
+  return row?.id ?? null;
+}
