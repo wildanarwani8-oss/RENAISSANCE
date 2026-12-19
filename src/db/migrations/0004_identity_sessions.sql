@@ -1,4 +1,6 @@
 -- D07 server-only application sessions. Feature-branch artifact only.
+-- The B12 auth trigger omits identity_issuer; preserve its canonical provider mapping.
+ALTER TABLE users ALTER COLUMN identity_issuer SET DEFAULT 'supabase-auth';
 CREATE TABLE IF NOT EXISTS identity_sessions (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
