@@ -1,10 +1,10 @@
 import { apiFailure, apiSuccess } from "@/shared/api/response";
 import {
   applicationSessionCookies, clearApplicationSessionCookies, isValidApplicationSessionCsrf,
-  readApplicationSessionCredential, revokeSession, signInWithPassword, verifySupabaseAccessToken,
+  isSupabaseAccessTokenExpired, readApplicationSessionCredential, refreshSession, revokeSession, signInWithPassword, verifySupabaseAccessToken,
 } from "@/modules/identity/supabase";
 import {
-  createApplicationSession, readApplicationSession, resolveInternalUserId, revokeApplicationSession, touchApplicationSession,
+  claimApplicationSessionRefresh, completeApplicationSessionRefresh, createApplicationSession, markApplicationSessionRefreshUncertain, readApplicationSession, resolveInternalUserId, revokeApplicationSession, touchApplicationSession,
 } from "@/modules/identity/postgres-session-store";
 
 export const runtime = "nodejs";
@@ -21,7 +21,24 @@ export async function GET(request:Request):Promise<Response>{
     if(!credential)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
     const session=await readApplicationSession(credential);
     if(!session)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
-    const identity=await verifySupabaseAccessToken(session.tokens.accessToken);
+    let identity=await verifySupabaseAccessToken(session.tokens.accessToken);
+    if(!identity && isSupabaseAccessTokenExpired(session.tokens.accessToken)){
+      const claim=await claimApplicationSessionRefresh(credential);
+      if(!claim)return noStore(apiFailure("SESSION_REFRESH_BUSY","Sesi sedang diperbarui. Coba lagi sebentar.",{status:503}));
+      try{
+        const refreshed=await refreshSession(claim.tokens.refreshToken);
+        const verified=await verifySupabaseAccessToken(refreshed.access_token);
+        if(!verified||verified.subject!==claim.providerSubject||verified.issuer!==claim.providerIssuer||
+          (claim.providerSessionId!==null&&verified.sessionId!==claim.providerSessionId))
+          throw new Error("REFRESH_IDENTITY_BINDING_FAILED");
+        const committed=await completeApplicationSessionRefresh(credential,claim,{accessToken:refreshed.access_token,refreshToken:refreshed.refresh_token});
+        if(!committed)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk telah dicabut.",{status:401}));
+        identity=verified;
+      }catch{
+        await markApplicationSessionRefreshUncertain(credential,claim.attemptId);
+        return noStore(apiFailure("SESSION_REFRESH_UNCERTAIN","Sesi perlu masuk ulang untuk melindungi akun.",{status:401}));
+      }
+    }
     if(!identity||identity.subject!==session.providerSubject||identity.issuer!==session.providerIssuer||
       (session.providerSessionId!==null&&identity.sessionId!==session.providerSessionId)){
       await revokeApplicationSession(credential,"provider_identity_mismatch");
