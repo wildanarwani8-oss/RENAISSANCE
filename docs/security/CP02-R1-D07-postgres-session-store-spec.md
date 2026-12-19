@@ -10,8 +10,10 @@ Status: SPECIFICATION BASELINE; implementation is PARTIAL on the feature branch 
 - Login now requires a verified Supabase identity mapped to an existing active internal LYCEUM user.
 - Session verification, idle timeout touch, and terminal local logout are wired through PostgreSQL.
 - Added an isolated PostgreSQL CI service and a concurrency test for competing logout operations.
-- NOT IMPLEMENTED YET: serialized refresh state machine, bounded lost-response recovery, refresh route, full 20-request multi-pool refresh proof, least-privilege runtime DB role proof, key rotation procedure and runtime secret configuration.
-- NOT VERIFIED YET: typecheck/build/CI for the current branch head and live provider session-ID continuity.
+- Implemented in branch: one-winner refresh claim, attempt/generation fencing, encrypted token rotation, terminal logout fencing, and fail-closed handling of uncertain/expired refresh attempts.
+- Added 20-way PostgreSQL claim/logout race coverage split across two independent connection pools.
+- NOT IMPLEMENTED YET: automatic recovery after provider success but before durable DB commit; uncertain attempts require re-authentication. Also pending: least-privilege runtime DB role proof and key rotation procedure.
+- NOT VERIFIED YET: typecheck/build/CI for the latest branch head, live Supabase session-ID continuity, and end-to-end refresh behavior against an isolated Supabase Auth project.
 - Migration is committed to the feature branch only and has NOT been applied to any database. Production authentication remains DISABLED.
 
 
