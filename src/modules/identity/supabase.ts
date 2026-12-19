@@ -1,4 +1,5 @@
 import type { IdentityProviderAdapter, Principal } from "./contracts";
+import { areJwtTimeClaimsWithinClockSkew } from "./security-policy";
 
 const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
@@ -46,7 +47,15 @@ async function getVerifiedUser(accessToken: string): Promise<SupabaseUser | null
   return typeof user.id === "string" && UUID.test(user.id) ? user : null;
 }
 
-export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
+export interface SupabaseIdentityAdapterOptions {
+  /** Trusted server clock in Unix epoch seconds. Inject for deterministic tests. */
+  readonly nowEpochSeconds?: () => number;
+}
+
+export function createSupabaseIdentityAdapter(
+  options: SupabaseIdentityAdapterOptions = {},
+): IdentityProviderAdapter {
+  const trustedServerTime = options.nowEpochSeconds ?? (() => Math.floor(Date.now() / 1000));
   return {
     providerId: "supabase-auth",
     sessions: {
@@ -57,7 +66,7 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
         if (!user) return null;
         const times = jwtClaims(accessToken);
         const { url } = config();
-        if (!times.exp || times.exp <= Math.floor(Date.now() / 1000) || times.iat <= 0 ||
+        if (!areJwtTimeClaimsWithinClockSkew(times.iat, times.exp, trustedServerTime()) ||
           times.iss !== `${url}/auth/v1` || times.aud !== "authenticated") return null;
         return {
           id: user.id, roles: [], attributes: user.email ? { email: user.email } : {},
