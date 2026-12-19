@@ -49,6 +49,7 @@ test("session GET is read-only and browser login requires an explicit Origin all
 test("provider logout outcome is explicit and local logout always clears cookies", () => {
   assert.match(auth, /"CONFIRMED" \| "REJECTED" \| "UNAVAILABLE"/);
   assert.match(auth, /if \(response\.ok\) return "CONFIRMED"/);
+  assert.match(auth, /\/auth\/v1\/logout\?scope=local/);
   assert.match(auth, /return "UNAVAILABLE"/);
   assert.match(session, /"NOT_ATTEMPTED"/);
   assert.match(session, /providerRevocation/);

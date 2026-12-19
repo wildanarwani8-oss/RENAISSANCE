@@ -160,7 +160,7 @@ export type ProviderRevocationOutcome = "CONFIRMED" | "REJECTED" | "UNAVAILABLE"
 export async function revokeSession(accessToken: string): Promise<ProviderRevocationOutcome> {
   try {
     const { url, key } = config();
-    const response = await fetch(`${url}/auth/v1/logout`, {
+    const response = await fetch(`${url}/auth/v1/logout?scope=local`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${accessToken}` },
       cache: "no-store",
