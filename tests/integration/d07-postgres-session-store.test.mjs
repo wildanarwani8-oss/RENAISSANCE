@@ -42,16 +42,23 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
       'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,credentialDigest]);
   const sessionId = inserted.rows[0].id;
 
-  const claims = await Promise.all(Array.from({length:20}, (_, index) => (index % 2 ? pool : poolB).query(`
-    UPDATE identity_sessions SET refresh_state='in_flight',refresh_attempt_id=$2,
-      refresh_lease_until=now()+interval '30 seconds',state_version=state_version+1
-    WHERE id=$1 AND status='active' AND refresh_state='idle' RETURNING refresh_attempt_id,generation`,
-    [sessionId, randomUUID()])));
+  let providerRefreshCalls = 0;
+  const claims = await Promise.all(Array.from({length:20}, async (_, index) => {
+    const result = await (index % 2 ? pool : poolB).query(`
+      UPDATE identity_sessions SET refresh_state='in_flight',refresh_attempt_id=$2,
+        refresh_lease_until=now()+interval '30 seconds',state_version=state_version+1
+      WHERE id=$1 AND status='active' AND refresh_state='idle' RETURNING refresh_attempt_id,generation`,
+      [sessionId, randomUUID()]);
+    if (result.rows.length === 1) {
+      // This simulates the application rule: a provider call is made only by
+      // the worker that won the durable PostgreSQL claim.
+      providerRefreshCalls += 1;
+    }
+    return result;
+  }));
   const winners = claims.flatMap(result => result.rows);
   assert.equal(winners.length, 1, "exactly one concurrent worker may claim a refresh");
-  let providerRefreshCalls = 0;
-  if (winners.length === 1) providerRefreshCalls += 1;
-  assert.equal(providerRefreshCalls, 1, "one refresh claim permits one provider call");
+  assert.equal(providerRefreshCalls, 1, "exactly one winning claim may call the provider");
 
   const attempts = await Promise.all(Array.from({length:20}, (_, index) => (index % 2 ? pool : poolB).query(`
     UPDATE identity_sessions SET status='revoked',revoked_at=now(),revoke_reason='test_logout',
