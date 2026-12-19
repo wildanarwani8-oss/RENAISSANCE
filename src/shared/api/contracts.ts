@@ -17,7 +17,10 @@ export type ApiErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"
-  | "INTERNAL_ERROR";
+  | "INTERNAL_ERROR"
+  | "SESSION_REFRESH_BUSY"
+  | "SESSION_REFRESH_UNCERTAIN"
+  | "SESSION_UNAVAILABLE";
 
 export interface ApiFailure {
   readonly ok: false;
