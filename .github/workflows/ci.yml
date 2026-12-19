@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
       id-token: write
       attestations: write
     defaults:
@@ -149,9 +149,6 @@ jobs:
           gradle --version
           test "$(gradle --version | grep -c 'Gradle 8.13')" -ge 1
 
-      - name: Generate Gradle dependency verification metadata and lockfiles
-        run: gradle --no-daemon --stacktrace --write-verification-metadata sha256 --write-locks :app:testDebugUnitTest :app:assembleDebug
-
       - name: Run Android unit tests
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
@@ -193,19 +190,3 @@ jobs:
         with:
           subject-path: apps/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Commit generated Gradle verification metadata and trigger verification run
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/android-stage-2-core-app'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle/verification-metadata.xml
-          if git diff --cached --quiet; then
-            echo "No Gradle verification metadata changes to commit."
-            exit 0
-          fi
-          git commit -m "build(android): add Gradle dependency verification metadata"
-          git push origin HEAD:feature/android-stage-2-core-app
-          gh workflow run ci.yml --ref feature/android-stage-2-core-app
