@@ -74,6 +74,9 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 export async function DELETE(request: Request): Promise<Response> {
+  if (!isAllowedBrowserOrigin(request.headers.get("origin"))) {
+    return noStore(apiFailure("FORBIDDEN", "Asal permintaan tidak diizinkan.", { status: 403 }));
+  }
   const { accessToken } = readSessionTokens(request);
   const providerRevocation = accessToken
     ? await revokeSession(accessToken)
