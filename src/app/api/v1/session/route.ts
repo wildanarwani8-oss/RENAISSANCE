@@ -20,6 +20,11 @@ const SAFE_LOGIN_ERROR_CODES = new Set([
   "SESSION_REFRESH_PEPPER_MISSING", "SESSION_REFRESH_PEPPER_INVALID",
   "SESSION_TOKEN_ENCRYPTION_KEY_MISSING", "SESSION_TOKEN_ENCRYPTION_KEY_INVALID",
 ]);
+function safeDatabaseErrorCode(error: unknown): string | null {
+  if (!error || typeof error !== "object" || !("code" in error)) return null;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : null;
+}
 function safeLoginErrorCode(error: unknown): string {
   if (!(error instanceof Error)) return "UNCLASSIFIED";
   if (SAFE_LOGIN_ERROR_CODES.has(error.message)) return error.message;
@@ -91,7 +96,7 @@ export async function POST(request:Request):Promise<Response>{
     for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
     return noStore(response);
   }catch(error){
-    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error)}));
+    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error),databaseCode:safeDatabaseErrorCode(error)}));
     return noStore(Response.redirect(new URL("/login?error=invalid",request.url),303));
   }
 }
