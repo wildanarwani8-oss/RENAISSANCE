@@ -51,6 +51,7 @@ function hasRecentVerifiedMfa(claims: JwtClaims, nowSeconds: number): boolean {
 async function getVerifiedUser(accessToken: string): Promise<SupabaseUser | null> {
   const { url, key } = config();
   const response = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${accessToken}` }, cache: "no-store" });
+  if (response.status >= 500 || response.status === 429) throw new Error("SUPABASE_AUTH_UNAVAILABLE");
   if (!response.ok) return null;
   const user = await response.json() as SupabaseUser;
   return typeof user.id === "string" && UUID.test(user.id) ? user : null;
