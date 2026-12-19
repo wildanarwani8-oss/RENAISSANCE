@@ -21,4 +21,8 @@ CREATE INDEX IF NOT EXISTS identity_sessions_user_active_idx ON identity_session
 CREATE INDEX IF NOT EXISTS identity_sessions_refresh_lease_idx ON identity_sessions(refresh_lease_until) WHERE refresh_state IN ('in_flight','uncertain','recovery_in_flight');
 ALTER TABLE identity_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE identity_sessions FORCE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE identity_sessions FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE identity_sessions FROM PUBLIC;
+DO $ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN EXECUTE 'REVOKE ALL ON TABLE identity_sessions FROM anon'; END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN EXECUTE 'REVOKE ALL ON TABLE identity_sessions FROM authenticated'; END IF;
+END $;
