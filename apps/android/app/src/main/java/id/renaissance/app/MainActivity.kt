@@ -519,7 +519,7 @@ private fun RenaissanceHome(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                "COMMIT ${BuildConfig.BUILD_COMMIT.take(7)} · ${BuildConfig.BUILD_TIMESTAMP}",
+                "COMMIT ${BuildConfig.BUILD_COMMIT} · ${BuildConfig.BUILD_TIMESTAMP}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 8.sp
             )
