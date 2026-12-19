@@ -1,23 +1,21 @@
 # CP02-R1 D07 PostgreSQL Session Store and Concurrency Specification
 
-Status: SPECIFICATION BASELINE; implementation is PARTIAL on the feature branch only.
+Status: IMPLEMENTED ON FEATURE BRANCH; NOT APPROVED FOR PRODUCTION.
 
 ## Implementation checkpoint (2026-12-19)
 
-- Added the `identity_sessions` migration and Drizzle schema.
-- Added opaque 256-bit application credentials; only a keyed credential digest is persisted.
-- Added AES-256-GCM encryption for provider tokens at rest, plus separate lookup and refresh digest peppers.
-- Login now requires a verified Supabase identity mapped to an existing active internal LYCEUM user.
-- Session verification, idle timeout touch, and terminal local logout are wired through PostgreSQL.
-- Added an isolated PostgreSQL CI service and a concurrency test for competing logout operations.
-- Implemented in branch: one-winner refresh claim, attempt/generation fencing, encrypted token rotation, terminal logout fencing, and fail-closed handling of uncertain/expired refresh attempts.
-- Added 20-way PostgreSQL claim/logout race coverage split across two independent connection pools.
-- NOT IMPLEMENTED YET: automatic recovery after provider success but before durable DB commit; uncertain attempts require re-authentication. Also pending: least-privilege runtime DB role proof and key rotation procedure.
-- NOT VERIFIED YET: typecheck/build/CI for the latest branch head, live Supabase session-ID continuity, and end-to-end refresh behavior against an isolated Supabase Auth project.
-- Migration is committed to the feature branch only and has NOT been applied to any database. Production authentication remains DISABLED.
+- Implemented on `feature/cp02-r1-safe-remediation`: PostgreSQL-backed application sessions, opaque 256-bit credentials with keyed digests, AES-256-GCM encrypted provider tokens, CSRF binding, active internal-user mapping, 30-minute idle timeout, 7-day absolute expiry, refresh claim fencing, and terminal local logout.
+- Added migration `0004_identity_sessions.sql`, Drizzle schema, session API integration, and PostgreSQL integration coverage using two independent connection pools.
+- CI run #297 on commit `a2711e83e4016d365c216c36572bbed727085724` passed security/data/integration tests, TypeScript type-check, application build, Android unit tests, and debug APK build. The latest follow-up test change is pending its own CI run.
+- The PostgreSQL race test verifies a single durable claim winner across 20 workers/two pools. Its provider-call counter simulates the application rule that only the winner may call the provider; it is not a live Supabase or multi-process HTTP refresh test.
+- NOT IMPLEMENTED: automatic recovery after provider refresh succeeds but before the durable database commit. Ambiguous outcomes fail closed and require re-authentication. Key rotation/version rollover procedure is also not implemented.
+- NOT VERIFIED: least-privilege runtime database role and RLS access policy; actual deployment DATABASE_URL/role mapping; runtime secret configuration; live Supabase Auth session-ID continuity; end-to-end provider refresh and crash-window behavior.
+- NOT CONFIGURED: `SESSION_LOOKUP_PEPPER`, `SESSION_REFRESH_PEPPER`, `SESSION_TOKEN_ENCRYPTION_KEY`, and `AUTH_CSRF_SECRET` in any live runtime. Do not send these secrets through chat.
+- The migration exists on the feature branch only and has NOT been applied to any database. Production authentication remains DISABLED. No PR, merge, deployment, or production migration has occurred.
 
+The remaining sections preserve the original design rationale and acceptance criteria. They are not evidence that every proposed recovery, runtime-role, rotation, or live-provider requirement has been implemented or verified.
 
-Authentication remains DISABLED. No migration, schema edit, runtime wiring, secret configuration, or production operation is authorized by this document.
+Authentication remains DISABLED in every live environment until the runtime database role/RLS policy, secret provisioning, recovery decision, and isolated Supabase validation are completed and separately approved. This specification does not authorize production operations.
 
 ## 1. Repository baseline
 
