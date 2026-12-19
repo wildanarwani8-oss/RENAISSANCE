@@ -9,17 +9,24 @@ const progress = read("../../src/app/api/v1/learning/progress/route.ts");
 const migration = read("../../src/db/migrations/0001_learning_progress.sql");
 const health = read("../../src/app/api/v1/health/route.ts");
 
-test("Supabase adapter verifies sessions against Auth user endpoint and checks JWT issuer/audience", () => {
+test("Supabase adapter validates the provider user before trusting JWT claims", () => {
   assert.match(auth, /\/auth\/v1\/user/);
-  assert.match(auth, /times\.iss !== \`\$\{url\}\/auth\/v1\`/);
-  assert.match(auth, /times\.aud !== "authenticated"/);
-  assert.match(auth, /times\.exp <= Math\.floor\(Date\.now\(\) \/ 1000\)/);
+  assert.match(auth, /const user = await getVerifiedUser\(accessToken\)/);
+  assert.match(auth, /claims\.iss !== `\$\{config\(\)\.url\}\/auth\/v1`/);
+  assert.match(auth, /audienceMatches/);
+  assert.match(auth, /claims\.sub !== user\.id/);
+  assert.match(auth, /claims\.exp <= nowSeconds/);
+  assert.match(auth, /claims\.iat > nowSeconds/);
+  assert.match(auth, /local decode is not a signature-verification step/);
 });
 
-
-test("identity adapter remains fail-closed for HIGH-risk actions without verified MFA assurance", () => {
-  assert.match(auth, /assuranceLevel: "standard"/);
-  assert.match(auth, /mfaVerified: false/);
+test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () => {
+  assert.match(auth, /claims\.aal !== "aal2"/);
+  assert.match(auth, /latestMethod\?\.method !== "totp"/);
+  assert.match(auth, /HIGH_ASSURANCE_MAX_AGE_SECONDS = 5 \* 60/);
+  assert.match(auth, /nowSeconds - timestamp <= HIGH_ASSURANCE_MAX_AGE_SECONDS/);
+  assert.match(auth, /assuranceLevel: mfaVerified \? "high" : "standard"/);
+  assert.match(auth, /mfaVerified,/);
 });
 
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
