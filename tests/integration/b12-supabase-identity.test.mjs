@@ -33,6 +33,8 @@ test("session GET uses fenced refresh without exposing token cookies; browser lo
   const deleteHandler = session.split("export async function DELETE")[1] ?? "";
   assert.match(deleteHandler, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   assert.match(session, /signInWithPassword/); assert.match(session, /import \{ noStore \} from "@\\/shared\\/api\\/no-store"/);
+  assert.match(session, /new Response\(null,\{status:303,headers:\{Location:/);
+  assert.doesNotMatch(session, /Response\.redirect\(new URL\("\/learn"/);
   const noStore = read("../../src/shared/api/no-store.ts");
   assert.match(noStore, /new Headers\(response\.headers\)/);
   assert.match(noStore, /headers\.set\("Cache-Control", "private, no-store"\)/);
