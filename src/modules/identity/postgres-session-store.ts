@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 
@@ -52,7 +52,7 @@ export async function readApplicationSession(credential: string): Promise<Applic
       s.generation,s.token_ciphertext,s.token_nonce,s.token_auth_tag,s.expires_at,s.absolute_expires_at
     FROM identity_sessions s JOIN users u ON u.id=s.user_id
     WHERE s.credential_digest=${digest(credential)} AND u.status='active' AND s.status='active'
-      AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now() AND s.absolute_expires_at>now()
+      AND s.refresh_state='idle' AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now() AND s.absolute_expires_at>now()
     LIMIT 1`);
   const row = (result as unknown as {rows?:Array<Record<string,unknown>>}).rows?.[0];
   if (!row) return null;
@@ -92,4 +92,44 @@ export async function resolveInternalUserId(issuer: string, subject: string): Pr
   const result=await db.execute(sql`SELECT id FROM users WHERE identity_issuer=${issuer} AND identity_subject=${subject} AND status='active' LIMIT 1`);
   const row=(result as unknown as {rows?:Array<{id:string}>}).rows?.[0];
   return row?.id ?? null;
+}
+
+export type RefreshClaim = { attemptId: string; generation: number; tokens: Tokens; providerId: string; providerIssuer: string; providerSubject: string; providerSessionId: string | null };
+export async function claimApplicationSessionRefresh(credential: string): Promise<RefreshClaim | null> {
+  if(!credential || credential.length>128)return null;
+  const db=getDatabase(), attemptId=randomUUID();
+  const result=await db.execute(sql`UPDATE identity_sessions s
+    SET refresh_state='in_flight',refresh_attempt_id=${attemptId},
+      refresh_lease_until=now()+interval '30 seconds',state_version=state_version+1
+    FROM users u WHERE s.credential_digest=${digest(credential)} AND s.user_id=u.id
+      AND u.status='active' AND s.status='active' AND s.refresh_state='idle'
+      AND s.last_seen_at>now()-interval '30 minutes' AND s.expires_at>now()
+      AND s.absolute_expires_at>now()
+    RETURNING s.generation,s.provider_id,s.provider_issuer,s.provider_subject,s.provider_session_id,
+      s.token_ciphertext,s.token_nonce,s.token_auth_tag`);
+  const row=(result as unknown as {rows?:Array<Record<string,unknown>>}).rows?.[0];
+  if(!row)return null;
+  return {attemptId,generation:Number(row.generation),providerId:String(row.provider_id),
+    providerIssuer:String(row.provider_issuer),providerSubject:String(row.provider_subject),
+    providerSessionId:row.provider_session_id==null?null:String(row.provider_session_id),
+    tokens:unseal(String(row.token_ciphertext),String(row.token_nonce),String(row.token_auth_tag))};
+}
+export async function completeApplicationSessionRefresh(credential:string, claim:RefreshClaim, tokens:Tokens):Promise<boolean>{
+  const db=getDatabase(), encrypted=seal(tokens);
+  const result=await db.execute(sql`UPDATE identity_sessions
+    SET refresh_token_digest=${digest(tokens.refreshToken,"SESSION_REFRESH_PEPPER")},
+      token_ciphertext=${encrypted.ciphertext},token_nonce=${encrypted.nonce},token_auth_tag=${encrypted.tag},
+      generation=generation+1,refresh_state='idle',refresh_attempt_id=NULL,refresh_lease_until=NULL,
+      state_version=state_version+1
+    WHERE credential_digest=${digest(credential)} AND status='active' AND refresh_state='in_flight'
+      AND refresh_attempt_id=${claim.attemptId} AND generation=${claim.generation}
+    RETURNING id`);
+  return ((result as unknown as {rows?:unknown[]}).rows?.length??0)===1;
+}
+export async function markApplicationSessionRefreshUncertain(credential:string, attemptId:string):Promise<void>{
+  const db=getDatabase();
+  await db.execute(sql`UPDATE identity_sessions SET refresh_state='uncertain',
+    refresh_lease_until=NULL,state_version=state_version+1
+    WHERE credential_digest=${digest(credential)} AND status='active'
+      AND refresh_state='in_flight' AND refresh_attempt_id=${attemptId}`);
 }
