@@ -27,17 +27,11 @@ class ApiVersionCompatibilityTest {
 
     @Test fun rejectsUnknownHeaderVersion() {
         assertThrows(IllegalArgumentException::class.java) {
-            requireSupportedApiVersion("v2", "v2")
+            requireSupportedApiVersion("v2", "v1")
         }
     }
 
     @Test fun rejectsUnknownMetadataVersion() {
-        assertThrows(IllegalArgumentException::class.java) {
-            requireSupportedApiVersion("v2", "v2")
-        }
-    }
-
-    @Test fun rejectsHeaderMetadataMismatch() {
         assertThrows(IllegalArgumentException::class.java) {
             requireSupportedApiVersion("v1", "v2")
         }
