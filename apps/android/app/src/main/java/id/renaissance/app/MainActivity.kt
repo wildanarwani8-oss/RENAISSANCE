@@ -83,12 +83,12 @@ class MainActivity : ComponentActivity() {
             val savedThemeId by themePreferences.themeId.collectAsStateWithLifecycle(
                 initialValue = ThemePreset.RENAISSANCE_COSMIC_INTELLIGENCE.id
             )
+            var identityState by remember { mutableStateOf<id.renaissance.app.identity.IdentityState>(id.renaissance.app.identity.IdentityState.Guest) }
             LaunchedEffect(Unit) {
                 themePreferences.migrateLegacyThemeId()
                 identityState = nativeIdentity.restoreSession()
             }
             var previewThemeId by remember { mutableStateOf<String?>(null) }
-            var identityState by remember { mutableStateOf<id.renaissance.app.identity.IdentityState>(id.renaissance.app.identity.IdentityState.Guest) }
             val activePreset = ThemePreset.fromId(savedThemeId)
             val renderedPreset = previewThemeId?.let(ThemePreset::fromId) ?: activePreset
             val scope = rememberCoroutineScope()
