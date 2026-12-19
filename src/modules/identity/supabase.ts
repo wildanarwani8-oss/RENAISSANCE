@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IdentityProviderAdapter, Principal } from "./contracts";
+import { readApplicationSession, revokeApplicationSession, touchApplicationSession } from "./postgres-session-store";
 const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
 const CSRF_COOKIE = "lyceum_csrf";
@@ -59,19 +60,25 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
     providerId: "supabase-auth",
     sessions: {
       async verify(request): Promise<Principal | null> {
-        const accessToken = cookies(request).get(ACCESS_COOKIE);
-        if (!accessToken) return null;
-        const user = await getVerifiedUser(accessToken);
-        if (!user) return null;
-        const claims = jwtClaims(accessToken);
+        const credential = cookies(request).get("lyceum_session");
+        if (!credential) return null;
+        const session = await readApplicationSession(credential);
+        if (!session) return null;
+        const identity = await verifySupabaseAccessToken(session.tokens.accessToken);
+        if (!identity || identity.subject !== session.providerSubject || identity.issuer !== session.providerIssuer ||
+            (session.providerSessionId !== null && identity.sessionId !== session.providerSessionId)) {
+          await revokeApplicationSession(credential, "provider_identity_mismatch");
+          return null;
+        }
+        if (!await touchApplicationSession(credential)) return null;
+        const claims = jwtClaims(session.tokens.accessToken);
         if (!claims) return null;
-        const nowSeconds = Math.floor(Date.now() / 1000);
-        const audienceMatches = Array.isArray(claims.aud) ? claims.aud.includes("authenticated") : claims.aud === "authenticated";
-        if (!claims.exp || claims.exp <= nowSeconds || !claims.iat || claims.iat > nowSeconds || claims.iss !== `${config().url}/auth/v1` || !audienceMatches || claims.sub !== user.id) return null;
-        const mfaVerified = hasRecentVerifiedMfa(claims, nowSeconds);
+        const mfaVerified = hasRecentVerifiedMfa(claims, Math.floor(Date.now() / 1000));
         return {
-          id: user.id, roles: [], attributes: user.email ? { email: user.email } : {},
-          identity: { subject: user.id, issuer: claims.iss, audience: "authenticated", issuedAt: claims.iat, expiresAt: claims.exp, assuranceLevel: mfaVerified ? "high" : "standard", mfaVerified },
+          id: session.userId, roles: [], attributes: identity.email ? { email: identity.email } : {},
+          identity: { subject: identity.subject, issuer: identity.issuer, audience: "authenticated",
+            issuedAt: claims.iat ?? 0, expiresAt: claims.exp ?? 0,
+            assuranceLevel: mfaVerified ? "high" : "standard", mfaVerified },
         };
       },
     },
