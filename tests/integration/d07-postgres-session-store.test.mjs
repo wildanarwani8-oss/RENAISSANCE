@@ -44,41 +44,79 @@ test("D07 migration and PostgreSQL concurrency invariants", { skip: !connectionS
   });
 
   const userId = randomUUID();
-  await pool.query("INSERT INTO users(id,identity_issuer,identity_subject) VALUES($1,$2,$3)", [userId,"https://issuer.example/auth/v1","provider-user-1"]);
+  const otherUserId = randomUUID();
+  const issuer = "https://issuer.example/auth/v1";
+  await pool.query("INSERT INTO users(id,identity_issuer,identity_subject) VALUES($1,$2,$3),($4,$2,$5)",
+    [userId,issuer,"provider-user-1",otherUserId,"provider-user-2"]);
   const rawCredential = randomBytes(32).toString("base64url");
+  const rawOtherCredential = randomBytes(32).toString("base64url");
   const pepper = randomBytes(32);
   const credentialDigest = createHmac("sha256", pepper).update(rawCredential).digest("base64url");
+  const otherCredentialDigest = createHmac("sha256", pepper).update(rawOtherCredential).digest("base64url");
   assert.notEqual(credentialDigest, rawCredential);
   const inserted = await pool.query(`INSERT INTO identity_sessions
     (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
      token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
-    VALUES($1,'test-provider','https://issuer.example/auth/v1','provider-user-1',$2,'refresh-digest',
-      'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,credentialDigest]);
+    VALUES($1,'test-provider',$2,'provider-user-1',$3,'refresh-digest',
+      'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`, [userId,issuer,credentialDigest]);
   const sessionId = inserted.rows[0].id;
+  const otherInserted = await pool.query(`INSERT INTO identity_sessions
+    (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
+     token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
+    VALUES($1,'test-provider',$2,'provider-user-2',$3,'other-refresh-digest',
+      'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`,
+    [otherUserId,issuer,otherCredentialDigest]);
+  const otherSessionId = otherInserted.rows[0].id;
 
   // Exercise the exact non-owner, non-BYPASSRLS role the server will inherit.
   const runtimeClient = await pool.connect();
   try {
     await runtimeClient.query("BEGIN");
     await runtimeClient.query("SET LOCAL ROLE renaissance_runtime");
+    await runtimeClient.query("SELECT set_config('app.user_id',$1,true)", [userId]);
+    await runtimeClient.query("SELECT set_config('app.identity_issuer',$1,true)", [issuer]);
+    await runtimeClient.query("SELECT set_config('app.identity_subject',$1,true)", ["provider-user-1"]);
+    await runtimeClient.query("SELECT set_config('app.session_credential_digest',$1,true)", [credentialDigest]);
     const visibleUser = await runtimeClient.query("SELECT id FROM users WHERE id=$1", [userId]);
-    assert.equal(visibleUser.rowCount, 1, "runtime role can resolve an internal user");
+    assert.equal(visibleUser.rowCount, 1, "runtime role can resolve the scoped internal user");
+    const hiddenUser = await runtimeClient.query("SELECT id FROM users WHERE id=$1", [otherUserId]);
+    assert.equal(hiddenUser.rowCount, 0, "runtime role cannot read another user's row");
     const visibleSession = await runtimeClient.query("SELECT id FROM identity_sessions WHERE id=$1", [sessionId]);
-    assert.equal(visibleSession.rowCount, 1, "runtime role can read application sessions under RLS");
+    assert.equal(visibleSession.rowCount, 1, "runtime role can read the credential-scoped session");
+    const hiddenSession = await runtimeClient.query("SELECT id FROM identity_sessions WHERE id=$1", [otherSessionId]);
+    assert.equal(hiddenSession.rowCount, 0, "runtime role cannot read another credential's session");
 
+    const runtimeDigest = "runtime-" + credentialDigest;
+    await runtimeClient.query("SELECT set_config('app.session_credential_digest',$1,true)", [runtimeDigest]);
     const runtimeInsert = await runtimeClient.query(`INSERT INTO identity_sessions
       (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
        token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
-      VALUES($1,'test-provider','https://issuer.example/auth/v1','provider-user-1',$2,'runtime-refresh-digest',
+      VALUES($1,'test-provider',$2,'provider-user-1',$3,'runtime-refresh-digest',
         'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days') RETURNING id`,
-      [userId, "runtime-" + credentialDigest]);
-    assert.equal(runtimeInsert.rowCount, 1, "runtime role can insert sessions");
+      [userId, issuer, runtimeDigest]);
+    assert.equal(runtimeInsert.rowCount, 1, "runtime role can insert a session for its scoped user");
 
+    await runtimeClient.query("SELECT set_config('app.session_credential_digest',$1,true)", [credentialDigest]);
     const runtimeUpdate = await runtimeClient.query(
       "UPDATE identity_sessions SET state_version=state_version+1 WHERE id=$1 RETURNING id",
       [sessionId]
     );
-    assert.equal(runtimeUpdate.rowCount, 1, "runtime role can update sessions");
+    assert.equal(runtimeUpdate.rowCount, 1, "runtime role can update its scoped session");
+    const crossUserUpdate = await runtimeClient.query(
+      "UPDATE identity_sessions SET state_version=state_version+1 WHERE id=$1 RETURNING id",
+      [otherSessionId]
+    );
+    assert.equal(crossUserUpdate.rowCount, 0, "runtime role cannot update another user's session");
+    await assert.rejects(
+      () => runtimeClient.query(`INSERT INTO identity_sessions
+        (user_id,provider_id,provider_issuer,provider_subject,credential_digest,refresh_token_digest,
+         token_ciphertext,token_nonce,token_auth_tag,expires_at,absolute_expires_at)
+        VALUES($1,'test-provider',$2,'provider-user-2',$3,'forged-refresh',
+          'ciphertext','nonce','tag',now()+interval '30 minutes',now()+interval '7 days')`,
+        [otherUserId, issuer, credentialDigest]),
+      /row-level security policy/,
+      "runtime role cannot create a session for another user"
+    );
 
     await assert.rejects(
       () => runtimeClient.query("SELECT * FROM unrelated_private_data"),
