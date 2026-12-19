@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         val themePreferences = ThemePreferenceRepository(applicationContext)
         val ainunDrafts = AinunDraftRepository(applicationContext)
         val localePreferences = LocalePreferenceRepository(applicationContext)
+        val nativeIdentity = id.renaissance.app.identity.NativeIdentityRepository(applicationContext, BuildConfig.RENAISSANCE_API_BASE_URL)
         setContent {
             val savedLocales by localePreferences.preferences.collectAsStateWithLifecycle(
                 initialValue = LocalePreferences()
@@ -81,7 +82,10 @@ class MainActivity : ComponentActivity() {
             val savedThemeId by themePreferences.themeId.collectAsStateWithLifecycle(
                 initialValue = ThemePreset.RENAISSANCE_COSMIC_INTELLIGENCE.id
             )
-            LaunchedEffect(Unit) { themePreferences.migrateLegacyThemeId() }
+            LaunchedEffect(Unit) {
+                themePreferences.migrateLegacyThemeId()
+                nativeIdentity.restoreSession()
+            }
             var previewThemeId by remember { mutableStateOf<String?>(null) }
             val activePreset = ThemePreset.fromId(savedThemeId)
             val renderedPreset = previewThemeId?.let(ThemePreset::fromId) ?: activePreset

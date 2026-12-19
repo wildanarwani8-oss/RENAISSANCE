@@ -56,7 +56,9 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
     providerId: "supabase-auth",
     sessions: {
       async verify(request): Promise<Principal | null> {
-        const credential = cookies(request).get("lyceum_session");
+        const authorization = request.headers.get("authorization");
+        const bearer = authorization?.match(/^Bearer ([A-Za-z0-9_-]{40,128})$/)?.[1];
+        const credential = bearer ?? cookies(request).get("lyceum_session");
         if (!credential) return null;
         const session = await readApplicationSession(credential);
         if (!session) return null;
