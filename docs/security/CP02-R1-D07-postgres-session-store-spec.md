@@ -1,6 +1,20 @@
 # CP02-R1 D07 PostgreSQL Session Store and Concurrency Specification
 
-Status: SPECIFICATION ONLY / NOT IMPLEMENTED.
+Status: SPECIFICATION BASELINE; implementation is PARTIAL on the feature branch only.
+
+## Implementation checkpoint (2026-12-19)
+
+- Added the `identity_sessions` migration and Drizzle schema.
+- Added opaque 256-bit application credentials; only a keyed credential digest is persisted.
+- Added AES-256-GCM encryption for provider tokens at rest, plus separate lookup and refresh digest peppers.
+- Login now requires a verified Supabase identity mapped to an existing active internal LYCEUM user.
+- Session verification, idle timeout touch, and terminal local logout are wired through PostgreSQL.
+- Added an isolated PostgreSQL CI service and a concurrency test for competing logout operations.
+- NOT IMPLEMENTED YET: serialized refresh state machine, bounded lost-response recovery, refresh route, full 20-request multi-pool refresh proof, least-privilege runtime DB role proof, key rotation procedure and runtime secret configuration.
+- NOT VERIFIED YET: typecheck/build/CI for the current branch head and live provider session-ID continuity.
+- Migration is committed to the feature branch only and has NOT been applied to any database. Production authentication remains DISABLED.
+
+
 Authentication remains DISABLED. No migration, schema edit, runtime wiring, secret configuration, or production operation is authorized by this document.
 
 ## 1. Repository baseline
