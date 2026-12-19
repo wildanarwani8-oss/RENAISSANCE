@@ -70,7 +70,8 @@ test("application login binds provider identity to an active internal user and p
 test("D07 database session migration stores digests and encrypted tokens with expiry and terminal revocation", () => {
   const migration = read("../../src/db/migrations/0004_identity_sessions.sql");
   const store = read("../../src/modules/identity/postgres-session-store.ts");
-  assert.match(migration, /identity_issuer SET DEFAULT 'supabase-auth'/);\n  assert.match(migration, /credential_digest text NOT NULL UNIQUE/);
+  assert.match(migration, /identity_issuer SET DEFAULT 'supabase-auth'/);
+  assert.match(migration, /credential_digest text NOT NULL UNIQUE/);
   assert.match(migration, /refresh_token_digest text NOT NULL/);
   assert.match(migration, /token_ciphertext text NOT NULL/);
   assert.match(store, /interval '30 minutes'/);
