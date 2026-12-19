@@ -1,40 +1,75 @@
 import { apiFailure, apiSuccess } from "@/shared/api/response";
-import { createSupabaseIdentityAdapter, clearSessionCookies, isValidSessionCsrf, readSessionTokens, revokeSession, sessionCookies, signInWithPassword } from "@/modules/identity/supabase";
+import {
+  applicationSessionCookies, clearApplicationSessionCookies, isValidApplicationSessionCsrf,
+  readApplicationSessionCredential, revokeSession, signInWithPassword, verifySupabaseAccessToken,
+} from "@/modules/identity/supabase";
+import {
+  createApplicationSession, readApplicationSession, resolveInternalUserId, revokeApplicationSession,
+} from "@/modules/identity/postgres-session-store";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function noStore(response: Response): Response { response.headers.set("Cache-Control", "private, no-store"); return response; }
-function isAllowedBrowserOrigin(originHeader: string | null): boolean {
-  const configured = process.env.AUTH_ALLOWED_ORIGINS;
-  if (!configured || !originHeader) return false;
-  let requestOrigin: string;
-  try { const parsed = new URL(originHeader); if (parsed.origin !== originHeader || parsed.username || parsed.password) return false; requestOrigin = parsed.origin; } catch { return false; }
-  const allowed = configured.split(",").map((value) => value.trim()).filter(Boolean);
-  if (allowed.length === 0) return false;
-  return allowed.some((value) => { try { const parsed = new URL(value); return parsed.origin === value && !parsed.username && !parsed.password && parsed.origin === requestOrigin; } catch { return false; } });
+function isAllowedBrowserOrigin(value: string | null): boolean {
+  const configured=process.env.AUTH_ALLOWED_ORIGINS; if(!configured||!value)return false;
+  let origin:string; try{const u=new URL(value);if(u.origin!==value||u.username||u.password)return false;origin=u.origin;}catch{return false;}
+  return configured.split(",").map(x=>x.trim()).some(x=>{try{const u=new URL(x);return u.origin===x&&!u.username&&!u.password&&u.origin===origin;}catch{return false;}});
 }
-export async function GET(request: Request): Promise<Response> {
-  const principal = await createSupabaseIdentityAdapter().sessions.verify(request);
-  const response = principal ? apiSuccess({ authenticated: true, user: { id: principal.id, email: principal.attributes.email ?? null } }) : apiFailure("UNAUTHENTICATED", "Sesi masuk belum tersedia atau tidak valid.", { status: 401 });
-  return noStore(response);
-}
-export async function POST(request: Request): Promise<Response> {
-  if (!isAllowedBrowserOrigin(request.headers.get("origin"))) return noStore(apiFailure("FORBIDDEN", "Asal permintaan tidak diizinkan.", { status: 403 }));
-  let email = ""; let password = "";
-  try { const form = await request.formData(); email = String(form.get("email") ?? "").trim(); password = String(form.get("password") ?? ""); }
-  catch { return noStore(apiFailure("BAD_REQUEST", "Form login tidak valid.", { status: 400 })); }
-  if (!email || email.length > 320 || !password || password.length > 1024) return noStore(apiFailure("BAD_REQUEST", "Email atau kata sandi tidak valid.", { status: 400 }));
+export async function GET(request:Request):Promise<Response>{
   try {
-    const tokens = await signInWithPassword(email, password);
-    const response = Response.redirect(new URL("/learn", request.url), 303);
-    for (const value of sessionCookies(tokens)) response.headers.append("Set-Cookie", value);
-    return noStore(response);
-  } catch { return noStore(Response.redirect(new URL("/login?error=invalid", request.url), 303)); }
+    const credential=readApplicationSessionCredential(request);
+    if(!credential)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
+    const session=await readApplicationSession(credential);
+    if(!session)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
+    const identity=await verifySupabaseAccessToken(session.tokens.accessToken);
+    if(!identity||identity.subject!==session.providerSubject||identity.issuer!==session.providerIssuer||
+      (session.providerSessionId!==null&&identity.sessionId!==session.providerSessionId)){
+      await revokeApplicationSession(credential,"provider_identity_mismatch");
+      return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia atau tidak valid.",{status:401}));
+    }
+    return noStore(apiSuccess({authenticated:true,user:{id:session.userId,email:identity.email??null}}));
+  } catch {
+    return noStore(apiFailure("SESSION_UNAVAILABLE","Layanan sesi sementara tidak tersedia.",{status:503}));
+  }
 }
-export async function DELETE(request: Request): Promise<Response> {
-  if (!isAllowedBrowserOrigin(request.headers.get("origin")) || !isValidSessionCsrf(request)) return noStore(apiFailure("FORBIDDEN", "Asal atau token keamanan permintaan tidak valid.", { status: 403 }));
-  const { accessToken } = readSessionTokens(request);
-  const providerRevocation = accessToken ? await revokeSession(accessToken) : "NOT_ATTEMPTED";
-  const response = apiSuccess({ authenticated: false, providerRevocation });
-  for (const value of clearSessionCookies()) response.headers.append("Set-Cookie", value);
-  return noStore(response);
+export async function POST(request:Request):Promise<Response>{
+  if(!isAllowedBrowserOrigin(request.headers.get("origin")))return noStore(apiFailure("FORBIDDEN","Asal permintaan tidak diizinkan.",{status:403}));
+  let email="",password="";
+  try{const form=await request.formData();email=String(form.get("email")??"").trim();password=String(form.get("password")??"");}
+  catch{return noStore(apiFailure("BAD_REQUEST","Form login tidak valid.",{status:400}));}
+  if(!email||email.length>320||!password||password.length>1024)return noStore(apiFailure("BAD_REQUEST","Email atau kata sandi tidak valid.",{status:400}));
+  try{
+    const tokens=await signInWithPassword(email,password);
+    const identity=await verifySupabaseAccessToken(tokens.access_token);
+    if(!identity)throw new Error("PROVIDER_IDENTITY_INVALID");
+    const userId=await resolveInternalUserId(identity.issuer,identity.subject);
+    if(!userId)throw new Error("INTERNAL_USER_NOT_PROVISIONED");
+    const session=await createApplicationSession({
+      userId,providerId:"supabase-auth",providerIssuer:identity.issuer,providerSubject:identity.subject,
+      providerSessionId:identity.sessionId,tokens:{accessToken:tokens.access_token,refreshToken:tokens.refresh_token},
+    });
+    const response=Response.redirect(new URL("/learn",request.url),303);
+    for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
+    return noStore(response);
+  }catch{
+    return noStore(Response.redirect(new URL("/login?error=invalid",request.url),303));
+  }
+}
+export async function DELETE(request:Request):Promise<Response>{
+  if(!isAllowedBrowserOrigin(request.headers.get("origin"))||!isValidApplicationSessionCsrf(request))
+    return noStore(apiFailure("FORBIDDEN","Asal atau token keamanan permintaan tidak valid.",{status:403}));
+  const credential=readApplicationSessionCredential(request);
+  if(!credential)return noStore(apiFailure("UNAUTHENTICATED","Sesi masuk belum tersedia.",{status:401}));
+  try{
+    const session=await readApplicationSession(credential);
+    const revoked=await revokeApplicationSession(credential,"user_logout");
+    const providerRevocation=session?await revokeSession(session.tokens.accessToken):"NOT_ATTEMPTED";
+    const response=apiSuccess({authenticated:false,localRevocation:revoked,providerRevocation});
+    for(const value of clearApplicationSessionCookies())response.headers.append("Set-Cookie",value);
+    return noStore(response);
+  }catch{
+    const response=apiFailure("SESSION_UNAVAILABLE","Layanan sesi sementara tidak tersedia.",{status:503});
+    for(const value of clearApplicationSessionCookies())response.headers.append("Set-Cookie",value);
+    return noStore(response);
+  }
 }
