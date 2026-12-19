@@ -512,11 +512,16 @@ private fun RenaissanceHome(
             HeroPanel()
             NativeIdentityPanel(nativeIdentity, identityState, onIdentityStateChange)
             Text(
-                "PREVIEW BUILD 0.2.0",
+                "PREVIEW BUILD ${BuildConfig.VERSION_NAME} · RUN ${BuildConfig.BUILD_ID}",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 9.sp,
                 letterSpacing = 1.5.sp,
                 fontWeight = FontWeight.Bold
+            )
+            Text(
+                "COMMIT ${BuildConfig.BUILD_COMMIT.take(7)} · ${BuildConfig.BUILD_TIMESTAMP}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 8.sp
             )
             OverviewStrip()
             Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
