@@ -98,6 +98,9 @@ export type RefreshClaim = { attemptId: string; generation: number; tokens: Toke
 export async function claimApplicationSessionRefresh(credential: string): Promise<RefreshClaim | null> {
   if(!credential || credential.length>128)return null;
   const db=getDatabase(), attemptId=randomUUID();
+  await db.execute(sql`UPDATE identity_sessions SET refresh_state='uncertain',refresh_lease_until=NULL,state_version=state_version+1
+    WHERE credential_digest=${digest(credential)} AND status='active' AND refresh_state='in_flight'
+      AND refresh_lease_until<=now()`);
   const result=await db.execute(sql`UPDATE identity_sessions s
     SET refresh_state='in_flight',refresh_attempt_id=${attemptId},
       refresh_lease_until=now()+interval '30 seconds',state_version=state_version+1
