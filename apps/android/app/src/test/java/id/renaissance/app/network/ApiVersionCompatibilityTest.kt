@@ -33,7 +33,7 @@ class ApiVersionCompatibilityTest {
 
     @Test fun rejectsUnknownMetadataVersion() {
         assertThrows(IllegalArgumentException::class.java) {
-            requireSupportedApiVersion("v1", "v2")
+            requireSupportedApiVersion("v2", "v2")
         }
     }
 
