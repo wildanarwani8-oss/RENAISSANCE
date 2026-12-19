@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const route = read("../../src/app/api/v1/native/session/route.ts");
+const passkeyRoute = read("../../src/app/api/v1/native/passkey/route.ts");
 const adapter = read("../../src/modules/identity/supabase.ts");
 const android = read("../../apps/android/app/src/main/java/id/renaissance/app/identity/NativeIdentityRepository.kt");
 const manifest = read("../../apps/android/app/src/main/AndroidManifest.xml");
@@ -43,4 +44,26 @@ test("Android profile exposes Guest and login/logout UI with opt-in endpoint con
   assert.match(activity, /repository\.login/);
   assert.match(activity, /repository\.logout/);
   assert.match(android, /val isConfigured: Boolean get\(\) = baseUrl\.startsWith\("https:\/\/"\)/);
+});
+
+test("native passkey flow proxies challenge and verification through Supabase Auth", () => {
+  assert.match(passkeyRoute, /passkeys\/authentication\/options/);
+  assert.match(passkeyRoute, /passkeys\/authentication\/verify/);
+  assert.match(passkeyRoute, /verifySupabaseAccessToken/);
+  assert.match(passkeyRoute, /resolveInternalUserId\("supabase-auth"/);
+  assert.match(passkeyRoute, /createApplicationSession/);
+  assert.doesNotMatch(passkeyRoute, /SUPABASE_SERVICE_ROLE|SUPABASE_SECRET_KEY/);
+});
+
+test("Android uses Credential Manager for passkeys and keeps email/password as recovery", () => {
+  assert.match(android, /CredentialManager\.create/);
+  assert.match(android, /GetPublicKeyCredentialOption/);
+  assert.match(android, /authenticationResponseJson/);
+  assert.match(android, /loginWithPasskey/);
+  assert.match(android, /passkeyRequest/);
+  assert.match(gradle, /androidx\.credentials:credentials:1\.6\.0/);
+  assert.match(gradle, /credentials-play-services-auth:1\.6\.0/);
+  const activity = read("../../apps/android/app/src/main/java/id/renaissance/app/MainActivity.kt");
+  assert.match(activity, /Masuk dengan Passkey/);
+  assert.match(activity, /Kata sandi pemulihan/);
 });
