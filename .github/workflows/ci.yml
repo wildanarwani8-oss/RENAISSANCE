@@ -179,8 +179,8 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "package: name='id.renaissance.app'"
           printf '%s\n' "$BADGING" | grep -F "versionCode='3' versionName='0.3.0'"
           DEX_STRINGS="$(unzip -p "$APK" classes.dex | strings -a)"
-          printf '%s\\n' "$DEX_STRINGS" | grep -F "$GITHUB_SHA"
-          printf '%s\\n' "$DEX_STRINGS" | grep -F "$GITHUB_RUN_ID"
+          printf '%s\n' "$DEX_STRINGS" | grep -F "$GITHUB_SHA"
+          printf '%s\n' "$DEX_STRINGS" | grep -F "$GITHUB_RUN_ID"
           sha256sum "$APK" | tee app-debug.sha256
           printf 'artifact_run_id=%s\nartifact_commit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" >> app/build/outputs/apk/debug/build-info.txt
           cat app/build/outputs/apk/debug/build-info.txt
