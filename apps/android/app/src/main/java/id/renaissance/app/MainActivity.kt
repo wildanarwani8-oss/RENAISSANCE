@@ -1,5 +1,6 @@
 package id.renaissance.app
 
+import android.app.Activity
 import android.os.Bundle
 import android.view.View
 import android.content.res.Configuration
@@ -470,8 +471,23 @@ private fun NativeIdentityPanel(
             id.renaissance.app.identity.IdentityState.Guest -> {
                 Text("Mode Guest. Aplikasi tetap dapat digunakan tanpa akun.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 if (!repository.isConfigured) Text("Login belum aktif pada build ini. Endpoint HTTPS belum dikonfigurasi.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                val activity = LocalContext.current as? Activity
+                Button(onClick = {
+                    scope.launch {
+                        busy = true
+                        error = null
+                        try {
+                            if (activity == null) error = "Konteks perangkat tidak tersedia."
+                            else onStateChange(repository.loginWithPasskey(activity))
+                        } catch (_: Exception) { error = "Passkey belum tersedia atau verifikasi gagal. Gunakan pemulihan email." }
+                        finally { busy = false }
+                    }
+                }, enabled = repository.isConfigured && activity != null && !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (busy) "Memproses..." else "Masuk dengan Passkey")
+                }
+                Text("Pemulihan akun", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(password, { password = it }, label = { Text("Kata sandi") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(password, { password = it }, label = { Text("Kata sandi pemulihan") }, singleLine = true, enabled = repository.isConfigured && !busy, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     scope.launch {
                         busy = true
