@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IdentityProviderAdapter, Principal } from "./contracts";
-import { readApplicationSession, revokeApplicationSession, touchApplicationSession } from "./postgres-session-store";
+import { claimApplicationSessionRefresh, completeApplicationSessionRefresh, markApplicationSessionRefreshUncertain, readApplicationSession, revokeApplicationSession, touchApplicationSession } from "./postgres-session-store";
 const ACCESS_COOKIE = "lyceum_access";
 const REFRESH_COOKIE = "lyceum_refresh";
 const CSRF_COOKIE = "lyceum_csrf";
@@ -65,14 +65,30 @@ export function createSupabaseIdentityAdapter(): IdentityProviderAdapter {
         if (!credential) return null;
         const session = await readApplicationSession(credential);
         if (!session) return null;
-        const identity = await verifySupabaseAccessToken(session.tokens.accessToken);
+        let identity = await verifySupabaseAccessToken(session.tokens.accessToken);
+        if (!identity && isSupabaseAccessTokenExpired(session.tokens.accessToken)) {
+          const claim = await claimApplicationSessionRefresh(credential);
+          if (!claim) return null;
+          try {
+            const refreshed = await refreshSession(claim.tokens.refreshToken);
+            const verified = await verifySupabaseAccessToken(refreshed.access_token);
+            if (!verified || verified.subject !== claim.providerSubject || verified.issuer !== claim.providerIssuer ||
+                (claim.providerSessionId !== null && verified.sessionId !== claim.providerSessionId))
+              throw new Error("REFRESH_IDENTITY_BINDING_FAILED");
+            if (!await completeApplicationSessionRefresh(credential, claim, { accessToken: refreshed.access_token, refreshToken: refreshed.refresh_token })) return null;
+            identity = verified;
+          } catch {
+            await markApplicationSessionRefreshUncertain(credential, claim.attemptId);
+            return null;
+          }
+        }
         if (!identity || identity.subject !== session.providerSubject || identity.issuer !== session.providerIssuer ||
             (session.providerSessionId !== null && identity.sessionId !== session.providerSessionId)) {
           await revokeApplicationSession(credential, "provider_identity_mismatch");
           return null;
         }
         if (!await touchApplicationSession(credential)) return null;
-        const claims = jwtClaims(session.tokens.accessToken);
+        const claims = jwtClaims(identity.subject === session.providerSubject ? session.tokens.accessToken : session.tokens.accessToken);
         if (!claims) return null;
         const mfaVerified = hasRecentVerifiedMfa(claims, Math.floor(Date.now() / 1000));
         return {
