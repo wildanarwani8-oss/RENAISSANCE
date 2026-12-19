@@ -30,6 +30,7 @@ Candidate fields for a future durable record (not an approved migration):
 
 - `id`: opaque random session identifier (UUID or equivalent).
 - `user_id`, `provider_id`, `provider_subject`: bind the session to the verified identity.
+- `provider_session_id`: optional provider-issued session identifier (Supabase JWT `session_id`) for correlation; it is not a substitute for the application's own idle/absolute-expiry record.
 - `created_at`, `last_seen_at`, `absolute_expires_at`: enforce lifetime boundaries.
 - `revoked_at`, `revocation_reason`: local revocation state.
 - `refresh_token_hash`: keyed digest of the currently accepted refresh token; never store raw refresh tokens in plaintext.
@@ -66,9 +67,18 @@ Proposed flow:
 6. Atomically replace the refresh-token digest, increment generation, clear the lease, and issue the new cookies.
 7. Reject stale-generation requests. A confirmed replay must not rotate or resurrect the session.
 
-### Important provider-recovery gap
+### Supabase provider behavior verified from official documentation
 
-The provider call and local database commit cannot be made one atomic transaction. If the provider rotates a token successfully but the application process fails before persisting the new token digest, the system may lose the new token. Before implementation, verify Supabase refresh-token reuse/recovery semantics, reuse interval, and error behavior from authoritative documentation and a non-production test plan. Do not assume retrying the old token is safe. The design must define a bounded recovery path or terminate the local session safely.
+- Supabase access-token JWTs include a `session_id` claim that identifies the provider session and can be correlated with `auth.sessions`.
+- Refresh tokens are single-use under normal rotation. The documented default reuse interval is 10 seconds; within that window a repeated token may be accepted to handle concurrency/offline issues.
+- Supabase also documents a recovery case where presenting the parent of the currently active refresh token returns the active token. Reuse outside the supported exceptions can terminate the provider session and revoke its refresh-token family.
+- Supabase sessions otherwise have no default inactivity or absolute lifetime limit, so the application's 30-minute idle and 7-day absolute rules still require explicit enforcement.
+
+These provider protections must be preserved. The application should serialize its own refresh attempts and handle provider reuse responses conservatively; it must not invent a conflicting reuse window or assume every duplicate request is malicious. Provider session metadata may help correlate state, but must not replace the application session record.
+
+### Remaining provider-recovery gap
+
+The provider call and local database commit cannot be made one atomic transaction. Supabase documents recovery behavior for certain refresh retries, but our exact REST integration, response handling, and failure window have not been tested. Before implementation, define and test a bounded recovery path using the configured provider behavior. If recovery cannot be proven, terminate the local session safely rather than guessing or replaying indefinitely.
 
 A database row lock held across the provider network call is not the default recommendation because it holds a transaction open during external I/O. A lease/CAS design is preferred, but the crash window above must be resolved before implementation.
 
@@ -95,7 +105,7 @@ A database row lock held across the provider network call is not the default rec
 
 ## 8. Decisions still required
 
-- Confirm Supabase refresh-token rotation/reuse and recovery semantics with authoritative provider evidence.
+- Validate the documented Supabase reuse/recovery behavior against the exact REST integration in an isolated non-production test. No provider settings changes are authorized.
 - Confirm whether one user may hold multiple devices/sessions (recommended: yes, independently revocable).
 - Confirm operational owner and database environment for the durable store. The repository's `DATABASE_URL` abstraction exists, but the runtime database mapping is NOT_VERIFIED.
 - Review table ownership, retention, cleanup, and audit-event policy before any migration.
