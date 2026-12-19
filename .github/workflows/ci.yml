@@ -159,23 +159,38 @@ jobs:
       - name: Run Android unit tests
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+      - name: Build uniquely identified Preview APK
+        run: |
+          set -euo pipefail
+          BUILD_TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          gradle --no-daemon --stacktrace \
+            -PrenaissanceBuildId="$GITHUB_RUN_ID" \
+            -PrenaissanceBuildCommit="$GITHUB_SHA" \
+            -PrenaissanceBuildTimestamp="$BUILD_TIMESTAMP" \
+            :app:assembleDebug
+          printf 'run_id=%s\ncommit=%s\nbuilt_at_utc=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" "$BUILD_TIMESTAMP" > app/build/outputs/apk/debug/build-info.txt
 
       - name: Verify APK and record SHA-256
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          $ANDROID_HOME/build-tools/36.0.0/aapt dump badging "$APK" | grep -F "package: name='id.renaissance.app'"
+          BADGING="$($ANDROID_HOME/build-tools/36.0.0/aapt dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='id.renaissance.app'"
+          printf '%s\n' "$BADGING" | grep -F "versionCode='3' versionName='0.3.0'"
+          unzip -p "$APK" classes.dex | strings | grep -F "$GITHUB_SHA"
+          unzip -p "$APK" classes.dex | strings | grep -F "$GITHUB_RUN_ID"
           sha256sum "$APK" | tee app-debug.sha256
+          printf 'artifact_run_id=%s\nartifact_commit=%s\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" >> app/build/outputs/apk/debug/build-info.txt
+          cat app/build/outputs/apk/debug/build-info.txt
 
       - name: Upload debug APK and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: renaissance-android-debug
+          name: renaissance-android-preview-${{ github.run_id }}-${{ github.sha }}
           path: |
             apps/android/app/build/outputs/apk/debug/app-debug.apk
             apps/android/app-debug.sha256
+            apps/android/app/build/outputs/apk/debug/build-info.txt
           if-no-files-found: error
           retention-days: 14
