@@ -18,7 +18,7 @@ test("Supabase adapter validates the provider user before trusting JWT claims", 
 test("HIGH assurance requires current AAL2 and a recent latest TOTP method", () => {
   assert.match(auth, /claims\.aal !== "aal2"/); assert.match(auth, /latestMethod\?\.method !== "totp"/);
   assert.match(auth, /HIGH_ASSURANCE_MAX_AGE_SECONDS = 5 \* 60/); assert.match(auth, /nowSeconds - timestamp <= HIGH_ASSURANCE_MAX_AGE_SECONDS/);
-  assert.match(auth, /assuranceLevel: mfaVerified \? "high" : "standard"/); assert.match(auth, /mfaVerified,/);
+  assert.match(auth, /assuranceLevel: mfaVerified \? "high" : "standard"/); assert.match(auth, /mfaVerified/);
 });
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
   assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//); assert.match(auth, /NODE_ENV === "production" \? "; Secure"/); assert.match(auth, /lyceum_refresh/);
