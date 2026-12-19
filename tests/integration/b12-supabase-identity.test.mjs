@@ -16,6 +16,12 @@ test("Supabase adapter verifies sessions against Auth user endpoint and checks J
   assert.match(auth, /times\.exp <= Math\.floor\(Date\.now\(\) \/ 1000\)/);
 });
 
+
+test("identity adapter remains fail-closed for HIGH-risk actions without verified MFA assurance", () => {
+  assert.match(auth, /assuranceLevel: "standard"/);
+  assert.match(auth, /mfaVerified: false/);
+});
+
 test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in production", () => {
   assert.match(auth, /HttpOnly; SameSite=Lax; Path=\//);
   assert.match(auth, /NODE_ENV === "production" \? "; Secure"/);
