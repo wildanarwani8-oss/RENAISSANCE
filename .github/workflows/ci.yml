@@ -145,11 +145,24 @@ jobs:
           gradle --version
           test "$(gradle --version | grep -c 'Gradle 8.13')" -ge 1
 
+      - name: Generate Gradle dependency lockfiles
+        run: gradle --no-daemon --stacktrace --write-locks :app:testDebugUnitTest :app:assembleDebug
+
       - name: Run Android unit tests
         run: gradle --no-daemon --stacktrace :app:testDebugUnitTest
 
       - name: Build debug APK
         run: gradle --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Upload generated Gradle dependency lockfiles
+        uses: actions/upload-artifact@v4
+        with:
+          name: renaissance-gradle-lockfiles
+          path: |
+            apps/android/gradle.lockfile
+            apps/android/app/gradle.lockfile
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Verify APK and record SHA-256
         run: |
