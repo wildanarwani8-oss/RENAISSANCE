@@ -22,3 +22,18 @@ test("noStore preserves an ordinary response body and status", async () => {
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { ok: true });
 });
+
+test("mutable login redirect accepts session cookies before noStore is applied", () => {
+  const redirect = new Response(null, {
+    status: 303,
+    headers: { Location: "https://renaissance.example/learn" },
+  });
+
+  redirect.headers.append("Set-Cookie", "lyceum_session=test; HttpOnly; SameSite=Lax; Path=/");
+  const response = noStore(redirect);
+
+  assert.equal(response.status, 303);
+  assert.equal(response.headers.get("location"), "https://renaissance.example/learn");
+  assert.match(response.headers.get("set-cookie") ?? "", /lyceum_session=test/);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+});
