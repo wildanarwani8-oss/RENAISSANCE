@@ -20,7 +20,8 @@ export type ApiErrorCode =
   | "INTERNAL_ERROR"
   | "SESSION_REFRESH_BUSY"
   | "SESSION_REFRESH_UNCERTAIN"
-  | "SESSION_UNAVAILABLE";
+  | "SESSION_UNAVAILABLE"
+  | "SERVICE_UNAVAILABLE";
 
 export interface ApiFailure {
   readonly ok: false;
