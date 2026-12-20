@@ -1,4 +1,5 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
+import { lookup, resolve4, resolve6 } from "node:dns/promises";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { noStore } from "@/shared/api/no-store";
@@ -78,9 +79,37 @@ function json(body: Record<string, unknown>, status = 200): Response {
   }));
 }
 
+async function dnsProbe(): Promise<Record<string, unknown>> {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) return { configured: false };
+  let hostname: string;
+  try {
+    hostname = new URL(connectionString).hostname;
+  } catch {
+    return { configured: true, urlFormat: "invalid" };
+  }
+  const hostType = hostname.endsWith(".pooler.supabase.com") ? "supabase_pooler"
+    : hostname.endsWith(".supabase.co") ? "supabase_direct_or_api"
+    : "other";
+  const summarize = async (operation: Promise<unknown>) => {
+    try { await operation; return "ok"; }
+    catch (error) {
+      const details = safeErrorDetails(error);
+      return details.databaseCode === "UNCLASSIFIED" ? "error" : details.databaseCode;
+    }
+  };
+  const [osLookup, dnsResolve4, dnsResolve6] = await Promise.all([
+    summarize(lookup(hostname)),
+    summarize(resolve4(hostname)),
+    summarize(resolve6(hostname)),
+  ]);
+  return { configured: true, hostType, osLookup, dnsResolve4, dnsResolve6 };
+}
+
 async function runReadOnlyProbe(): Promise<Response> {
   const requestId = randomUUID();
   const startedAt = performance.now();
+  const dns = await dnsProbe();
   try {
     await getDatabase().execute(sql`select 1 as connectivity_check`);
     return json({
@@ -97,6 +126,7 @@ async function runReadOnlyProbe(): Promise<Response> {
       requestId,
       status: "unavailable",
       database: "unreachable",
+      dns,
       ...details,
     }, 503);
   }
