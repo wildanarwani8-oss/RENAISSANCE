@@ -43,6 +43,11 @@ test("session GET uses fenced refresh without exposing token cookies; browser lo
   assert.match(session, /runtimeErrorErrno: current\?\.errno/);
   assert.match(session, /runtimeCauseCode: cause\?\.code/);
   assert.match(session, /runtimeCauseSyscall: cause\?\.syscall/);
+  assert.match(session, /async function safeRuntimeResourceDetails\(\)/);
+  assert.match(session, /runtimeOpenFileDescriptorCount/);
+  assert.match(session, /runtimeActiveResourceCount/);
+  assert.match(session, /runtimeNodeVersion: process\.version/);
+  assert.match(session, /\.\.\.runtimeResources/);
   assert.match(session, /\.\.\.safeRuntimeErrorDetails\(error\)/);
   assert.match(session, /function safeDatabaseErrorCode\(error: unknown\): string \| null/);
   assert.match(session, /\^\[0-9A-Z\]\{5\}\$/);
