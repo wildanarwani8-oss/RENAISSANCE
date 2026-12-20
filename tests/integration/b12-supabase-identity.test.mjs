@@ -37,6 +37,13 @@ test("session GET uses fenced refresh without exposing token cookies; browser lo
   assert.doesNotMatch(session, /Response\.redirect\(new URL\("\/learn"/);
   assert.match(session, /\[auth\.login_failed\]/);
   assert.match(session, /requestId,stage,code:safeLoginErrorCode\(error\),databaseCode:safeDatabaseErrorCode\(error\)/);
+  assert.match(session, /function safeRuntimeErrorDetails\(error: unknown\)/);
+  assert.match(session, /runtimeErrorName: current\?\.name/);
+  assert.match(session, /runtimeErrorSyscall: current\?\.syscall/);
+  assert.match(session, /runtimeErrorErrno: current\?\.errno/);
+  assert.match(session, /runtimeCauseCode: cause\?\.code/);
+  assert.match(session, /runtimeCauseSyscall: cause\?\.syscall/);
+  assert.match(session, /\.\.\.safeRuntimeErrorDetails\(error\)/);
   assert.match(session, /function safeDatabaseErrorCode\(error: unknown\): string \| null/);
   assert.match(session, /\^\[0-9A-Z\]\{5\}\$/);
   assert.match(session, /const SAFE_LOGIN_ERROR_CODES = new Set/);
