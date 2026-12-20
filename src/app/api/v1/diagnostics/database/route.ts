@@ -46,15 +46,28 @@ function safeErrorDetails(error: unknown): {
   if (!error || typeof error !== "object") {
     return { databaseCode: "UNCLASSIFIED", syscall: null, errno: null };
   }
-  const value = error as { code?: unknown; syscall?: unknown; errno?: unknown };
-  const code = typeof value.code === "string" ? value.code : "";
+  // Drizzle wraps driver failures in DrizzleQueryError; inspect a short cause
+  // chain so the safe PostgreSQL/Node error code is not lost at the wrapper.
+  let current: unknown = error;
+  let code = "";
+  let syscall: string | null = null;
+  let errno: number | null = null;
+  const visited = new Set<object>();
+  for (let depth = 0; depth < 6 && current && typeof current === "object"; depth += 1) {
+    if (visited.has(current)) break;
+    visited.add(current);
+    const value = current as { code?: unknown; syscall?: unknown; errno?: unknown; cause?: unknown };
+    if (!code && typeof value.code === "string") code = value.code;
+    if (!syscall && typeof value.syscall === "string" && SAFE_SYSCALLS.has(value.syscall)) {
+      syscall = value.syscall;
+    }
+    if (errno === null && typeof value.errno === "number" && Number.isInteger(value.errno)
+      && value.errno >= -10000 && value.errno <= 0) errno = value.errno;
+    current = value.cause;
+  }
   const databaseCode = /^[0-9A-Z]{5}$/.test(code) && SQLSTATE_CLASSES.has(code.slice(0, 2))
     ? code
     : SAFE_DRIVER_CODES.has(code) ? code : "UNCLASSIFIED";
-  const syscall = typeof value.syscall === "string" && SAFE_SYSCALLS.has(value.syscall)
-    ? value.syscall : null;
-  const errno = typeof value.errno === "number" && Number.isInteger(value.errno)
-    && value.errno >= -10000 && value.errno <= 0 ? value.errno : null;
   return { databaseCode, syscall, errno };
 }
 
