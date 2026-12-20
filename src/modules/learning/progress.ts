@@ -14,22 +14,32 @@ export interface LearningProgressDependencies {
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 async function authenticate(request: Request, verifier: SessionVerifier | null): Promise<Principal | null> {
   if (!verifier) return null;
-  try { return await verifier.verify(request); } catch { return null; }
+  return verifier.verify(request);
 }
 export function createLearningProgressHandlers({ verifier, store }: LearningProgressDependencies) {
   return {
     async GET(request: Request): Promise<Response> {
-      const principal = await authenticate(request, verifier);
+      let principal: Principal | null;
+      try {
+        principal = await authenticate(request, verifier);
+      } catch {
+        return apiFailure("SERVICE_UNAVAILABLE", "Sesi belum dapat diverifikasi. Coba lagi sebentar.", { status: 503 });
+      }
       if (!principal || !isUuid(principal.id)) return apiFailure("UNAUTHENTICATED", "Sesi masuk belum tersedia atau tidak valid.", { status: 401 });
       try {
         const items = await store.list(principal.id);
         return apiSuccess({ items, total: items.length });
       } catch {
-        return apiFailure("INTERNAL_ERROR", "Progres belajar belum dapat dimuat. Pastikan database telah disiapkan.", { status: 503 });
+        return apiFailure("INTERNAL_ERROR", "Progres belajar belum dapat dimuat. Coba lagi sebentar.", { status: 503 });
       }
     },
     async PUT(request: Request): Promise<Response> {
-      const principal = await authenticate(request, verifier);
+      let principal: Principal | null;
+      try {
+        principal = await authenticate(request, verifier);
+      } catch {
+        return apiFailure("SERVICE_UNAVAILABLE", "Sesi belum dapat diverifikasi. Coba lagi sebentar.", { status: 503 });
+      }
       if (!principal || !isUuid(principal.id)) return apiFailure("UNAUTHENTICATED", "Sesi masuk belum tersedia atau tidak valid.", { status: 401 });
       let body: unknown;
       try { body = await request.json(); } catch { return apiFailure("BAD_REQUEST", "Format JSON tidak valid.", { status: 400 }); }
@@ -46,7 +56,7 @@ export function createLearningProgressHandlers({ verifier, store }: LearningProg
         const saved = await store.save({ userId: principal.id, experienceId: experience.id, currentStep: input.currentStep as number, completed });
         return apiSuccess(saved);
       } catch {
-        return apiFailure("INTERNAL_ERROR", "Progres belum dapat disimpan. Pastikan migrasi database B11 telah dijalankan.", { status: 503 });
+        return apiFailure("INTERNAL_ERROR", "Progres belum dapat disimpan. Coba lagi sebentar.", { status: 503 });
       }
     },
   };
