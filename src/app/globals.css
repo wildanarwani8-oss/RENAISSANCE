@@ -19,3 +19,15 @@
 @media(max-width:760px){.experience-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.experience-card{min-height:260px}.learning-intro h1,.experience-intro h1{font-size:42px}}
 @media(max-width:520px){.experience-grid{grid-template-columns:1fr}.experience-card{min-height:220px}.catalog-controls{padding:15px}.player-heading{font-size:8px}.learning-page{padding:0 16px}}
 @media(prefers-reduced-motion:reduce){.progress-track span{transition:none}}
+
+/* Identity forms: touch-friendly controls and explicit password visibility. */
+.login-form,.recovery-form{display:grid;gap:10px;margin-top:22px}
+.login-form label,.recovery-form label{margin-top:5px;color:var(--muted);font-size:11px}
+.login-form input,.recovery-form input{width:100%;min-width:0;padding:13px 14px;border:1px solid rgba(215,183,119,.28);border-radius:2px;background:#101a2e;color:var(--paper);font:inherit;font-size:14px}
+.password-field{position:relative;display:flex;align-items:center}
+.password-field input{padding-right:104px}
+.password-visibility{position:absolute;right:8px;padding:8px 10px;border:1px solid rgba(215,183,119,.3);background:#1a2942;color:var(--gold);font-size:10px;cursor:pointer}
+.forgot-password-link{justify-self:end;color:var(--gold);font-size:11px;text-decoration:underline;text-underline-offset:3px}
+.login-form .primary-link,.recovery-form .primary-link{justify-content:center;width:100%;min-height:46px;margin-top:10px;border:0;cursor:pointer}
+.login-form .primary-link:disabled,.recovery-form .primary-link:disabled{opacity:.65;cursor:wait}
+.destination-back{display:inline-block;margin-top:20px;color:var(--muted);font-size:11px;text-decoration:underline;text-underline-offset:3px}

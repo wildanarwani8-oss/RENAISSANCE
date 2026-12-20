@@ -166,3 +166,29 @@ export function isSupabaseAccessTokenExpired(accessToken: string, skewSeconds = 
   const claims=jwtClaims(accessToken);
   return !claims || typeof claims.exp!=="number" || claims.exp<=Math.floor(Date.now()/1000)+skewSeconds;
 }
+
+/** Ask Supabase Auth to send its built-in recovery email. The redirect is supplied by the same-origin API route. */
+export async function requestPasswordRecovery(email: string, redirectTo: string): Promise<void> {
+  const { url, key } = config();
+  const response = await fetch(`${url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`, {
+    method: "POST",
+    headers: { apikey: key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("PASSWORD_RECOVERY_UNAVAILABLE");
+}
+
+/** A valid Supabase access token is required before the authenticated user can change their own password. */
+export async function updatePasswordWithAccessToken(accessToken: string, password: string): Promise<void> {
+  const identity = await verifySupabaseAccessToken(accessToken);
+  if (!identity) throw new Error("PASSWORD_RECOVERY_INVALID");
+  const { url, key } = config();
+  const response = await fetch(`${url}/auth/v1/user`, {
+    method: "PUT",
+    headers: { apikey: key, Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("PASSWORD_UPDATE_FAILED");
+}
