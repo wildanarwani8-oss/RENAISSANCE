@@ -1,5 +1,6 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { lookup, resolve4, resolve6 } from "node:dns/promises";
+import { parse as parseConnectionString } from "pg-connection-string";
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { noStore } from "@/shared/api/no-store";
@@ -84,7 +85,12 @@ async function dnsProbe(): Promise<Record<string, unknown>> {
   if (!connectionString) return { configured: false };
   let hostname: string;
   try {
-    hostname = new URL(connectionString).hostname;
+    // Parse with the same PostgreSQL connection-string parser used by pg.
+    // URL() is not a reliable validator for every valid PostgreSQL URI,
+    // especially when credentials contain reserved characters.
+    const parsed = parseConnectionString(connectionString);
+    hostname = parsed.host ?? "";
+    if (!hostname) return { configured: true, urlFormat: "invalid" };
   } catch {
     return { configured: true, urlFormat: "invalid" };
   }
