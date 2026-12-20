@@ -35,6 +35,6 @@ export async function POST(request: Request): Promise<Response> {
     await requestPasswordRecovery(email, redirectTo);
     return noStore(apiSuccess({ requested: true, message: "Jika email terdaftar, tautan pemulihan akan dikirim." }));
   } catch {
-    return noStore(apiFailure("PASSWORD_RECOVERY_UNAVAILABLE", "Layanan pemulihan password sementara tidak tersedia.", { status: 503 }));
+    return noStore(apiFailure("INTERNAL_ERROR", "Layanan pemulihan password sementara tidak tersedia.", { status: 503 }));
   }
 }

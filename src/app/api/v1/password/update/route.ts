@@ -36,6 +36,6 @@ export async function POST(request: Request): Promise<Response> {
     await updatePasswordWithAccessToken(accessToken, password);
     return noStore(apiSuccess({ updated: true }));
   } catch {
-    return noStore(apiFailure("PASSWORD_RECOVERY_INVALID", "Tautan pemulihan tidak valid atau sudah kedaluwarsa.", { status: 400 }));
+    return noStore(apiFailure("UNAUTHENTICATED", "Tautan pemulihan tidak valid atau sudah kedaluwarsa.", { status: 400 }));
   }
 }
