@@ -5,19 +5,22 @@ import { updatePasswordWithAccessToken } from "@/modules/identity/supabase";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function allowedOrigin(value: string | null): boolean {
+function allowedOrigin(value: string | null): string | null {
   const configured = process.env.AUTH_ALLOWED_ORIGINS;
-  if (!configured || !value) return false;
+  if (!configured || !value) return null;
   try {
-    const origin = new URL(value).origin;
-    return configured.split(",").map((item) => item.trim()).some((item) => {
-      try { return new URL(item).origin === item && item === origin; } catch { return false; }
+    const parsed = new URL(value);
+    if (parsed.origin !== value || parsed.username || parsed.password) return null;
+    const allowed = configured.split(",").map((item) => item.trim()).some((item) => {
+      try { return new URL(item).origin === item && item === parsed.origin; } catch { return false; }
     });
-  } catch { return false; }
+    return allowed ? parsed.origin : null;
+  } catch { return null; }
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!allowedOrigin(request.headers.get("origin"))) {
+  const origin = allowedOrigin(request.headers.get("origin"));
+  if (!origin) {
     return noStore(apiFailure("FORBIDDEN", "Asal permintaan tidak diizinkan.", { status: 403 }));
   }
   let accessToken = "";
