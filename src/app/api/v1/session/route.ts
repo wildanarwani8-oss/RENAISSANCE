@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readdir } from "node:fs/promises";
 import { apiFailure, apiSuccess } from "@/shared/api/response";
 import { noStore } from "@/shared/api/no-store";
 import {
@@ -52,6 +53,31 @@ function safeRuntimeErrorDetails(error: unknown): {
     runtimeErrorErrno: current?.errno ?? null,
     runtimeCauseCode: cause?.code ?? null,
     runtimeCauseSyscall: cause?.syscall ?? null,
+  };
+}
+async function safeRuntimeResourceDetails(): Promise<{
+  runtimeNodeVersion: string;
+  runtimeOpenFileDescriptorCount: number | null;
+  runtimeActiveResourceCount: number | null;
+}> {
+  let runtimeOpenFileDescriptorCount: number | null = null;
+  let runtimeActiveResourceCount: number | null = null;
+  try {
+    // Linux Preview runtimes expose this read-only view; the count is approximate
+    // because reading the directory may itself briefly allocate a descriptor.
+    runtimeOpenFileDescriptorCount = (await readdir("/proc/self/fd")).length;
+  } catch {
+    // Keep diagnostics safe and portable when procfs is unavailable.
+  }
+  try {
+    runtimeActiveResourceCount = process.getActiveResourcesInfo().length;
+  } catch {
+    // This metric is optional and must never interfere with login error handling.
+  }
+  return {
+    runtimeNodeVersion: process.version,
+    runtimeOpenFileDescriptorCount,
+    runtimeActiveResourceCount,
   };
 }
 function safeLoginErrorCode(error: unknown): string {
@@ -125,7 +151,8 @@ export async function POST(request:Request):Promise<Response>{
     for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
     return noStore(response);
   }catch(error){
-    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error),databaseCode:safeDatabaseErrorCode(error),...safeRuntimeErrorDetails(error)}));
+    const runtimeResources = await safeRuntimeResourceDetails();
+    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error),databaseCode:safeDatabaseErrorCode(error),...safeRuntimeErrorDetails(error),...runtimeResources}));
     return noStore(Response.redirect(new URL("/login?error=invalid",request.url),303));
   }
 }
