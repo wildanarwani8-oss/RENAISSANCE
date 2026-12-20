@@ -13,6 +13,12 @@ const SQLSTATE_CLASSES = new Set([
   "34", "38", "39", "3B", "3D", "3F", "40", "42", "44", "53", "54", "55",
   "57", "58", "72", "F0", "HV", "P0", "XX",
 ]);
+const SAFE_DRIVER_CODES = new Set([
+  "EBUSY", "EAI_AGAIN", "EADDRINFO", "ECONNREFUSED", "ECONNRESET",
+  "ETIMEDOUT", "ENOTFOUND", "EHOSTUNREACH", "ENETUNREACH", "EPIPE",
+  "57P01", "57P02", "57P03",
+]);
+const SAFE_SYSCALLS = new Set(["getaddrinfo", "connect", "read", "write", "socket"]);
 
 const DIAGNOSTIC_BRANCH = "feature/cp02-r1-safe-remediation";
 
@@ -20,10 +26,8 @@ function isAuthorized(request: Request): boolean {
   const expected = process.env.CP02_PREVIEW_DIAGNOSTIC_TOKEN;
   const authorization = request.headers.get("authorization");
   if (!expected || !authorization?.startsWith("Bearer ")) return false;
-
   const supplied = authorization.slice("Bearer ".length);
   if (!supplied || supplied.length > 512) return false;
-
   const expectedDigest = createHash("sha256").update(expected).digest();
   const suppliedDigest = createHash("sha256").update(supplied).digest();
   return timingSafeEqual(expectedDigest, suppliedDigest);
@@ -34,11 +38,24 @@ function isProtectedPreviewBranch(): boolean {
     && process.env.VERCEL_GIT_COMMIT_REF === DIAGNOSTIC_BRANCH;
 }
 
-function safeSqlState(error: unknown): string | null {
-  if (!error || typeof error !== "object" || !("code" in error)) return null;
-  const code = (error as { code?: unknown }).code;
-  if (typeof code !== "string" || !/^[0-9A-Z]{5}$/.test(code)) return null;
-  return SQLSTATE_CLASSES.has(code.slice(0, 2)) ? code : null;
+function safeErrorDetails(error: unknown): {
+  databaseCode: string;
+  syscall: string | null;
+  errno: number | null;
+} {
+  if (!error || typeof error !== "object") {
+    return { databaseCode: "UNCLASSIFIED", syscall: null, errno: null };
+  }
+  const value = error as { code?: unknown; syscall?: unknown; errno?: unknown };
+  const code = typeof value.code === "string" ? value.code : "";
+  const databaseCode = /^[0-9A-Z]{5}$/.test(code) && SQLSTATE_CLASSES.has(code.slice(0, 2))
+    ? code
+    : SAFE_DRIVER_CODES.has(code) ? code : "UNCLASSIFIED";
+  const syscall = typeof value.syscall === "string" && SAFE_SYSCALLS.has(value.syscall)
+    ? value.syscall : null;
+  const errno = typeof value.errno === "number" && Number.isInteger(value.errno)
+    && value.errno >= -10000 && value.errno <= 0 ? value.errno : null;
+  return { databaseCode, syscall, errno };
 }
 
 function json(body: Record<string, unknown>, status = 200): Response {
@@ -48,15 +65,9 @@ function json(body: Record<string, unknown>, status = 200): Response {
   }));
 }
 
-/**
- * Temporary CP02 R1 Preview-only probe.
- * Performs one read-only SELECT 1 using the application's actual PostgreSQL pool.
- * Never returns connection details, credentials, SQL text, or raw driver errors.
- */
 async function runReadOnlyProbe(): Promise<Response> {
   const requestId = randomUUID();
   const startedAt = performance.now();
-
   try {
     await getDatabase().execute(sql`select 1 as connectivity_check`);
     return json({
@@ -67,16 +78,13 @@ async function runReadOnlyProbe(): Promise<Response> {
       durationMs: Math.round(performance.now() - startedAt),
     });
   } catch (error) {
-    const databaseCode = safeSqlState(error);
-    console.error("[cp02.database_probe_failed]", JSON.stringify({
-      requestId,
-      databaseCode: databaseCode ?? "UNCLASSIFIED",
-    }));
+    const details = safeErrorDetails(error);
+    console.error("[cp02.database_probe_failed]", JSON.stringify({ requestId, ...details }));
     return json({
       requestId,
       status: "unavailable",
       database: "unreachable",
-      databaseCode: databaseCode ?? "UNCLASSIFIED",
+      ...details,
     }, 503);
   }
 }
@@ -87,17 +95,12 @@ async function runReadOnlyProbe(): Promise<Response> {
  * be invoked through Vercel's authenticated read-only fetch integration.
  */
 export async function GET(): Promise<Response> {
-  if (!isProtectedPreviewBranch()) {
-    return json({ error: "NOT_FOUND" }, 404);
-  }
+  if (!isProtectedPreviewBranch()) return json({ error: "NOT_FOUND" }, 404);
   return runReadOnlyProbe();
 }
 
 export async function POST(request: Request): Promise<Response> {
-  if (!isAuthorized(request)) {
-    return json({ error: "NOT_FOUND" }, 404);
-  }
-  if (!isProtectedPreviewBranch()) {
+  if (!isAuthorized(request) || !isProtectedPreviewBranch()) {
     return json({ error: "NOT_FOUND" }, 404);
   }
   return runReadOnlyProbe();
