@@ -48,8 +48,6 @@ function safeErrorDetails(error: unknown): {
   if (!error || typeof error !== "object") {
     return { databaseCode: "UNCLASSIFIED", syscall: null, errno: null };
   }
-  // Drizzle wraps driver failures in DrizzleQueryError; inspect a short cause
-  // chain so the safe PostgreSQL/Node error code is not lost at the wrapper.
   let current: unknown = error;
   let code = "";
   let syscall: string | null = null;
@@ -73,6 +71,23 @@ function safeErrorDetails(error: unknown): {
   return { databaseCode, syscall, errno };
 }
 
+function configuredDatabaseProjectMatches(): boolean | null {
+  const connectionString = process.env.DATABASE_URL;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  if (!connectionString || !supabaseUrl) return null;
+  try {
+    const parsed = parseConnectionString(connectionString);
+    const configuredHost = new URL(supabaseUrl).hostname;
+    const expected = configuredHost.match(/^([a-z0-9]{20})\.supabase\.co$/i)?.[1]?.toLowerCase();
+    const actualHost = (parsed.host ?? "").match(/^([a-z0-9]{20})\.supabase\.co$/i)?.[1]?.toLowerCase();
+    const actualUser = (parsed.user ?? "").match(/(?:^|\.)([a-z0-9]{20})$/i)?.[1]?.toLowerCase();
+    const actual = actualHost ?? actualUser;
+    return expected && actual ? expected === actual : null;
+  } catch {
+    return null;
+  }
+}
+
 function json(body: Record<string, unknown>, status = 200): Response {
   return noStore(new Response(JSON.stringify(body), {
     status,
@@ -85,9 +100,6 @@ async function dnsProbe(): Promise<Record<string, unknown>> {
   if (!connectionString) return { configured: false };
   let hostname: string;
   try {
-    // Parse with the same PostgreSQL connection-string parser used by pg.
-    // URL() is not a reliable validator for every valid PostgreSQL URI,
-    // especially when credentials contain reserved characters.
     const parsed = parseConnectionString(connectionString);
     hostname = parsed.host ?? "";
     if (!hostname) return { configured: true, urlFormat: "invalid" };
@@ -117,13 +129,85 @@ async function runReadOnlyProbe(): Promise<Response> {
   const startedAt = performance.now();
   const dns = await dnsProbe();
   try {
-    await getDatabase().execute(sql`select 1 as connectivity_check`);
+    const result = await getDatabase().execute(sql`
+      SELECT
+        current_database()::text AS database_name,
+        current_user::text AS connected_role,
+        session_user::text AS session_role,
+        current_setting('server_version') AS server_version,
+        COALESCE((SELECT rol.rolsuper FROM pg_catalog.pg_roles AS rol WHERE rol.rolname = current_user), false) AS is_superuser,
+        COALESCE((SELECT rol.rolbypassrls FROM pg_catalog.pg_roles AS rol WHERE rol.rolname = current_user), false) AS bypasses_rls,
+        COALESCE((SELECT rol.rolinherit FROM pg_catalog.pg_roles AS rol WHERE rol.rolname = current_user), false) AS inherits_role_privileges,
+        CASE
+          WHEN EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'renaissance_runtime')
+          THEN pg_has_role(current_user, 'renaissance_runtime', 'MEMBER')
+          ELSE false
+        END AS is_runtime_member,
+        has_database_privilege(current_user, current_database(), 'CREATE') AS can_create_database_objects,
+        has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_public_objects,
+        CASE WHEN to_regclass('public.users') IS NOT NULL
+          THEN has_table_privilege(current_user, to_regclass('public.users'), 'SELECT')
+          ELSE false END AS can_select_users,
+        CASE WHEN to_regclass('public.identity_sessions') IS NOT NULL
+          THEN has_table_privilege(current_user, to_regclass('public.identity_sessions'), 'SELECT')
+          ELSE false END AS can_select_identity_sessions,
+        CASE WHEN to_regclass('public.identity_sessions') IS NOT NULL
+          THEN has_table_privilege(current_user, to_regclass('public.identity_sessions'), 'INSERT')
+          ELSE false END AS can_insert_identity_sessions,
+        CASE WHEN to_regclass('public.identity_sessions') IS NOT NULL
+          THEN has_table_privilege(current_user, to_regclass('public.identity_sessions'), 'UPDATE')
+          ELSE false END AS can_update_identity_sessions,
+        CASE WHEN to_regclass('public.organizations') IS NOT NULL
+          THEN has_table_privilege(current_user, to_regclass('public.organizations'), 'SELECT')
+          ELSE false END AS can_select_organizations
+    `);
+    const row = result.rows[0] as Record<string, unknown> | undefined;
+    if (!row) throw new Error("Database identity query returned no row.");
+
+    const databaseProjectMatchesConfiguredSupabase = configuredDatabaseProjectMatches();
+    const roleIsExpected = row.connected_role === "renaissance_preview_login";
+    const privilegeChecks = {
+      isRuntimeMember: row.is_runtime_member === true,
+      isSuperuser: row.is_superuser === true,
+      bypassesRls: row.bypasses_rls === true,
+      canCreateDatabaseObjects: row.can_create_database_objects === true,
+      canCreatePublicObjects: row.can_create_public_objects === true,
+      canSelectUsers: row.can_select_users === true,
+      canSelectIdentitySessions: row.can_select_identity_sessions === true,
+      canInsertIdentitySessions: row.can_insert_identity_sessions === true,
+      canUpdateIdentitySessions: row.can_update_identity_sessions === true,
+      canSelectOrganizations: row.can_select_organizations === true,
+    };
+    const leastPrivilegeVerified = privilegeChecks.isRuntimeMember
+      && !privilegeChecks.isSuperuser
+      && !privilegeChecks.bypassesRls
+      && !privilegeChecks.canCreateDatabaseObjects
+      && !privilegeChecks.canCreatePublicObjects
+      && privilegeChecks.canSelectUsers
+      && privilegeChecks.canSelectIdentitySessions
+      && privilegeChecks.canInsertIdentitySessions
+      && privilegeChecks.canUpdateIdentitySessions
+      && !privilegeChecks.canSelectOrganizations;
+
     return json({
       requestId,
       status: "ok",
       database: "reachable",
-      check: "read_only_select_1",
+      check: "read_only_runtime_identity",
       durationMs: Math.round(performance.now() - startedAt),
+      identity: {
+        databaseName: row.database_name,
+        connectedRole: row.connected_role,
+        sessionRole: row.session_role,
+        serverVersion: row.server_version,
+        databaseProjectMatchesConfiguredSupabase,
+        roleIsExpected,
+        privilegeChecks,
+        leastPrivilegeVerified,
+        identityVerified: roleIsExpected
+          && databaseProjectMatchesConfiguredSupabase === true
+          && leastPrivilegeVerified,
+      },
     });
   } catch (error) {
     const details = safeErrorDetails(error);
@@ -131,7 +215,7 @@ async function runReadOnlyProbe(): Promise<Response> {
     return json({
       requestId,
       status: "unavailable",
-      database: "unreachable",
+      database: "unreachable_or_identity_check_failed",
       dns,
       ...details,
     }, 503);
