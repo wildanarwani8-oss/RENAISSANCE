@@ -16,6 +16,13 @@ test("progress endpoints reject missing or unverified sessions",async()=>{
  const put=await handlers.PUT(new Request("https://lyceum.test/api/v1/learning/progress",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({experienceId:"berpikir-kritis",currentStep:0})}));
  assert.equal(put.status,401);
 });
+test("temporary session verification failures are not misreported as signed-out",async()=>{
+ const handlers=createLearningProgressHandlers({verifier:{verify:async()=>{throw Error("DATABASE_UNAVAILABLE")}},store:{list:async()=>[],save:async()=>{throw Error("must not write")}}});
+ const get=await handlers.GET(new Request("https://lyceum.test/api/v1/learning/progress"));
+ assert.equal(get.status,503);
+ const put=await handlers.PUT(new Request("https://lyceum.test/api/v1/learning/progress",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({experienceId:"berpikir-kritis",currentStep:0})}));
+ assert.equal(put.status,503);
+});
 test("authenticated learner can save and retrieve only their own progress",async()=>{
  const {handlers,records}=setup();
  const put=await handlers.PUT(new Request("https://lyceum.test/api/v1/learning/progress",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({experienceId:"berpikir-kritis",currentStep:1})}));
@@ -40,7 +47,7 @@ test("completion can only be recorded at the final step and can be reset",async(
  assert.equal([...records.values()][0].status,"in_progress");
 });
 test("malformed JSON and invalid identity IDs are rejected",async()=>{
- const malformed=createLearningProgressHandlers({verifier:{verify:async()=>principal},store:{list:async()=>[],save:async()=>{throw Error()}}});
+ const malformed=createLearningProgressHandlers({verifier:{verify:async()=>principal},store:{list:async()=>[],save:async()=>{throw Error()} }});
  assert.equal((await malformed.PUT(new Request("https://lyceum.test",{method:"PUT",body:"{"}))).status,400);
  const invalid=createLearningProgressHandlers({verifier:{verify:async()=>({...principal,id:"not-a-uuid"})},store:{list:async()=>[],save:async()=>{throw Error()}}});
  assert.equal((await invalid.GET(new Request("https://lyceum.test"))).status,401);
