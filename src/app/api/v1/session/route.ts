@@ -25,6 +25,35 @@ function safeDatabaseErrorCode(error: unknown): string | null {
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : null;
 }
+
+function safeRuntimeErrorDetails(error: unknown): {
+  runtimeErrorName: string | null;
+  runtimeErrorSyscall: string | null;
+  runtimeErrorErrno: number | null;
+  runtimeCauseCode: string | null;
+  runtimeCauseSyscall: string | null;
+} {
+  const details = (value: unknown) => {
+    if (!value || typeof value !== "object") return null;
+    const item = value as { name?: unknown; code?: unknown; syscall?: unknown; errno?: unknown; cause?: unknown };
+    return {
+      name: typeof item.name === "string" && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(item.name) ? item.name : null,
+      code: typeof item.code === "string" && /^[0-9A-Z_]{1,32}$/.test(item.code) ? item.code : null,
+      syscall: typeof item.syscall === "string" && /^[a-z_]{1,32}$/.test(item.syscall) ? item.syscall : null,
+      errno: typeof item.errno === "number" && Number.isSafeInteger(item.errno) ? item.errno : null,
+      cause: item.cause,
+    };
+  };
+  const current = details(error);
+  const cause = current ? details(current.cause) : null;
+  return {
+    runtimeErrorName: current?.name ?? null,
+    runtimeErrorSyscall: current?.syscall ?? null,
+    runtimeErrorErrno: current?.errno ?? null,
+    runtimeCauseCode: cause?.code ?? null,
+    runtimeCauseSyscall: cause?.syscall ?? null,
+  };
+}
 function safeLoginErrorCode(error: unknown): string {
   if (!(error instanceof Error)) return "UNCLASSIFIED";
   if (SAFE_LOGIN_ERROR_CODES.has(error.message)) return error.message;
@@ -96,7 +125,7 @@ export async function POST(request:Request):Promise<Response>{
     for(const value of applicationSessionCookies(session.credential))response.headers.append("Set-Cookie",value);
     return noStore(response);
   }catch(error){
-    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error),databaseCode:safeDatabaseErrorCode(error)}));
+    console.error("[auth.login_failed]",JSON.stringify({requestId,stage,code:safeLoginErrorCode(error),databaseCode:safeDatabaseErrorCode(error),...safeRuntimeErrorDetails(error)}));
     return noStore(Response.redirect(new URL("/login?error=invalid",request.url),303));
   }
 }
