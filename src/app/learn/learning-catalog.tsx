@@ -12,7 +12,7 @@ export default function LearningCatalog({initialModuleId}:{initialModuleId:strin
  return()=>controller.abort()},[moduleId,query]);
  return <main className="learning-page">
   <header className="learning-topbar"><Link href="/" className="learning-brand">LYCEUM <i>|</i> IX</Link><Link href="/" className="learning-back">← Beranda</Link></header>
-  <section className="learning-intro"><p className="eyebrow">LEARN · CREATE · GROW</p><h1>Jelajahi pengalaman belajar.</h1><p>Pilih materi, tantangan, atau panduan produksi. Setiap pengalaman dirancang untuk dipelajari bertahap.</p><span className="sample-note">KATALOG CONTOH · PROGRES BELUM TERSIMPAN KE AKUN</span></section>
+  <section className="learning-intro"><p className="eyebrow">LEARN · CREATE · GROW</p><h1>Jelajahi pengalaman belajar.</h1><p>Pilih materi, tantangan, atau panduan produksi. Setiap pengalaman dirancang untuk dipelajari bertahap.</p><span className="sample-note">PENGALAMAN BELAJAR · MASUK UNTUK MENYIMPAN PROGRES</span></section>
   <section className="catalog-controls" aria-label="Pencarian dan filter materi"><label className="catalog-search"><span>Cari pengalaman belajar</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Contoh: berpikir kritis…" maxLength={100}/></label>
    <div className="catalog-filters" aria-label="Filter ruang">{filters.map(x=><button key={x.id} type="button" className={moduleId===x.id?"filter-chip selected":"filter-chip"} aria-pressed={moduleId===x.id} onClick={()=>setModuleId(x.id)}>{x.label}</button>)}</div>
   </section>
