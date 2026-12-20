@@ -14,6 +14,8 @@ const SQLSTATE_CLASSES = new Set([
   "57", "58", "72", "F0", "HV", "P0", "XX",
 ]);
 
+const DIAGNOSTIC_BRANCH = "feature/cp02-r1-safe-remediation";
+
 function isAuthorized(request: Request): boolean {
   const expected = process.env.CP02_PREVIEW_DIAGNOSTIC_TOKEN;
   const authorization = request.headers.get("authorization");
@@ -25,6 +27,11 @@ function isAuthorized(request: Request): boolean {
   const expectedDigest = createHash("sha256").update(expected).digest();
   const suppliedDigest = createHash("sha256").update(supplied).digest();
   return timingSafeEqual(expectedDigest, suppliedDigest);
+}
+
+function isProtectedPreviewBranch(): boolean {
+  return process.env.VERCEL_ENV === "preview"
+    && process.env.VERCEL_GIT_COMMIT_REF === DIAGNOSTIC_BRANCH;
 }
 
 function safeSqlState(error: unknown): string | null {
@@ -46,11 +53,7 @@ function json(body: Record<string, unknown>, status = 200): Response {
  * Performs one read-only SELECT 1 using the application's actual PostgreSQL pool.
  * Never returns connection details, credentials, SQL text, or raw driver errors.
  */
-export async function POST(request: Request): Promise<Response> {
-  if (!isAuthorized(request)) {
-    return json({ error: "NOT_FOUND" }, 404);
-  }
-
+async function runReadOnlyProbe(): Promise<Response> {
   const requestId = randomUUID();
   const startedAt = performance.now();
 
@@ -76,4 +79,26 @@ export async function POST(request: Request): Promise<Response> {
       databaseCode: databaseCode ?? "UNCLASSIFIED",
     }, 503);
   }
+}
+
+/**
+ * Vercel Authentication protects the Preview deployment at the edge.
+ * This GET path is restricted to the dedicated CP02 Preview branch so it can
+ * be invoked through Vercel's authenticated read-only fetch integration.
+ */
+export async function GET(): Promise<Response> {
+  if (!isProtectedPreviewBranch()) {
+    return json({ error: "NOT_FOUND" }, 404);
+  }
+  return runReadOnlyProbe();
+}
+
+export async function POST(request: Request): Promise<Response> {
+  if (!isAuthorized(request)) {
+    return json({ error: "NOT_FOUND" }, 404);
+  }
+  if (!isProtectedPreviewBranch()) {
+    return json({ error: "NOT_FOUND" }, 404);
+  }
+  return runReadOnlyProbe();
 }
