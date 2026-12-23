@@ -17,7 +17,7 @@ data class AidanAssetGeneratorProvenance(
     val generatorId: String,
     val generatorVersion: String,
     val modelSha256: String,
-    val modelLicenseSpdx: String
+    val modelLicenseIdentifiers: Set<String>
 )
 
 data class AidanAssetPackManifest(
@@ -95,7 +95,7 @@ object PakGuruAidanAssetPackContract {
         }
         val generator = manifest.generator
         if (generator.generatorId.isBlank() || generator.generatorVersion.isBlank()
-            || !sha256.matches(generator.modelSha256) || generator.modelLicenseSpdx.isBlank()) {
+            || !sha256.matches(generator.modelSha256) || generator.modelLicenseIdentifiers.isEmpty()) {
             errors += "Generator and model provenance must be complete and license-identifiable."
         }
 
