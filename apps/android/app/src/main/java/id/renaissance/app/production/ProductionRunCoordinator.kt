@@ -50,7 +50,19 @@ class ProductionRunCoordinator(
         val stage = run.nextStage ?: return ProductionAdvanceResult.Finished(run)
         val existing = run.record(stage)
 
-        if (existing.status == StageStatus.FAILED) {
+        if (existing.status == StageStatus.RUNNING) {
+            // A RUNNING checkpoint after process recreation means the previous worker
+            // was interrupted. Convert it into a recoverable failure before retrying.
+            run = ProductionPipeline.failStage(
+                run,
+                stage,
+                "Previous execution was interrupted before completion.",
+                checkedNow(),
+            )
+            repository.save(run)
+        }
+
+        if (run.record(stage).status == StageStatus.FAILED) {
             run = ProductionPipeline.retryStage(run, stage, checkedNow())
             repository.save(run)
         }
