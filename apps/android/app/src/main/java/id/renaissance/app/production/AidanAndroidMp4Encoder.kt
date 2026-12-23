@@ -6,7 +6,6 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
-import android.view.Surface
 import java.io.Closeable
 import java.io.File
 import java.nio.ByteBuffer
@@ -101,10 +100,10 @@ class AidanAndroidMp4Encoder(
                 codec.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, 0)
                 frameCount++
 
-                outputEos = drainAvailable(codec, muxer, info, muxerStarted, muxerTrack).also { result ->
-                    if (result.first) muxerStarted = true
-                    if (result.second >= 0) muxerTrack = result.second
-                }
+                val drainResult = drainAvailable(codec, muxer, info, muxerStarted, muxerTrack)
+                if (drainResult.first) muxerStarted = true
+                if (drainResult.second >= 0) muxerTrack = drainResult.second
+                outputEos = drainResult.third
                 check(!outputEos) { "Encoder ended before all frames were submitted." }
             }
             require(frameCount > 0) { "At least one frame is required to create an MP4." }
