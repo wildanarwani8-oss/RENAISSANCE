@@ -1,6 +1,6 @@
 {
   "experiment_id": "AIDAN-SEGMENTATION-EXPERIMENT-001",
-  "status": "READY_FOR_EXTERNAL_GPU_WORKER",
+  "status": "GPU_WORKER_REQUIRED_BEFORE_DECOMPOSITION",
   "source": {
     "filename": "Aidan-FullBody-900x1200-Alignment-Proof.png",
     "sha256": "01f1ee5ddf8f98aae165ea32f6f7fb09bd2042bac01ddcc7ed99e619122f51c8",
@@ -67,9 +67,42 @@
     }
   ],
   "explicit_non_claims": [
-    "No 24 semantic layers generated.",
-    "No hidden anatomy reconstruction validated.",
-    "No rig pivots accepted.",
-    "No Android device MP4 test completed."
+    "AnimeSeg has not been run on Aidan; it is not the right primary model because the source already has alpha.",
+    "No semantic layer segmentation has passed.",
+    "No 24-layer pack exists.",
+    "No hidden anatomy reconstruction has passed.",
+    "No rig pivots have been accepted.",
+    "No Android device MP4 test has completed."
+  ],
+  "candidate_assessment": [
+    {
+      "name": "AnimeSeg ONNX",
+      "decision": "REJECT_FOR_AIDAN_LAYER_DECOMPOSITION",
+      "reason": "The supplied Aidan source already contains an RGBA alpha matte. This model is a foreground/background segmentation model, not semantic body-part decomposition or hidden-anatomy reconstruction.",
+      "model_license": "Apache-2.0 listed by ONNX community model card",
+      "model_file_size": "176 MB FP32; quantized variants are listed separately",
+      "role": "Not needed for current source; optional future matte repair only."
+    },
+    {
+      "name": "See-through",
+      "decision": "PRIMARY_DECOMPOSITION_CANDIDATE_GPU_BLOCKED",
+      "reason": "Official project decomposes a single anime illustration into inpainted semantic layers and inferred draw order, up to 23 layers. Standard inference requires about 12-16 GB VRAM at 1280 resolution; NF4 path targets about 8 GB. Current runtime is CPU-only with about 6 GB RAM.",
+      "limitation": "23-layer output is not guaranteed to match the project's canonical 24-layer manifest. It does not provide complete deformation rigging."
+    },
+    {
+      "name": "2DAutoRigger",
+      "decision": "DOWNSTREAM_RIGGING_CANDIDATE_WITH_REVIEW_GATE",
+      "reason": "Core is Apache-2.0 but has no ML segmentation itself. Parts, matte, pose, and inpaint functions come from separately licensed plugins and separate model weights. Workflow includes a refine gate before slicing.",
+      "limitation": "Cannot be treated as unattended full automation until refine gate is automated and quality-tested."
+    }
+  ],
+  "acceptance_gates": [
+    "Run See-through on exact source SHA-256 recorded here, using an approved GPU worker.",
+    "Record actual semantic layer count and map every output layer to the canonical rig contract; do not fabricate missing layers.",
+    "Produce transparent PNG layers with exact 900x1200 alignment and inferred draw order.",
+    "Reconstruct occluded anatomy and inspect all hidden regions for plausible continuity.",
+    "Composite the layers and compare against the two canonical visual references.",
+    "Measure rig pivots from accepted anatomy and review them before rig integration.",
+    "Record immutable model revision, weight SHA-256, all applicable licenses, runtime, and QC evidence."
   ]
 }
