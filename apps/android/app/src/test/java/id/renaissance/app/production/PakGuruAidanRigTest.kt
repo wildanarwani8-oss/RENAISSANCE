@@ -55,17 +55,16 @@ class PakGuruAidanRigTest {
     }
 
     @Test
-    fun rotatesLayerAroundMeasuredNeckPivot() {
+    fun rotatesLayerAroundMeasuredNeckPivotWithinApprovedRange() {
         val evaluator = PakGuruAidanRigEvaluator(manifest())
-        val pose = AidanRigPose(
-            jointAnglesDegrees = mapOf(AidanJointId.NECK to 90.0)
-        )
+        val transformed = evaluator.transformFor(
+            AidanLayerId.HEAD_BASE,
+            AidanRigPose(jointAnglesDegrees = mapOf(AidanJointId.NECK to 12.0))
+        ).map(RigPoint(20.0, 10.0))
+        val radians = Math.toRadians(12.0)
 
-        val transformed = evaluator.transformFor(AidanLayerId.HEAD_BASE, pose)
-            .map(RigPoint(20.0, 10.0))
-
-        assertEquals(10.0, transformed.x, 0.0001)
-        assertEquals(20.0, transformed.y, 0.0001)
+        assertEquals(10.0 + 10.0 * kotlin.math.cos(radians), transformed.x, 0.0001)
+        assertEquals(10.0 + 10.0 * kotlin.math.sin(radians), transformed.y, 0.0001)
     }
 
     @Test
@@ -80,9 +79,7 @@ class PakGuruAidanRigTest {
     @Test
     fun preventsSimultaneousHandPoseVariants() {
         val errors = PakGuruAidanRigContract.validatePose(
-            AidanRigPose(
-                visibleLayers = AidanLayerId.entries.toSet()
-            )
+            AidanRigPose(visibleLayers = AidanLayerId.entries.toSet())
         )
 
         assertTrue(errors.any { it.contains("left-hand") })
