@@ -186,7 +186,7 @@ export async function listTasks(
   }
 
   return withAinunUserContext(actor, async (tx) => {
-    const filters = [];
+    const filters: SQL[] = [];
     if (options.ownerType) filters.push(eq(agentTasks.ownerType, options.ownerType));
     if (options.ownerId) filters.push(eq(agentTasks.ownerId, options.ownerId));
     if (options.status) filters.push(eq(agentTasks.status, options.status));
