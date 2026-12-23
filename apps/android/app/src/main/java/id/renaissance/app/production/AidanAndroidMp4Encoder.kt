@@ -98,7 +98,8 @@ class AidanAndroidMp4Encoder(
                     inputImage.close()
                 }
                 val presentationTimeUs = frameCount.toLong() * 1_000_000L / framesPerSecond
-                codec.queueInputBuffer(inputIndex, 0, 0, presentationTimeUs, 0)
+                val inputSize = width * height * 3 / 2
+                codec.queueInputBuffer(inputIndex, 0, inputSize, presentationTimeUs, 0)
                 frameCount++
 
                 val drainResult = drainAvailable(codec, muxer, info, muxerStarted, muxerTrack)
