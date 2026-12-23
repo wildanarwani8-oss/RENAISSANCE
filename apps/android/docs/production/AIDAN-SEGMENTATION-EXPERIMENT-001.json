@@ -15,7 +15,8 @@
       1,
       677,
       1190
-    ]
+    ],
+    "sha256_verified_from_mounted_upload": true
   },
   "runtime_check": {
     "python": "3.13.5",
