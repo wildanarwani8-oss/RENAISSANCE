@@ -2,6 +2,7 @@ import {
   and,
   desc,
   eq,
+  type SQL,
 } from "drizzle-orm";
 import { agentTasks, type AgentTaskRecord } from "@/db/schema";
 import {
@@ -57,7 +58,10 @@ function validateCreateInput(
   requireText(input.moduleId, "module_id", 120);
   requireText(input.objective, "objective", 20_000);
   requireText(input.idempotencyKey, "idempotency_key", 180);
-  requireText(input.requestFingerprint, "request_fingerprint", 64);\n  if (!/^[0-9a-f]{64}$/i.test(input.requestFingerprint)) {\n    throw new Error("AINUN_INVALID_REQUEST_FINGERPRINT");\n  }
+  requireText(input.requestFingerprint, "request_fingerprint", 64);
+  if (!/^[0-9a-f]{64}$/i.test(input.requestFingerprint)) {
+    throw new Error("AINUN_INVALID_REQUEST_FINGERPRINT");
+  }
 
   if (input.requestedBy !== actor.userId) {
     throw new Error("AINUN_REQUESTER_MUST_MATCH_AUTHENTICATED_ACTOR");
