@@ -166,7 +166,7 @@ class AidanAndroidMp4Encoder(
         while (first || waitForOutput) {
             first = false
             when (val outputIndex = codec.dequeueOutputBuffer(info, if (waitForOutput) TIMEOUT_US else 0L)) {
-                MediaCodec.INFO_TRY_AGAIN_LATER -> if (!waitForOutput) return Triple(started, track, eos)
+                MediaCodec.INFO_TRY_AGAIN_LATER -> return Triple(started, track, eos)
                 MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                     check(!started) { "Encoder changed output format more than once." }
                     track = muxer.addTrack(codec.outputFormat)
