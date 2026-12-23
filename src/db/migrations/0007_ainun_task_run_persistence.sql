@@ -168,7 +168,7 @@ CREATE POLICY renaissance_runtime_agent_tasks_insert
 -- Updates follow current ownership access. Column-level grants above prevent
 -- changing owner, requester, idempotency identity, or parent relationships.
 CREATE POLICY renaissance_runtime_agent_tasks_update
-  ON public.agent_tasks FOR UPDATE
+  ON public.agent_tasks FOR UPDATE TO renaissance_runtime
   USING (
     (owner_type = 'user'
       AND owner_id = NULLIF(current_setting('app.user_id', true), ''))
@@ -221,7 +221,7 @@ CREATE POLICY renaissance_runtime_agent_runs_insert
   ));
 
 CREATE POLICY renaissance_runtime_agent_runs_update
-  ON public.agent_runs FOR UPDATE
+  ON public.agent_runs FOR UPDATE TO renaissance_runtime
   USING (EXISTS (
     SELECT 1 FROM public.agent_tasks t WHERE t.id = agent_runs.task_id
   ))
@@ -248,7 +248,7 @@ CREATE POLICY renaissance_runtime_agent_run_attempts_insert
   ));
 
 CREATE POLICY renaissance_runtime_agent_run_attempts_update
-  ON public.agent_run_attempts FOR UPDATE
+  ON public.agent_run_attempts FOR UPDATE TO renaissance_runtime
   USING (EXISTS (
     SELECT 1 FROM public.agent_runs r
     WHERE r.id = agent_run_attempts.run_id
