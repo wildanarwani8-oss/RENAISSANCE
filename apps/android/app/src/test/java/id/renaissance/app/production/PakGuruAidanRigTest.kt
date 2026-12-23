@@ -24,7 +24,7 @@ class PakGuruAidanRigTest {
         val layers = AidanLayerId.entries.associateWith { id ->
             val joint = PakGuruAidanRigContract.pivotBinding.getValue(id)
             AidanRigLayer(
-                path = "/assets/characters/pak-guru-aidan/${id.name.lowercase().replace('_', '-')}.png",
+                path = "/assets/characters/pak-guru-aidan/${id.fileName}",
                 order = id.ordinal,
                 pivot = pivots.getValue(joint),
                 pivotJointId = joint
@@ -39,6 +39,21 @@ class PakGuruAidanRigTest {
 
         assertTrue(result.errors.joinToString(), result.isValid)
         assertEquals(24, manifest().layers.size)
+    }
+
+    @Test
+    fun canonicalLayerOrderMatchesIxV2BackToFrontContract() {
+        assertEquals(
+            listOf(
+                "leg-left.png", "leg-right.png", "arm-left-upper.png", "arm-right-upper.png",
+                "arm-left-fore.png", "arm-right-fore.png", "hand-left.png", "hand-right.png",
+                "hand-left-open.png", "hand-right-open.png", "hand-right-point.png", "torso.png",
+                "jacket-back.png", "shirt.png", "vest.png", "neck.png", "head-base.png",
+                "hair.png", "eyebrows.png", "eyes.png", "glasses.png", "nose.png",
+                "facial-hair.png", "mouth.png"
+            ),
+            PakGuruAidanRigContract.orderedLayers.map { it.fileName }
+        )
     }
 
     @Test
