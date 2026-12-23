@@ -6,6 +6,7 @@ import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaMuxer
+import android.os.SystemClock
 import java.io.Closeable
 import java.io.File
 import java.nio.ByteBuffer
@@ -113,7 +114,11 @@ class AidanAndroidMp4Encoder(
             codec.queueInputBuffer(eosIndex, 0, 0, endTimeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
 
             var endReached = false
+            val outputDeadline = SystemClock.elapsedRealtime() + OUTPUT_DRAIN_TIMEOUT_MS
             while (!endReached) {
+                check(SystemClock.elapsedRealtime() < outputDeadline) {
+                    "Timed out while waiting for the H.264 encoder to finish the MP4."
+                }
                 val result = drainAvailable(codec, muxer, info, muxerStarted, muxerTrack, waitForOutput = true)
                 if (result.first) muxerStarted = true
                 if (result.second >= 0) muxerTrack = result.second
@@ -134,10 +139,12 @@ class AidanAndroidMp4Encoder(
     }
 
     private fun waitForInputBuffer(codec: MediaCodec): Int {
-        while (true) {
+        val deadline = SystemClock.elapsedRealtime() + INPUT_BUFFER_TIMEOUT_MS
+        while (SystemClock.elapsedRealtime() < deadline) {
             val index = codec.dequeueInputBuffer(TIMEOUT_US)
             if (index >= 0) return index
         }
+        throw IllegalStateException("Timed out waiting for an H.264 encoder input buffer.")
     }
 
     /**
@@ -252,5 +259,7 @@ class AidanAndroidMp4Encoder(
 
     private companion object {
         const val TIMEOUT_US = 10_000L
+        const val INPUT_BUFFER_TIMEOUT_MS = 10_000L
+        const val OUTPUT_DRAIN_TIMEOUT_MS = 30_000L
     }
 }
