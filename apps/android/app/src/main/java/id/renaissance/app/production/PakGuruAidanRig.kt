@@ -6,10 +6,6 @@ import kotlin.math.sin
 enum class AidanLayerId(val fileName: String) {
     LEG_LEFT("leg-left.png"),
     LEG_RIGHT("leg-right.png"),
-    TORSO("torso.png"),
-    SHIRT("shirt.png"),
-    VEST("vest.png"),
-    JACKET_BACK("jacket-back.png"),
     ARM_LEFT_UPPER("arm-left-upper.png"),
     ARM_RIGHT_UPPER("arm-right-upper.png"),
     ARM_LEFT_FORE("arm-left-fore.png"),
@@ -19,6 +15,10 @@ enum class AidanLayerId(val fileName: String) {
     HAND_LEFT_OPEN("hand-left-open.png"),
     HAND_RIGHT_OPEN("hand-right-open.png"),
     HAND_RIGHT_POINT("hand-right-point.png"),
+    TORSO("torso.png"),
+    JACKET_BACK("jacket-back.png"),
+    SHIRT("shirt.png"),
+    VEST("vest.png"),
     NECK("neck.png"),
     HEAD_BASE("head-base.png"),
     HAIR("hair.png"),
@@ -26,8 +26,8 @@ enum class AidanLayerId(val fileName: String) {
     EYES("eyes.png"),
     GLASSES("glasses.png"),
     NOSE("nose.png"),
-    MOUTH("mouth.png"),
-    FACIAL_HAIR("facial-hair.png")
+    FACIAL_HAIR("facial-hair.png"),
+    MOUTH("mouth.png")
 }
 
 enum class AidanJointId {
