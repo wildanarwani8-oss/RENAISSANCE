@@ -57,8 +57,9 @@ class AidanAnimationTimelineTest {
             timeline()
         )
         val frame = evaluator.frameAt(500L)
-        assertEquals(AidanLayerId.entries, frame.layers.map { it.layerId })
-        assertEquals(AidanLayerId.entries.map { it.ordinal }, frame.layers.map { it.order })
+        val expectedVisibleLayers = AidanRigPose().visibleLayers.sortedBy { it.ordinal }
+        assertEquals(expectedVisibleLayers, frame.layers.map { it.layerId })
+        assertEquals(expectedVisibleLayers.map { it.ordinal }, frame.layers.map { it.order })
     }
 
     @Test
