@@ -1,0 +1,74 @@
+{
+  "experiment_id": "AIDAN-SEGMENTATION-EXPERIMENT-001",
+  "status": "READY_FOR_EXTERNAL_GPU_WORKER",
+  "source": {
+    "filename": "Aidan-FullBody-900x1200-Alignment-Proof.png",
+    "sha256": "01f1ee5ddf8f98aae165ea32f6f7fb09bd2042bac01ddcc7ed99e619122f51c8",
+    "width": 900,
+    "height": 1200,
+    "format": "RGBA",
+    "transparent_pixels": 773749,
+    "opaque_pixels": 281207,
+    "partial_alpha_pixels": 25044,
+    "foreground_bbox": [
+      223,
+      1,
+      677,
+      1190
+    ]
+  },
+  "runtime_check": {
+    "python": "3.13.5",
+    "pytorch": "2.10.0+cpu",
+    "cuda": false,
+    "opencv": "4.13.0",
+    "ram_mb": 6090
+  },
+  "identity_constraints": {
+    "preserve_original_identity": true,
+    "no_redesign": true,
+    "no_manual_body_part_creation": true
+  },
+  "acceptance": {
+    "canvas": [
+      900,
+      1200
+    ],
+    "semantic_layers": 24,
+    "transparent_png_each": true,
+    "same_canvas_alignment": true,
+    "back_to_front_order": true,
+    "occluded_anatomy_inpainting": true,
+    "identity_and_composite_qc": true,
+    "model_revision_weight_hash_license_provenance": true
+  },
+  "candidates": [
+    {
+      "name": "See-through",
+      "decision": "BLOCKED_CURRENT_RUNTIME",
+      "role": "Primary decomposition candidate",
+      "reason": "Official pipeline requires approximately 12-16 GB VRAM; quantized option still targets about 8 GB VRAM. Current worker has CPU-only PyTorch and no CUDA.",
+      "limitation": "Does not perform complete rigging."
+    },
+    {
+      "name": "2DAutoRigger",
+      "decision": "NOT_READY_WITHOUT_PLUGIN_SETUP",
+      "role": "Secondary rigging candidate",
+      "reason": "Core has no ML segmentation model; adapters and model weights are separate and have independent licenses.",
+      "limitation": "Contains a human review/refine gate."
+    },
+    {
+      "name": "AnimeSeg ONNX",
+      "decision": "CANDIDATE_FOR_CPU_MATTE_ONLY",
+      "role": "Low-resource preliminary foreground matte",
+      "reason": "CPU-oriented ONNX segmentation can estimate a character matte but does not generate semantic 24-part layers or reconstruct hidden anatomy.",
+      "limitation": "Not sufficient for rig asset acceptance."
+    }
+  ],
+  "explicit_non_claims": [
+    "No 24 semantic layers generated.",
+    "No hidden anatomy reconstruction validated.",
+    "No rig pivots accepted.",
+    "No Android device MP4 test completed."
+  ]
+}
