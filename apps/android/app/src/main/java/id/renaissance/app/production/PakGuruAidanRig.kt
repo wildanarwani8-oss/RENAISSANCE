@@ -158,10 +158,12 @@ object PakGuruAidanRigContract {
         val paths = mutableSetOf<String>()
         val orders = mutableSetOf<Int>()
         manifest.layers.forEach { (id, layer) ->
-            if (!pathPattern.matches(layer.path)) errors += "Invalid raster path: $id."
+            if (!pathPattern.matches(layer.path) || !layer.path.endsWith("/${id.fileName}")) {
+                errors += "Raster path does not match the canonical layer ID: $id."
+            }
             if (!paths.add(layer.path)) errors += "Duplicate raster path: $id."
-            if (layer.order !in orderedLayers.indices || !orders.add(layer.order)) {
-                errors += "Layer order must be unique and span 0..23: $id."
+            if (layer.order != id.ordinal || !orders.add(layer.order)) {
+                errors += "Layer order does not match the canonical back-to-front order: $id."
             }
             if (layer.pivotJointId != pivotBinding[id]) {
                 errors += "Layer is bound to the wrong anatomical joint: $id."
