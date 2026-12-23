@@ -3,8 +3,56 @@
  * Provider-neutral and deliberately separate from tool execution adapters.
  */
 
-export type AgentRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
-export type ToolRisk = "read" | "write" | "external" | "destructive" | "financial" | "production";
+export type AgentRunStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+export type AgentTaskOwnerType =
+  | "user"
+  | "organization"
+  | "platform";
+
+export type AgentTaskStatus = AgentRunStatus;
+
+export type AgentRunAttemptStatus =
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export interface CreateAgentTaskInput {
+  readonly ownerType: AgentTaskOwnerType;
+  readonly ownerId: string;
+  readonly moduleId: string;
+  readonly requestedBy: string;
+  readonly objective: string;
+  readonly context?: Readonly<Record<string, unknown>>;
+  readonly priority?: number;
+  readonly idempotencyKey: string;
+  readonly requestFingerprint: string;
+  readonly deadlineAt?: string;
+}
+
+export interface AgentRunAttempt {
+  readonly id: string;
+  readonly runId: string;
+  readonly attemptNumber: number;
+  readonly status: AgentRunAttemptStatus;
+  readonly startedAt: string;
+  readonly finishedAt?: string;
+  readonly errorCode?: string;
+  readonly errorMessage?: string;
+  readonly retryable: boolean;
+}
+export type ToolRisk =
+  | "read"
+  | "write"
+  | "external"
+  | "destructive"
+  | "financial"
+  | "production";
 
 export interface AgentTask {
   readonly id: string;
@@ -51,7 +99,10 @@ export interface HumanApproval {
   readonly status: "approved" | "rejected";
   readonly approverSubject: string;
   readonly approverRole: "ceo" | "other";
-  readonly invocation: Pick<ToolInvocation, "runId" | "agentId" | "toolId" | "action" | "resource" | "requestId">;
+  readonly invocation: Pick<
+    ToolInvocation,
+    "runId" | "agentId" | "toolId" | "action" | "resource" | "requestId"
+  >;
   readonly expiresAt: string;
 }
 
@@ -70,7 +121,38 @@ export interface ToolAuthorizationDecision {
   readonly approvalId?: string;
 }
 
+/**
+ * Safe, provider-neutral error contract.
+ * Do not place secrets, stack traces, or raw provider responses here.
+ */
+export type AgentRuntimeErrorCode =
+  | "invalid_task"
+  | "unauthorized"
+  | "approval_required"
+  | "provider_unavailable"
+  | "timeout"
+  | "cancelled"
+  | "internal";
+
+export interface AgentRuntimeError {
+  readonly code: AgentRuntimeErrorCode;
+  readonly message: string;
+  readonly retryable: boolean;
+  readonly requestId?: string;
+}
+
+/** Explicit success/failure result for Runtime operations. */
+export type AgentRuntimeResult<T> =
+  | {
+      readonly ok: true;
+      readonly value: T;
+    }
+  | {
+      readonly ok: false;
+      readonly error: AgentRuntimeError;
+    };
+
 export interface AgentRuntime {
-  run(task: AgentTask): Promise<AgentRun>;
+  run(task: AgentTask): Promise<AgentRuntimeResult<AgentRun>>;
   cancel(runId: string, requestedBy: string): Promise<void>;
 }
