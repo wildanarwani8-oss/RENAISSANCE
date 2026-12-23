@@ -129,12 +129,9 @@ class GpuWorkerManager(
         nowMillis: Long,
     ): List<GpuWorkerTaskAssignment> {
         val remainingOffers = offers.toMutableList()
-        val assignedWorkerIds = mutableSetOf<String>()
-
         return taskRequirements.mapIndexed { index, requirements ->
             when (val selection = selectWorker(remainingOffers, requirements, nowMillis)) {
                 is GpuWorkerSelection.Selected -> {
-                    assignedWorkerIds += selection.offer.workerId
                     remainingOffers.removeAll { it.workerId == selection.offer.workerId }
                     GpuWorkerTaskAssignment(index, selection)
                 }
