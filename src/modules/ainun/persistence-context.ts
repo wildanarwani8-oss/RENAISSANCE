@@ -1,17 +1,12 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
+import { assertAinunActor, type AuthenticatedAinunActor } from "./actor-resolver";
+
+export type { AuthenticatedAinunActor } from "./actor-resolver";
 
 export type AinunTransaction = Parameters<
   Parameters<ReturnType<typeof getDatabase>["transaction"]>[0]
 >[0];
-
-/**
- * This context must only be created from a server-verified identity.
- * Never construct it from browser or agent supplied identity claims.
- */
-export interface AuthenticatedAinunActor {
-  readonly userId: string;
-}
 
 /**
  * Runs an AINUN persistence operation under transaction-local user context.
@@ -22,6 +17,8 @@ export async function withAinunUserContext<T>(
   actor: AuthenticatedAinunActor,
   action: (tx: AinunTransaction) => Promise<T>,
 ): Promise<T> {
+  assertAinunActor(actor);
+
   if (
     !actor ||
     typeof actor.userId !== "string" ||

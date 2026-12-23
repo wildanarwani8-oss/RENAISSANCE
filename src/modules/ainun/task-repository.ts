@@ -9,6 +9,7 @@ import {
   withAinunUserContext,
   type AuthenticatedAinunActor,
 } from "./persistence-context";
+import { assertAinunActor } from "./actor-resolver";
 import type {
   AgentTaskOwnerType,
   AgentTaskStatus,
@@ -41,9 +42,7 @@ function requireText(value: unknown, field: string, maxLength: number): asserts 
 }
 
 function validateActor(actor: AuthenticatedAinunActor): void {
-  if (!actor || typeof actor.userId !== "string" || !UUID_PATTERN.test(actor.userId)) {
-    throw new Error("AINUN_AUTHENTICATED_USER_REQUIRED");
-  }
+  assertAinunActor(actor);
 }
 
 function validateCreateInput(
@@ -63,9 +62,6 @@ function validateCreateInput(
     throw new Error("AINUN_INVALID_REQUEST_FINGERPRINT");
   }
 
-  if (input.requestedBy !== actor.userId) {
-    throw new Error("AINUN_REQUESTER_MUST_MATCH_AUTHENTICATED_ACTOR");
-  }
   if (input.ownerType === "user" && input.ownerId !== actor.userId) {
     throw new Error("AINUN_USER_TASK_OWNER_MISMATCH");
   }

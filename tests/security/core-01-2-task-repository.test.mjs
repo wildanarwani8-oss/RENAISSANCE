@@ -16,7 +16,9 @@ const schema = readFileSync(
 );
 
 test("task repository requires the authenticated actor as requester", () => {
-  assert.match(repository, /input\.requestedBy !== actor\.userId/);
+  assert.doesNotMatch(repository, /input\.requestedBy/);
+  assert.match(repository, /assertAinunActor\(actor\)/);
+  assert.match(repository, /requestedBy: actor\.userId/);
   assert.match(repository, /input\.ownerId !== actor\.userId/);
   assert.match(repository, /withAinunUserContext\(actor/);
 });

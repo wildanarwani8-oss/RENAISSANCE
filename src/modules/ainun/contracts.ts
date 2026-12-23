@@ -26,7 +26,6 @@ export interface CreateAgentTaskInput {
   readonly ownerType: AgentTaskOwnerType;
   readonly ownerId: string;
   readonly moduleId: string;
-  readonly requestedBy: string;
   readonly objective: string;
   readonly context?: Readonly<Record<string, unknown>>;
   readonly priority?: number;
