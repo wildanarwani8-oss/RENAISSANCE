@@ -38,9 +38,7 @@ class GpuWorkerManagerTest {
     @Test
     fun selectsFreeWorkerOnlyAfterExplicitCloudTransferApproval() {
         val requirements = task.copy(dataPolicy = GpuTaskDataPolicy.CLOUD_TRANSFER_APPROVED)
-
         val result = manager.selectWorker(listOf(offer()), requirements, nowMillis = 2_000L)
-
         assertTrue(result is GpuWorkerSelection.Selected)
         assertEquals("kaggle-p100", (result as GpuWorkerSelection.Selected).offer.workerId)
     }
@@ -48,7 +46,6 @@ class GpuWorkerManagerTest {
     @Test
     fun rejectsCloudWorkerWhenAssetTransferHasNotBeenApproved() {
         val result = manager.selectWorker(listOf(offer()), task, nowMillis = 2_000L)
-
         assertTrue(result is GpuWorkerSelection.NoEligibleWorker)
         assertEquals(
             "Cloud transfer has not been approved for this task.",
@@ -64,11 +61,9 @@ class GpuWorkerManagerTest {
             offer(id = "paid", isFreeTier = false, hourlyCostMicros = 1L),
             offer(id = "unknown-quota", quotaMillis = null),
         )
-
         val result = manager.selectWorker(offers, approved, nowMillis = 2_000L)
-
         assertTrue(result is GpuWorkerSelection.NoEligibleWorker)
-        assertEquals(3, result.rejected.size)
+        assertEquals(3, (result as GpuWorkerSelection.NoEligibleWorker).rejected.size)
     }
 
     @Test
@@ -79,23 +74,19 @@ class GpuWorkerManagerTest {
             offer(id = "small-quota", quotaMillis = 1_000L),
             offer(id = "busy", availability = GpuWorkerAvailability.BUSY),
         )
-
         val result = manager.selectWorker(offers, approved, nowMillis = 2_000L)
-
         assertTrue(result is GpuWorkerSelection.NoEligibleWorker)
-        assertEquals(3, result.rejected.size)
+        assertEquals(3, (result as GpuWorkerSelection.NoEligibleWorker).rejected.size)
     }
 
     @Test
     fun rejectsStaleWorkerInformation() {
         val approved = task.copy(dataPolicy = GpuTaskDataPolicy.CLOUD_TRANSFER_APPROVED)
-
         val result = manager.selectWorker(
             listOf(offer(observedAtMillis = 1L)),
             approved,
             nowMillis = 20 * 60 * 1000L,
         )
-
         assertTrue(result is GpuWorkerSelection.NoEligibleWorker)
         assertEquals(
             "Worker availability or quota information is stale.",
@@ -111,9 +102,7 @@ class GpuWorkerManagerTest {
             offer(id = "colab", provider = GpuWorkerProvider.GOOGLE_COLAB),
             offer(id = "kaggle", provider = GpuWorkerProvider.KAGGLE),
         )
-
         val result = manager.selectWorker(offers, approved, nowMillis = 2_000L)
-
         assertEquals("kaggle", (result as GpuWorkerSelection.Selected).offer.workerId)
     }
 
@@ -125,9 +114,7 @@ class GpuWorkerManagerTest {
             quotaMillis = null,
             transferRequired = false,
         )
-
         val result = manager.selectWorker(listOf(local), task, nowMillis = 2_000L)
-
         assertEquals("local-gpu", (result as GpuWorkerSelection.Selected).offer.workerId)
     }
 
@@ -138,9 +125,7 @@ class GpuWorkerManagerTest {
             offer(id = "gpu-a", vramMb = 4_000),
             offer(id = "gpu-b", vramMb = 4_000),
         )
-
         val result = manager.selectWorker(offers, approved, nowMillis = 2_000L)
-
         assertTrue(result is GpuWorkerSelection.NoEligibleWorker)
     }
 }
