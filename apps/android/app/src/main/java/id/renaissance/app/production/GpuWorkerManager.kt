@@ -129,7 +129,7 @@ class GpuWorkerManager(
             return "Remaining free quota is unknown."
         }
         if (offer.provider.isCloud &&
-            offer.freeQuotaRemainingMillis < requirements.estimatedRuntimeMillis
+            offer.freeQuotaRemainingMillis?.let { it < requirements.estimatedRuntimeMillis } == true
         ) {
             return "Remaining free quota is insufficient for the estimated task."
         }
