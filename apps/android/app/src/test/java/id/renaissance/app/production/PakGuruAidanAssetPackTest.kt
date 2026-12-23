@@ -29,7 +29,7 @@ class PakGuruAidanAssetPackTest {
                 generatorId = "see-through",
                 generatorVersion = "v3",
                 modelSha256 = "e".repeat(64),
-                modelLicenseSpdx = "Apache-2.0"
+                modelLicenseIdentifiers = setOf("Apache-2.0", "CreativeML Open RAIL++-M", "CreativeML Open RAIL-M")
             ),
             layers = layers
         )
