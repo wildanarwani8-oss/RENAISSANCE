@@ -75,6 +75,11 @@ sealed interface GpuWorkerSelection {
     data class NoEligibleWorker(val rejected: Map<String, String>) : GpuWorkerSelection
 }
 
+data class GpuWorkerTaskAssignment(
+    val taskIndex: Int,
+    val selection: GpuWorkerSelection,
+)
+
 /**
  * Selects one worker for one GPU task. VRAM from separate machines is never combined.
  * A worker is rejected if its cost, free quota, availability, or privacy conditions
@@ -111,6 +116,32 @@ class GpuWorkerManager(
             GpuWorkerSelection.Selected(selected)
         } else {
             GpuWorkerSelection.NoEligibleWorker(rejected)
+        }
+    }
+
+    /**
+     * Assigns independent tasks to distinct workers. One worker is never double-booked
+     * by this batch, and VRAM is never pooled across workers.
+     */
+    fun selectWorkersForIndependentTasks(
+        offers: List<GpuWorkerOffer>,
+        taskRequirements: List<GpuTaskRequirements>,
+        nowMillis: Long,
+    ): List<GpuWorkerTaskAssignment> {
+        val remainingOffers = offers.toMutableList()
+        val assignedWorkerIds = mutableSetOf<String>()
+
+        return taskRequirements.mapIndexed { index, requirements ->
+            when (val selection = selectWorker(remainingOffers, requirements, nowMillis)) {
+                is GpuWorkerSelection.Selected -> {
+                    assignedWorkerIds += selection.offer.workerId
+                    remainingOffers.removeAll { it.workerId == selection.offer.workerId }
+                    GpuWorkerTaskAssignment(index, selection)
+                }
+                is GpuWorkerSelection.NoEligibleWorker -> {
+                    GpuWorkerTaskAssignment(index, selection)
+                }
+            }
         }
     }
 
