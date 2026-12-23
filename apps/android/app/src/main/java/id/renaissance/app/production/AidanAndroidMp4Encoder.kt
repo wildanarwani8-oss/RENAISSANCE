@@ -1,6 +1,7 @@
 package id.renaissance.app.production
 
 import android.graphics.Bitmap
+import android.graphics.ImageFormat
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
@@ -34,6 +35,9 @@ class AidanAndroidMp4Encoder(
         require(framesPerSecond in 1..60) { "Frame rate must be between 1 and 60 FPS." }
         require(bitRate >= 250_000) { "Video bitrate is too low." }
         require(iFrameIntervalSeconds > 0) { "I-frame interval must be positive." }
+        require(width.toLong() * height.toLong() * 3L / 2L <= Int.MAX_VALUE) {
+            "Video frame is too large for the encoder input buffer."
+        }
     }
 
     @Synchronized
@@ -68,10 +72,17 @@ class AidanAndroidMp4Encoder(
                     info.isEncoder &&
                         info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AVC, true) } &&
                         runCatching {
-                            info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
-                                .colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
+                            val capabilities = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_AVC)
+                            val video = capabilities.videoCapabilities
+                            capabilities.colorFormats.contains(
+                                MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible
+                            ) &&
+                                video.areSizeAndRateSupported(width, height, framesPerSecond.toDouble()) &&
+                                video.bitrateRange.contains(bitRate)
                         }.getOrDefault(false)
-                }?.name ?: throw IllegalStateException("No AVC encoder supports flexible YUV420 input.")
+                }?.name ?: throw IllegalStateException(
+                    "No AVC encoder supports ${width}x${height} at ${framesPerSecond} FPS and ${bitRate} bps with flexible YUV420 input."
+                )
 
             codec = MediaCodec.createByCodecName(codecName)
             activeCodec = codec
@@ -93,12 +104,25 @@ class AidanAndroidMp4Encoder(
                 val inputImage = codec.getInputImage(inputIndex)
                     ?: throw IllegalStateException("AVC encoder did not expose an input Image.")
                 try {
+                    require(inputImage.format == ImageFormat.YUV_420_888) {
+                        "Encoder input image must use YUV_420_888 format."
+                    }
+                    require(inputImage.width == width && inputImage.height == height) {
+                        "Encoder input image must be exactly ${width}x${height}."
+                    }
+                    val crop = inputImage.cropRect
+                    require(
+                        crop.left == 0 && crop.top == 0 &&
+                            crop.right == width && crop.bottom == height
+                    ) {
+                        "Encoder input image must have a full-frame crop rectangle."
+                    }
                     writeBitmapAsYuv420(bitmap, inputImage.planes)
                 } finally {
                     inputImage.close()
                 }
                 val presentationTimeUs = frameCount.toLong() * 1_000_000L / framesPerSecond
-                val inputSize = width * height * 3 / 2
+                val inputSize = (width.toLong() * height.toLong() * 3L / 2L).toInt()
                 codec.queueInputBuffer(inputIndex, 0, inputSize, presentationTimeUs, 0)
                 frameCount++
 
@@ -197,6 +221,11 @@ class AidanAndroidMp4Encoder(
 
     private fun writeBitmapAsYuv420(bitmap: Bitmap, planes: Array<android.media.Image.Plane>) {
         require(planes.size == 3) { "Flexible YUV420 input must expose Y, U and V planes." }
+        planes.forEachIndexed { index, plane ->
+            require(plane.rowStride > 0 && plane.pixelStride > 0) {
+                "Encoder input plane $index has invalid row or pixel stride."
+            }
+        }
         val pixels = IntArray(width * height)
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         writePlane(planes[0].buffer, planes[0].rowStride, planes[0].pixelStride, width, height) { x, y ->
@@ -241,9 +270,12 @@ class AidanAndroidMp4Encoder(
         val base = buffer.position()
         for (y in 0 until planeHeight) {
             for (x in 0 until planeWidth) {
-                val index = base + y * rowStride + x * pixelStride
-                require(index < buffer.limit()) { "Codec input plane buffer is smaller than its stride." }
-                buffer.put(index, valueAt(x, y).coerceIn(0, 255).toByte())
+                val index = base.toLong() + y.toLong() * rowStride.toLong() +
+                    x.toLong() * pixelStride.toLong()
+                require(index >= base && index < buffer.limit().toLong()) {
+                    "Codec input plane buffer is smaller than its stride."
+                }
+                buffer.put(index.toInt(), valueAt(x, y).coerceIn(0, 255).toByte())
             }
         }
     }
