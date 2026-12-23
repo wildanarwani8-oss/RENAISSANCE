@@ -79,7 +79,7 @@ object ProductionPipeline {
             id = id,
             projectId = projectId,
             createdAtMillis = createdAtMillis,
-            stages = orderedStages.map(::StageRecord)
+            stages = orderedStages.map { StageRecord(it) }
         )
     }
 
