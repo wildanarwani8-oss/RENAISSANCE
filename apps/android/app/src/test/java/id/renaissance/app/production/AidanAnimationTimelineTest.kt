@@ -47,7 +47,7 @@ class AidanAnimationTimelineTest {
             PakGuruAidanRigEvaluator(rigManifest()),
             timeline()
         )
-        assertEquals(5.0, evaluator.poseAt(500L).jointAnglesDegrees[AidanJointId.NECK], 0.0001)
+        assertEquals(5.0, evaluator.poseAt(500L).jointAnglesDegrees[AidanJointId.NECK] ?: Double.NaN, 0.0001)
     }
 
     @Test
