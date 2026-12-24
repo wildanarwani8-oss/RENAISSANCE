@@ -47,3 +47,6 @@ venv/
 # Test and tool artifacts
 .playwright/
 test-results/
+
+.next/
+next-env.d.ts

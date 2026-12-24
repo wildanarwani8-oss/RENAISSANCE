@@ -28,6 +28,8 @@ function readableStatus(value: string | undefined): string {
     provider_configured: "Provider configured",
     foundation_only: "Provider not configured",
     configured_not_connected: "URL configured, not connected",
+    connected: "Connected",
+    unavailable: "Unavailable",
     not_configured: "Not configured",
     contracts_only: "Contracts only",
   };

@@ -76,7 +76,15 @@ test("database migration creates internal users before progress and enables RLS"
   assert.match(migration, /FROM auth\.users/); assert.match(migration, /CREATE SCHEMA IF NOT EXISTS private/);
   assert.match(migration, /ALTER TABLE public\.users ENABLE ROW LEVEL SECURITY/); assert.match(migration, /ALTER TABLE public\.learning_progress ENABLE ROW LEVEL SECURITY/);
 });
-test("health reports Supabase identity configuration instead of the placeholder provider", () => { assert.match(health, /SUPABASE_URL && process\.env\.SUPABASE_PUBLISHABLE_KEY/); });
+test("health reports Supabase identity configuration instead of the placeholder provider", () => { assert.match(health, /process\.env\.SUPABASE_URL\s*&&\s*process\.env\.SUPABASE_PUBLISHABLE_KEY/); });
+test("health performs a read-only database probe and does not expose connection errors", () => {
+  assert.match(health, /probeDatabase\(\)/);
+  assert.match(health, /data = "connected"/);
+  assert.match(health, /data = "unavailable"/);
+  assert.match(health, /status = "degraded"/);
+  assert.doesNotMatch(health, /error\.message/);
+});
+
 
 test("application login binds provider identity to an active internal user and persists an opaque session", () => {
   const store = read("../../src/modules/identity/postgres-session-store.ts");
