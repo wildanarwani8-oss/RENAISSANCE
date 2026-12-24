@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { apiFailure, apiSuccess } from "@/shared/api/response";
 import { noStore } from "@/shared/api/no-store";
+import { isAllowedBrowserOrigin } from "@/modules/identity/request-security";
 import {
   applicationSessionCookies, clearApplicationSessionCookies, isValidApplicationSessionCsrf,
   isSupabaseAccessTokenExpired, readApplicationSessionCredential, refreshSession, revokeSession, signInWithPassword, verifySupabaseAccessToken,
@@ -85,11 +86,6 @@ function safeLoginErrorCode(error: unknown): string {
   if (SAFE_LOGIN_ERROR_CODES.has(error.message)) return error.message;
   if (error.message.includes("SUPABASE_URL") || error.message.includes("SUPABASE_PUBLISHABLE_KEY")) return "SUPABASE_CONFIGURATION_MISSING";
   return "UNCLASSIFIED";
-}
-function isAllowedBrowserOrigin(value: string | null): boolean {
-  const configured=process.env.AUTH_ALLOWED_ORIGINS; if(!configured||!value)return false;
-  let origin:string; try{const u=new URL(value);if(u.origin!==value||u.username||u.password)return false;origin=u.origin;}catch{return false;}
-  return configured.split(",").map(x=>x.trim()).some(x=>{try{const u=new URL(x);return u.origin===x&&!u.username&&!u.password&&u.origin===origin;}catch{return false;}});
 }
 export async function GET(request:Request):Promise<Response>{
   try {

@@ -25,7 +25,7 @@ test("task repository requires the authenticated actor as requester", () => {
 
 test("task repository rejects platform ownership until trusted platform context exists", () => {
   assert.match(repository, /input\.ownerType !== "user" && input\.ownerType !== "organization"/);
-  assert.match(repository, /AINUN_PLATFORM_TASK_ACCESS_UNAVAILABLE/);
+  assert.match(repository, /ownerType\?: Exclude<AgentTaskOwnerType, "platform">/);
 });
 
 test("task creation uses owner-scoped idempotency and checks the request fingerprint", () => {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const auth = read("../../src/modules/identity/supabase.ts");
 const session = read("../../src/app/api/v1/session/route.ts");
+const requestSecurity = read("../../src/modules/identity/request-security.ts");
 const progress = read("../../src/app/api/v1/learning/progress/route.ts");
 const migration = read("../../src/db/migrations/0001_learning_progress.sql");
 const health = read("../../src/app/api/v1/health/route.ts");
@@ -28,7 +29,8 @@ test("session cookies are HttpOnly, SameSite=Lax, scoped to root and Secure in p
 });
 test("session GET uses fenced refresh without exposing token cookies; browser login requires Origin allowlist", () => {
   const getHandler = session.split("export async function GET")[1]?.split("export async function POST")[0] ?? "";
-  assert.match(getHandler, /refreshSession/); assert.doesNotMatch(getHandler, /Set-Cookie|sessionCookies/); assert.match(session, /AUTH_ALLOWED_ORIGINS/);
+  assert.match(getHandler, /refreshSession/); assert.doesNotMatch(getHandler, /Set-Cookie|sessionCookies/); assert.match(session, /isAllowedBrowserOrigin/);
+  assert.match(requestSecurity, /AUTH_ALLOWED_ORIGINS/);
   assert.match(session, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
   const deleteHandler = session.split("export async function DELETE")[1] ?? "";
   assert.match(deleteHandler, /!isAllowedBrowserOrigin\(request\.headers\.get\("origin"\)\)/);
