@@ -174,7 +174,7 @@ export async function listTasks(
 ): Promise<AgentTaskRecord[]> {
   validateActor(actor);
   // Keep a runtime guard for untyped callers while the public option type excludes platform ownership.
-  const requestedOwnerType: AgentTaskOwnerType | undefined = options.ownerType;
+  const requestedOwnerType: unknown = options.ownerType;
   if (requestedOwnerType === "platform") throw new Error("AINUN_PLATFORM_TASK_ACCESS_UNAVAILABLE");
   if (options.ownerId !== undefined) requireText(options.ownerId, "owner_id", 180);
 
