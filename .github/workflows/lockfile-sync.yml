@@ -1,4 +1,4 @@
-name: Synchronize npm lockfile
+name: Verify npm lockfile synchronization
 
 on:
   push:
@@ -6,43 +6,32 @@ on:
       - build/b3-application-foundation
     paths:
       - package.json
+      - package-lock.json
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: lockfile-${{ github.ref }}
-  cancel-in-progress: false
+  group: lockfile-check-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lockfile:
-    name: Generate and commit package lock
+    name: Verify package lock without writing to repository
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Check out build branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
 
-      - name: Generate deterministic npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Commit lockfile when changed
-        shell: bash
+      - name: Verify deterministic lockfile
         run: |
           set -euo pipefail
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already synchronized."
-            exit 0
-          fi
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore(deps): synchronize npm lockfile"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package-lock.json
