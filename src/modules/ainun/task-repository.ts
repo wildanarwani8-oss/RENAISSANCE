@@ -173,7 +173,9 @@ export async function listTasks(
   options: ListAgentTasksOptions = {},
 ): Promise<AgentTaskRecord[]> {
   validateActor(actor);
-  if (options.ownerType === "platform") throw new Error("AINUN_PLATFORM_TASK_ACCESS_UNAVAILABLE");
+  // Keep a runtime guard for untyped callers while the public option type excludes platform ownership.
+  const requestedOwnerType: AgentTaskOwnerType | undefined = options.ownerType;
+  if (requestedOwnerType === "platform") throw new Error("AINUN_PLATFORM_TASK_ACCESS_UNAVAILABLE");
   if (options.ownerId !== undefined) requireText(options.ownerId, "owner_id", 180);
 
   const limit = options.limit ?? 50;
