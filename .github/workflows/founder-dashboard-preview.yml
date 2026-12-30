@@ -58,15 +58,23 @@ jobs:
           const mode = document.querySelector('#mode');
           const language = document.querySelector('#language');
           assert.equal(theme.options.length, 3, 'three official themes must be available');
-          assert.equal(language.options.length, 10, 'ten language options must be available');
+          assert.equal(language.options.length, 13, 'ten global languages plus three Sundanese speech levels must be available');
           assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
           assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
+          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Learning');
 
           theme.value = 'cosmic';
           theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
           assert.equal(document.documentElement.dataset.theme, 'cosmic');
           mode.click();
           assert.equal(document.documentElement.dataset.mode, 'light');
+          language.value = 'su-x-loma';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.lang, 'su-x-loma');
+          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Cordova');
+          assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'su-x-loma');
           language.value = 'ja';
           language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
           assert.equal(document.documentElement.lang, 'ja');
@@ -80,7 +88,7 @@ jobs:
           document.querySelector('[data-action="learning"]').click();
           assert.equal(document.documentElement.dataset.view, 'learning');
           assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
-          console.log('PASS: 3 themes, 2 modes, 10 languages, local preference persistence, and navigation interactions.');
+          console.log('PASS: 3 themes, 2 modes, 13 language choices including three Sundanese speech levels, local preference persistence, and navigation interactions.');
           dom.window.close();
           NODE
       - name: Verify standalone preview has no backend dependency
