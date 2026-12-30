@@ -1,0 +1,328 @@
+openapi: 3.1.0
+info:
+  title: RENAISSANCE Personal Edition API
+  version: 0.1.0
+  description: >
+    Founder-only, provider-neutral API contract shared by Web and Android.
+    This document defines interfaces, not implementation or provider selection.
+servers:
+  - url: https://{host}/api/v1
+    description: Deployment-specific API origin
+    variables:
+      host:
+        default: api.example.invalid
+tags:
+  - name: System
+  - name: Bootstrap
+  - name: Authentication
+  - name: Devices
+  - name: Sync
+  - name: Files
+  - name: Control Center
+paths:
+  /system/health:
+    get:
+      tags: [System]
+      operationId: getSystemHealth
+      summary: Read service health
+      security: []
+      responses:
+        '200':
+          description: Health status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '503':
+          $ref: '#/components/responses/ApiError'
+  /bootstrap:
+    post:
+      tags: [Bootstrap]
+      operationId: bootstrapFounder
+      summary: Enroll the single Founder account
+      description: One-time protected bootstrap. Public registration and multi-user enrollment are not supported. The bootstrap token is single-use and must never be logged or persisted in client storage.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/FounderBootstrapRequest'
+      responses:
+        '201':
+          description: Founder enrollment initialized
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/FounderBootstrapResult'
+        '400':
+          $ref: '#/components/responses/ApiError'
+        '409':
+          $ref: '#/components/responses/ApiError'
+  /auth/passkeys/authentication/options:
+    post:
+      tags: [Authentication]
+      operationId: createPasskeyAuthenticationOptions
+      summary: Create a passkey authentication challenge
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/PasskeyOptionsRequest'
+      responses:
+        '200':
+          description: WebAuthn request options
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/PasskeyOptionsResult'
+        '400':
+          $ref: '#/components/responses/ApiError'
+  /auth/passkeys/authentication/verify:
+    post:
+      tags: [Authentication]
+      operationId: verifyPasskeyAuthentication
+      summary: Verify a passkey assertion and establish a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challengeId, credential]
+              properties:
+                challengeId:
+                  type: string
+                  minLength: 16
+                credential:
+                  type: object
+                  description: WebAuthn PublicKeyCredential assertion response.
+      responses:
+        '200':
+          description: Authenticated session established
+          headers:
+            Set-Cookie:
+              description: Web session cookie; Secure, HttpOnly, SameSite policy required.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [founderId, deviceId, expiresAt]
+                properties:
+                  founderId:
+                    $ref: './schemas/common.schema.json#/$defs/Uuid'
+                  deviceId:
+                    $ref: './schemas/common.schema.json#/$defs/Uuid'
+                  expiresAt:
+                    $ref: './schemas/common.schema.json#/$defs/UtcTimestamp'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /devices:
+    get:
+      tags: [Devices]
+      operationId: listDevices
+      summary: List Founder devices
+      security:
+        - FounderSession: []
+      responses:
+        '200':
+          description: Registered devices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: './schemas/resources.schema.json#/$defs/Device'
+        '401':
+          $ref: '#/components/responses/ApiError'
+    post:
+      tags: [Devices]
+      operationId: registerDevice
+      summary: Register an authenticated client device
+      security:
+        - FounderSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/DeviceRegistration'
+      responses:
+        '201':
+          description: Device registered
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/Device'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /sync/push:
+    post:
+      tags: [Sync]
+      operationId: pushSyncOperations
+      summary: Submit durable client operations
+      description: The server must atomically persist each accepted mutation, its new authoritative version, change-log entry, and idempotency result before acknowledging it. Repeated operation IDs must not apply a mutation twice.
+      security:
+        - FounderSession: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/SyncPushRequest'
+      responses:
+        '200':
+          description: Per-operation results
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/SyncPushResult'
+        '409':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /sync/pull:
+    get:
+      tags: [Sync]
+      operationId: pullSyncChanges
+      summary: Pull changes after an opaque cursor
+      security:
+        - FounderSession: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            $ref: './schemas/common.schema.json#/$defs/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            $ref: './schemas/common.schema.json#/$defs/PageSize'
+      responses:
+        '200':
+          description: Change page and next cursor
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/SyncPullResult'
+        '410':
+          $ref: '#/components/responses/ApiError'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /files:
+    post:
+      tags: [Files]
+      operationId: createFileMetadata
+      summary: Create file metadata before upload
+      security:
+        - FounderSession: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/FileMetadata'
+      responses:
+        '201':
+          description: File metadata created
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/FileMetadata'
+        '401':
+          $ref: '#/components/responses/ApiError'
+  /files/{fileId}/upload-complete:
+    post:
+      tags: [Files]
+      operationId: completeFileUpload
+      summary: Confirm upload and request checksum verification
+      security:
+        - FounderSession: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            $ref: './schemas/common.schema.json#/$defs/Uuid'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './schemas/resources.schema.json#/$defs/UploadCompletionRequest'
+      responses:
+        '202':
+          description: Verification accepted; file is not available until checksum passes.
+        '409':
+          $ref: '#/components/responses/ApiError'
+  /control-center/overview:
+    get:
+      tags: [Control Center]
+      operationId: getControlCenterOverview
+      summary: Read Founder-only Control Center overview
+      description: Internal Founder-only operation. Critical recovery, database promotion, destructive actions, and credential rotation require reauthentication and explicit Founder confirmation.
+      security:
+        - FounderSession: []
+      responses:
+        '200':
+          description: Control Center overview
+          content:
+            application/json:
+              schema:
+                $ref: './schemas/resources.schema.json#/$defs/ControlCenterOverview'
+        '401':
+          $ref: '#/components/responses/ApiError'
+        '403':
+          $ref: '#/components/responses/ApiError'
+components:
+  securitySchemes:
+    FounderSession:
+      type: apiKey
+      in: cookie
+      name: renaissance_session
+      description: Server-managed session. Android uses equivalent protected platform credential/session transport; raw long-lived secrets must not be logged.
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema:
+        $ref: './schemas/common.schema.json#/$defs/RequestId'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: './schemas/common.schema.json#/$defs/IdempotencyKey'
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, checkedAt]
+      properties:
+        status:
+          $ref: './schemas/common.schema.json#/$defs/HealthState'
+        checkedAt:
+          $ref: './schemas/common.schema.json#/$defs/UtcTimestamp'
+  responses:
+    ApiError:
+      description: Standard API error
+      content:
+        application/json:
+          schema:
+            $ref: './schemas/errors.schema.json'
