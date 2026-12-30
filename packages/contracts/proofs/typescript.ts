@@ -32,6 +32,9 @@ const syncChange: SyncChange = {
   payload: { title: "Revised draft", metadata: { reviewed: true }, tags: ["local", "synced"] },
 };
 
+// @ts-expect-error SyncChange.operation is restricted to the shared wire enum.
+const invalidSyncChange: SyncChange = { ...syncChange, operation: "merge" };
+
 const passkeyRequest: PasskeyRequest = {
   challengeId: "challenge-1234567890",
   credential: {
@@ -55,6 +58,6 @@ export function runTypeScriptParityProof(): void {
   if (JSON.stringify(roundTrip(syncChange)) !== JSON.stringify(syncChange)) throw new Error("SyncChange round-trip failed");
   if (JSON.stringify(roundTrip(passkeyRequest)) !== JSON.stringify(passkeyRequest)) throw new Error("WebAuthn credential object round-trip failed");
   if (JSON.stringify(roundTrip(passkeyOptions)) !== JSON.stringify(passkeyOptions)) throw new Error("WebAuthn options object round-trip failed");
-  void missingLastSeenAt;
+  void missingLastSeenAt;\n  void invalidSyncChange;
   console.log("TypeScript typed parity proof passed: required-nullable Device, SyncChange, WebAuthn request/options.");
 }
