@@ -15,9 +15,21 @@
       "type": "object", "additionalProperties": false, "required": ["deviceId"],
       "properties": { "deviceId": { "type": "string", "format": "uuid" } }
     },
+    "WebAuthnJsonObject": {
+      "type": "object",
+      "description": "Structured WebAuthn JSON object. Preserve nested objects, arrays, booleans, strings, numbers, and null values without coercion.",
+      "additionalProperties": true
+    },
     "PasskeyOptionsResult": {
       "type": "object", "additionalProperties": false, "required": ["challengeId", "publicKey"],
-      "properties": { "challengeId": { "type": "string", "minLength": 16 }, "publicKey": { "type": "object", "description": "WebAuthn creation or request options; platform adapters preserve the standard structure." } }
+      "properties": { "challengeId": { "type": "string", "minLength": 16 }, "publicKey": { "$ref": "#/$defs/WebAuthnJsonObject" } }
+    },
+    "PasskeyAuthenticationVerifyRequest": {
+      "type": "object", "additionalProperties": false, "required": ["challengeId", "credential"],
+      "properties": {
+        "challengeId": { "type": "string", "minLength": 16 },
+        "credential": { "$ref": "#/$defs/WebAuthnJsonObject" }
+      }
     },
     "DeviceRegistration": {
       "type": "object", "additionalProperties": false, "required": ["deviceName", "platform", "clientVersion"],
@@ -69,9 +81,22 @@
       "type": "object", "additionalProperties": false, "required": ["results"],
       "properties": { "results": { "type": "array", "items": { "$ref": "#/$defs/SyncOperationResult" } } }
     },
+    "SyncChange": {
+      "type": "object", "additionalProperties": false,
+      "required": ["changeId", "entityType", "entityId", "version", "operation", "changedAt", "payload"],
+      "properties": {
+        "changeId": { "type": "string", "format": "uuid" },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "entityId": { "type": "string", "format": "uuid" },
+        "version": { "type": "integer", "minimum": 1 },
+        "operation": { "type": "string", "enum": ["create", "update", "delete"] },
+        "changedAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "payload": {}
+      }
+    },
     "SyncPullResult": {
       "type": "object", "additionalProperties": false, "required": ["changes", "hasMore"],
-      "properties": { "changes": { "type": "array", "items": { "type": "object" } }, "nextCursor": { "type": "string", "minLength": 1, "maxLength": 2048 }, "hasMore": { "type": "boolean" } }
+      "properties": { "changes": { "type": "array", "items": { "$ref": "#/$defs/SyncChange" } }, "nextCursor": { "type": "string", "minLength": 1, "maxLength": 2048 }, "hasMore": { "type": "boolean" } }
     },
     "ConflictResolutionRequest": {
       "type": "object", "additionalProperties": false, "required": ["resolution", "expectedServerVersion"],
