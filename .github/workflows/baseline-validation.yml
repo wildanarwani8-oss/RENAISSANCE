@@ -203,6 +203,7 @@ jobs:
           import org.openapitools.client.models.ListDevices200ResponseItemsInner
           import org.openapitools.client.models.SyncChange
           import org.openapitools.client.models.PasskeyOptionsResult
+          import org.openapitools.client.models.PasskeyAuthenticationVerifyRequest
           import java.io.File
           fun fixture(root: File, id: String): JsonElement =
               jsonObject(root, "packages/contracts/fixtures/golden/core.json")["fixtures"]!!.jsonArray
@@ -241,7 +242,12 @@ jobs:
               check(json.encodeToJsonElement(PasskeyOptionsResult.serializer(), passkeyOptions) == passkeyValue) {
                   "Generated WebAuthn options model changed nested JSON values"
               }
-              println("Kotlin typed parity passed: required-nullable Device, SyncChange and nested WebAuthn JSON.")
+              val credentialValue = fixture(root, "passkey.verify.nested-credential")
+              val credential = json.decodeFromJsonElement<PasskeyAuthenticationVerifyRequest>(credentialValue)
+              check(json.encodeToJsonElement(PasskeyAuthenticationVerifyRequest.serializer(), credential) == credentialValue) {
+                  "Generated WebAuthn credential model changed nested JSON values"
+              }
+              println("Kotlin typed parity passed: required-nullable Device, SyncChange and WebAuthn request/options.")
           }
           KOTLIN
           curl --fail --silent --show-error --location https://services.gradle.org/distributions/gradle-8.13-bin.zip --output "$RUNNER_TEMP/gradle.zip"
