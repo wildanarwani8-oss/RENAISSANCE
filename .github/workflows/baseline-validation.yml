@@ -159,7 +159,10 @@ jobs:
           npm install --no-save --no-package-lock openapi-typescript@7.13.0 typescript@5.9.3
           mkdir -p "$RUNNER_TEMP/contract-proof/typescript"
           npx --no-install openapi-typescript packages/contracts/openapi.yaml --output "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
-          npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --moduleResolution bundler --module ESNext "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          cp packages/contracts/proofs/typescript.ts "$RUNNER_TEMP/contract-proof/typescript/typescript.ts"
+          cd "$RUNNER_TEMP/contract-proof/typescript"
+          npx --no-install tsc --strict --skipLibCheck --target ES2022 --moduleResolution node --module commonjs --outDir js contracts.ts typescript.ts
+          node -e "require('./js/typescript.js').runTypeScriptParityProof()"
           test -s "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
       - uses: actions/setup-java@v4
         with:
@@ -198,7 +201,14 @@ jobs:
           import kotlinx.serialization.MissingFieldException
           import kotlinx.serialization.json.*
           import org.openapitools.client.models.ListDevices200ResponseItemsInner
+          import org.openapitools.client.models.SyncChange
+          import org.openapitools.client.models.PasskeyOptionsResult
           import java.io.File
+          fun fixture(root: File, id: String): JsonElement =
+              jsonObject(root, "packages/contracts/fixtures/golden/core.json")["fixtures"]!!.jsonArray
+                  .single { it.jsonObject["id"]!!.jsonPrimitive.content == id }.jsonObject["value"]!!
+          fun jsonObject(root: File, path: String): JsonObject =
+              Json.parseToJsonElement(File(root, path).readText()).jsonObject
           fun main() {
               val json = Json { explicitNulls = true }
               val root = File(System.getenv("GITHUB_WORKSPACE"))
@@ -208,10 +218,7 @@ jobs:
                   val roundTrip = json.parseToJsonElement(json.encodeToString(JsonElement.serializer(), original))
                   check(original == roundTrip) { "Kotlin JSON round-trip changed fixture: $path" }
               }
-              val golden = json.parseToJsonElement(File(root, "packages/contracts/fixtures/golden/core.json").readText()).jsonObject
-              val deviceValue = golden["fixtures"]!!.jsonArray
-                  .single { it.jsonObject["id"]!!.jsonPrimitive.content == "common.null-versus-absent" }
-                  .jsonObject["value"]!!
+              val deviceValue = fixture(root, "common.null-versus-absent")
               val device = json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(deviceValue)
               val encodedDevice = json.encodeToJsonElement(ListDevices200ResponseItemsInner.serializer(), device).jsonObject
               check("lastSeenAt" in encodedDevice && encodedDevice["lastSeenAt"] == JsonNull) {
@@ -221,8 +228,20 @@ jobs:
               val absentRejected = runCatching {
                   json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(JsonObject(absentDevice))
               }.exceptionOrNull() is MissingFieldException
-              check(absentRejected) { "Generated Device model accepted absent lastSeenAt; presence semantics are not enforced" }
-              println("Kotlin typed Device round-trip preserves explicit null and rejects absent lastSeenAt.")
+              check(absentRejected) { "Generated Device model accepted absent lastSeenAt" }
+
+              val syncValue = fixture(root, "sync.change.updated")
+              val syncChange = json.decodeFromJsonElement<SyncChange>(syncValue)
+              check(json.encodeToJsonElement(SyncChange.serializer(), syncChange) == syncValue) {
+                  "Generated SyncChange model changed the shared golden fixture"
+              }
+
+              val passkeyValue = fixture(root, "passkey.options.nested-json")
+              val passkeyOptions = json.decodeFromJsonElement<PasskeyOptionsResult>(passkeyValue)
+              check(json.encodeToJsonElement(PasskeyOptionsResult.serializer(), passkeyOptions) == passkeyValue) {
+                  "Generated WebAuthn options model changed nested JSON values"
+              }
+              println("Kotlin typed parity passed: required-nullable Device, SyncChange and nested WebAuthn JSON.")
           }
           KOTLIN
           curl --fail --silent --show-error --location https://services.gradle.org/distributions/gradle-8.13-bin.zip --output "$RUNNER_TEMP/gradle.zip"
