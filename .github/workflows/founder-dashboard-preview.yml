@@ -61,7 +61,7 @@ jobs:
           assert.equal(language.options.length, 13, 'ten global languages plus three Sundanese speech levels must be available');
           assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
           assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
-          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Cordova');
           assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Learning');
 
           theme.value = 'cosmic';
