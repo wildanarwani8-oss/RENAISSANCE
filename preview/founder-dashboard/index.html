@@ -82,7 +82,7 @@ function notify(message){notice.textContent=message;notice.classList.add('show')
 function persist(){try{localStorage.setItem('renaissance-ui-preferences',JSON.stringify({theme:html.dataset.theme,mode:html.dataset.mode,language:currentLang}))}catch{}}
 function applyTheme(value){html.dataset.theme=value;theme.value=value;persist();notify(t('themeChanged'))}
 function applyMode(value){html.dataset.mode=value;mode.textContent=value==='dark'?'☼':'☾';mode.setAttribute('aria-label',value==='dark'?'Switch to light mode':'Switch to dark mode');persist()}
-function applyLanguage(value){currentLang=value;language.value=value;html.lang=value;html.dir=value==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i18n]').forEach(el=>{const value=t(el.dataset.i18n);if(value.includes('<em>'))el.innerHTML=value;else el.textContent=value});persist()}
+function applyLanguage(value){currentLang=value;language.value=value;html.lang=value;html.dir=value==='ar'?'rtl':'ltr';document.querySelectorAll('[data-i18n]').forEach(el=>{const value=t(el.dataset.i18n);if(value.includes('<em>'))el.innerHTML=value;else el.textContent=value});persist();if(html.dataset.view&&html.dataset.view!=='home')setView(html.dataset.view)}
 theme.addEventListener('change',()=>applyTheme(theme.value));
 mode.addEventListener('click',()=>{const next=html.dataset.mode==='dark'?'light':'dark';applyMode(next);notify(t(next==='dark'?'modeDark':'modeLight'))});
 language.addEventListener('change',()=>{applyLanguage(language.value);notify(t('notice'))});
