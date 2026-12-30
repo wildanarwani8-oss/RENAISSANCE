@@ -1,0 +1,68 @@
+{
+  "manifestVersion": 1,
+  "contractSource": "packages/contracts/openapi.yaml",
+  "sharedFixtures": [
+    "packages/contracts/fixtures/golden/core.json",
+    "packages/contracts/fixtures/invalid/core.json"
+  ],
+  "generation": {
+    "mode": "models-only",
+    "reproducibility": {
+      "pinGeneratorVersions": true,
+      "pinOptions": true,
+      "noGenerationTimestamp": true,
+      "lineEndings": "LF",
+      "encoding": "UTF-8",
+      "staging": "runner-temporary-directory",
+      "commitGeneratedSources": false,
+      "generatedSourcesIntroducedIn": "BUILD-34B"
+    },
+    "typescript": {
+      "generator": "openapi-typescript",
+      "version": "7.13.0",
+      "runtimeLanguage": "TypeScript",
+      "compilerVersion": "5.9.3",
+      "output": "packages/contracts/generated/typescript/contracts.ts",
+      "command": "openapi-typescript packages/contracts/openapi.yaml --output <output>",
+      "handwrittenAdapterBoundary": "src/shared/api/",
+      "generatedFilesAreReadOnly": true
+    },
+    "kotlin": {
+      "generator": "openapi-generator",
+      "version": "7.29.0",
+      "distribution": "openapitools/openapi-generator-cli:v7.29.0",
+      "language": "kotlin",
+      "library": "multiplatform",
+      "modelPackage": "id.renaissance.app.core.network.generated",
+      "output": "apps/android/app/src/main/java/id/renaissance/app/core/network/generated/",
+      "options": {
+        "globalProperty": "models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false",
+        "additionalProperties": "dateLibrary=string,enumPropertyNaming=UPPERCASE,modelPackage=id.renaissance.app.core.network.generated",
+        "typeMappings": "AnyType=JsonElement",
+        "importMappings": "JsonElement=kotlinx.serialization.json.JsonElement"
+      },
+      "serializer": "kotlinx.serialization",
+      "androidNamespace": "id.renaissance.app",
+      "generatedFilesAreReadOnly": true
+    }
+  },
+  "ci": {
+    "workflow": ".github/workflows/baseline-validation.yml",
+    "permissions": "contents:read",
+    "generationStaging": "RUNNER_TEMP",
+    "build34a": {
+      "checks": [
+        "manifest schema and required fields",
+        "generator versions and options match the pinned proof pipeline",
+        "target namespaces do not collide with handwritten adapters"
+      ]
+    },
+    "build34bDriftCheck": {
+      "status": "planned",
+      "method": "regenerate both outputs in a clean temporary directory and compare byte-for-byte with committed generated sources",
+      "failOnDifference": true,
+      "noAutoFormatting": true,
+      "noAutoCommit": true
+    }
+  }
+}
