@@ -49,6 +49,7 @@ jobs:
             "CONTRIBUTING.md"
             "packages/contracts/README.md"
             "packages/contracts/openapi.yaml"
+            "packages/contracts/generator-manifest.json"
             "packages/contracts/schemas/common.schema.json"
             "packages/contracts/schemas/errors.schema.json"
             "packages/contracts/schemas/resources.schema.json"
@@ -59,7 +60,43 @@ jobs:
           for path in "${required_files[@]}"; do
             test -s "$path" || { echo "::error::Missing or empty baseline file: $path"; exit 1; }
           done
-          echo "Baseline documentation and BUILD-28 contract files are present."
+          echo "Baseline documentation and contract files are present."
+
+      - name: Validate pinned client generator manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('packages/contracts/generator-manifest.json', 'utf8'));
+          const workflow = fs.readFileSync('.github/workflows/baseline-validation.yml', 'utf8');
+          const required = [
+            manifest.contractSource,
+            manifest.generation.typescript.output,
+            manifest.generation.kotlin.output,
+            manifest.ci.workflow
+          ];
+          for (const path of required) {
+            if (typeof path !== 'string' || !path.length) throw new Error('Manifest contains an empty path.');
+          }
+          if (manifest.manifestVersion !== 1) throw new Error('Unsupported generator manifest version.');
+          if (manifest.generation.typescript.version !== '7.13.0' ||
+              manifest.generation.kotlin.version !== '7.29.0') {
+            throw new Error('Generator versions differ from the BUILD-34A pinned baseline.');
+          }
+          if (manifest.generation.kotlin.modelPackage !== 'id.renaissance.app.core.network.generated' ||
+              manifest.generation.kotlin.androidNamespace !== 'id.renaissance.app') {
+            throw new Error('Kotlin generated package no longer matches the approved Android namespace.');
+          }
+          if (!workflow.includes('openapi-typescript@' + manifest.generation.typescript.version) ||
+              !workflow.includes('openapitools/openapi-generator-cli:v' + manifest.generation.kotlin.version)) {
+            throw new Error('Workflow generator versions drifted from generator-manifest.json.');
+          }
+          if (manifest.ci.build34bDriftCheck.status !== 'planned') {
+            throw new Error('BUILD-34B drift check status must remain planned until generated sources are committed.');
+          }
+          console.log('Generator manifest: PASS (pinned versions, target paths and Android namespace).');
+          NODE
 
       - name: Install ephemeral contract validators
         run: npm install --no-save --no-package-lock ajv@8.21.0 ajv-formats@3.0.1 @redocly/cli@2.99.0
