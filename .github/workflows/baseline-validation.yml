@@ -30,7 +30,7 @@ jobs:
   baseline-contract-validation:
     name: Baseline structure and contract checks
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -61,63 +61,80 @@ jobs:
           done
           echo "Baseline documentation and BUILD-28 contract files are present."
 
-      - name: Validate JSON syntax, schema dialects, and local references
+      - name: Install ephemeral contract validators
+        run: npm install --no-save --no-package-lock ajv@8.21.0 ajv-formats@3.0.1 @redocly/cli@2.99.0
+
+      - name: Lint OpenAPI 3.1 and resolve references
+        run: npx --no-install redocly lint packages/contracts/openapi.yaml
+
+      - name: Meta-validate JSON Schemas and execute golden fixtures
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=commonjs <<'NODE'
+          node <<'NODE'
           const fs = require('node:fs');
           const path = require('node:path');
+          const Ajv2020 = require('ajv/dist/2020').default;
+          const addFormats = require('ajv-formats');
 
-          const schemaDir = 'packages/contracts/schemas';
-          const schemaFiles = fs.readdirSync(schemaDir)
-            .filter((name) => name.endsWith('.schema.json'))
-            .map((name) => path.join(schemaDir, name));
+          const root = 'packages/contracts';
+          const manifestPath = path.join(root, 'fixtures/manifests/fixture-index.json');
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          const ajv = new Ajv2020({ allErrors: true, strict: true });
+          addFormats(ajv);
 
-          if (schemaFiles.length === 0) throw new Error('No JSON Schema files found.');
-
-          for (const file of schemaFiles) {
+          const schemas = {};
+          for (const [name, relativePath] of Object.entries(manifest.schemaFiles)) {
+            const file = path.resolve(path.dirname(manifestPath), relativePath);
             const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
             if (schema.$schema !== 'https://json-schema.org/draft/2020-12/schema') {
-              throw new Error(`${file}: expected JSON Schema Draft 2020-12.`);
+              throw new Error(`${file}: expected Draft 2020-12.`);
             }
-            if (typeof schema.$id !== 'string' || !schema.$id.startsWith('https://')) {
+            if (!schema.$id || !schema.$id.startsWith('https://')) {
               throw new Error(`${file}: stable HTTPS $id is required.`);
             }
+            ajv.addSchema(schema);
+            schemas[name] = schema;
           }
 
-          const manifestPath = 'packages/contracts/fixtures/manifests/fixture-index.json';
-          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-          for (const relativePath of [
-            ...Object.values(manifest.schemaFiles),
-            ...manifest.fixtureFiles.map((fixture) => fixture.path),
-          ]) {
-            const resolved = path.resolve(path.dirname(manifestPath), relativePath);
-            if (!fs.existsSync(resolved)) throw new Error(`Manifest target does not exist: ${relativePath}`);
-            JSON.parse(fs.readFileSync(resolved, 'utf8'));
-          }
+          let validCount = 0;
+          let invalidCount = 0;
+          for (const fixtureGroup of manifest.fixtureFiles) {
+            const file = path.resolve(path.dirname(manifestPath), fixtureGroup.path);
+            const document = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (!Array.isArray(document.fixtures) || document.fixtures.length === 0) {
+              throw new Error(`${file}: fixture list must be non-empty.`);
+            }
 
-          const openapi = fs.readFileSync('packages/contracts/openapi.yaml', 'utf8');
-          if (!/^openapi:\s*3\.1\.\d+/m.test(openapi)) throw new Error('OpenAPI 3.1 declaration missing.');
-          const refs = [...openapi.matchAll(/\$ref:\s*['"]?([^'"\s]+)['"]?/g)].map((match) => match[1]);
-          for (const ref of refs) {
-            if (ref.startsWith('#/')) continue;
-            const target = ref.split('#')[0];
-            if (!fs.existsSync(path.resolve('packages/contracts', target))) {
-              throw new Error(`OpenAPI external reference does not exist: ${ref}`);
+            for (const fixture of document.fixtures) {
+              const [schemaName, fragment] = fixture.schema.split('#');
+              const schema = schemas[schemaName];
+              if (!schema) throw new Error(`${fixture.id}: unknown schema ${schemaName}.`);
+              let target = schema;
+              if (fragment) {
+                const parts = fragment.replace(/^\//, '').split('/');
+                for (const part of parts) target = target?.[part.replace(/~1/g, '/').replace(/~0/g, '~')];
+              }
+              if (!target) throw new Error(`${fixture.id}: schema target not found.`);
+              const validate = ajv.compile(target);
+              const valid = validate(fixture.value);
+
+              if (fixtureGroup.expectedOutcome === 'all_valid' && !valid) {
+                throw new Error(`${fixture.id}: expected valid; ${JSON.stringify(validate.errors)}`);
+              }
+              if (fixtureGroup.expectedOutcome === 'all_invalid' && valid) {
+                throw new Error(`${fixture.id}: expected invalid but validation passed.`);
+              }
+              if (fixtureGroup.expectedOutcome === 'all_valid') validCount++;
+              else if (fixtureGroup.expectedOutcome === 'all_invalid') invalidCount++;
+              else throw new Error(`Unsupported fixture outcome: ${fixtureGroup.expectedOutcome}`);
             }
           }
 
-          for (const fixture of manifest.fixtureFiles) {
-            if (!['all_valid', 'all_invalid'].includes(fixture.expectedOutcome)) {
-              throw new Error(`Unsupported fixture expectation: ${fixture.expectedOutcome}`);
-            }
-          }
-          console.log(`Validated ${schemaFiles.length} JSON Schemas, ${refs.length} OpenAPI references, and ${manifest.fixtureFiles.length} fixture files.`);
+          console.log(`JSON Schema Draft 2020-12 meta-validation: PASS (${Object.keys(schemas).length} schemas)`);
+          console.log(`Golden fixtures accepted: ${validCount}`);
+          console.log(`Invalid fixtures rejected: ${invalidCount}`);
           NODE
-
-      - name: Parse OpenAPI YAML
-        run: ruby -e 'require "yaml"; YAML.load_file("packages/contracts/openapi.yaml"); puts "OpenAPI YAML syntax parsed."'
 
       - name: Verify validation workflow permissions
         shell: bash
