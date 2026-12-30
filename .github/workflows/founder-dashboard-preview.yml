@@ -54,8 +54,6 @@ jobs:
           assert.ok(html.includes('@media(max-width:420px)') && html.includes('grid-template-columns:1fr'), 'narrow mobile spaces must use one column');
           assert.match(html, /data-i18n="learning">Cordova<\/span>/, 'static navigation fallback must say Learning before JavaScript runs');
           assert.match(html, /data-i18n="card2">Cordova<\/h3>/, 'static Learning card fallback must be present before JavaScript runs');
-          assert.match(html, /data-i18n="learning">Cordova<\\/span>/, 'Cordova must be the visible navigation label.');
-          assert.match(html, /data-i18n="card2">Cordova<\\/h3>/, 'Cordova must be the visible space-card label.');
           assert.match(html, /renaissance-ui-preferences/);
           const virtualConsole = new VirtualConsole();
           const errors = [];
@@ -70,7 +68,7 @@ jobs:
           assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
           assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
           assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Cordova');
-          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Cordova');
 
           theme.value = 'cosmic';
           theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
@@ -80,8 +78,8 @@ jobs:
           language.value = 'su-x-loma';
           language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
           assert.equal(document.documentElement.lang, 'su-x-loma');
-          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Learning');
-          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Cordova');
           assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'su-x-loma');
           language.value = 'ja';
           language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
