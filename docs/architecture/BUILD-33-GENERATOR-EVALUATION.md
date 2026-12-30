@@ -1,6 +1,6 @@
 # BUILD-33 — TypeScript/Kotlin Generator Evaluation
 
-**Status:** PARTIALLY_VERIFIED  
+**Status:** BUILD-33A VERIFIED_FOR_TESTED_SURFACE  
 **Evaluated revision:** `fd56faebf40e9e391302221c315fc98ff68f4414`  
 **Branch:** `rebuild/personal-edition-baseline`  
 **Evidence:** GitHub Actions run [#23](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52722768275), artifact `contract-generator-proof-23`.
@@ -34,37 +34,43 @@ Do not treat generated models as production-ready client SDKs until the gaps in 
 - Open-ended sync payloads map to TypeScript `unknown` and Kotlin `JsonElement?`, which is a suitable provider-neutral representation for arbitrary JSON values.
 - The TypeScript and Kotlin outputs are generated from the same OpenAPI document, but this is not equivalent to proving semantic parity for every schema.
 
-## 4. Findings requiring correction before SDK adoption
+## 4. BUILD-33A resolution evidence
 
-### F-33-01 — Open object schemas generate incorrect Kotlin scalar types
+### F-33-01 — WebAuthn object type alignment
 
-**Severity:** HIGH  
-**Evidence:** OpenAPI currently describes passkey `publicKey` and `credential` as generic `type: object` values. Generated Kotlin artifact represents both as `kotlin.String`, while TypeScript represents them as object-shaped values. This is a cross-language type mismatch.
+**Status:** RESOLVED — verified by run #49.
 
-**Recommendation:** Define explicit reusable WebAuthn JSON schemas or a deliberate generator mapping to `JsonElement`. Do not silently accept the generated Kotlin String model.
+`PasskeyOptionsResult.publicKey` and `PasskeyAuthenticationVerifyRequest.credential` now reference `WebAuthnJsonObject`, an open JSON object schema. Generated Kotlin types are `Map<String, JsonElement>`, not `String`. Typed Kotlin round-trip tests preserve nested objects, arrays, booleans, and strings for both request and options fixtures. TypeScript strict compilation and JSON round-trip proof also pass.
 
-### F-33-02 — Sync pull changes are underspecified and diverge
+### F-33-02 — Typed sync change model
 
-**Severity:** HIGH  
-**Evidence:** `SyncPullResult.changes` is an array of generic objects with no properties. TypeScript generates `Record<string, never>[]`; Kotlin generates `List<String>`. Neither is an adequate shared domain model for sync change records.
+**Status:** RESOLVED — verified by run #49.
 
-**Recommendation:** Define a concrete `SyncChange` schema with stable fields (for example change ID, entity type/ID, version, operation, timestamp, and payload), then reference it from `SyncPullResult.changes`.
+`SyncPullResult.changes` now references `SyncChange`, requiring `changeId`, `entityType`, `entityId`, `version`, `operation`, `changedAt`, and `payload`. Generated Kotlin uses a typed operation enum and `JsonElement?` payload. The TypeScript typed proof compiles the same wire model. Golden and invalid fixtures exercise valid and invalid operation values.
 
-### F-33-03 — Required cross-language semantic parity suite is not implemented
+### F-33-03 — Cross-language parity tests
 
-**Severity:** MEDIUM  
-**Evidence:** Fixture manifest declares TypeScript/Kotlin round-trip, semantic equivalence, nullable/absent, enum/union, UUID and timestamp parity checks. Run #23 tests generic JSON round-trip plus one typed Kotlin nullable/absent case; it does not execute the full declared matrix or a TypeScript typed decoder.
+**Status:** RESOLVED FOR TESTED SURFACE — verified by run #49.
 
-**Recommendation:** Turn each declared parity check into executable typed tests for both languages. Compare normalized JSON outputs and rejection behavior using the same golden/invalid fixtures.
+- TypeScript generated types strict-compile; typed proof checks required nullable Device, rejected missing field at compile time, SyncChange operation enum, and nested WebAuthn request/options objects.
+- Kotlin generated models compile; typed decode/encode checks cover Device explicit null and absent rejection, SyncChange typed round-trip and unknown-enum rejection, and nested WebAuthn request/options preservation.
+- Both platforms use matching canonical contract examples. JSON Schema fixture validation independently enforces UUID, UTC timestamp, and other schema constraints.
 
-### F-33-04 — Contract documentation status is stale
+**Limit:** TypeScript proof is compile-time typing plus JSON serialization round-trip, not a runtime schema decoder. Kotlin serialization tests are runtime typed decode/encode. Neither proves live server/client integration or cryptographic WebAuthn verification.
 
-**Severity:** LOW  
-**Evidence:** `packages/contracts/README.md` still states generator and fixture validation have not been run, while run #23 now provides successful evidence.
+### F-33-04 — Contract documentation status
 
-**Recommendation:** Update the status section after the contract gaps are fixed and the parity suite is genuinely complete. Do not mark parity complete based only on generator compilation.
+**Status:** RESOLVED — README and fixture manifest updated with run #49 evidence and tested-surface status.
 
-## 5. Recommended decision
+## 5. BUILD-33A CI evidence
+
+- Workflow run: [#49 — SUCCESS](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113)
+- Commit: `d2f67fc370e25119539d390d8e5a25891b214ecc`
+- Baseline job: OpenAPI lint PASS; 3 schemas PASS; 10 golden fixtures accepted; 6 invalid fixtures rejected; read-only permissions PASS.
+- Generator job: TypeScript typed parity proof PASS; Kotlin typed parity proof PASS; `BUILD SUCCESSFUL in 38s`.
+- Artifact: [contract-generator-proof-49.zip](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113/artifacts/18254525175), SHA-256 `e81fee37226bdd483ef0a8b628d47b8379b2566c5e1adac1d68ff90230e77872`.
+
+## 6. Recommended decision
 
 1. Keep the current OpenAPI + JSON Schema source-of-truth approach and pinned generator versions for the next proof.
 2. Do not adopt the generated Kotlin models for passkey or sync-pull integration yet.
@@ -72,6 +78,6 @@ Do not treat generated models as production-ready client SDKs until the gaps in 
 4. Add the full parity matrix in F-33-03, then rerun GitHub Actions.
 5. Only after those checks pass, mark the generator contract as VERIFIED for the tested surface.
 
-## 6. Scope and safety
+## 7. Scope and safety
 
-This evaluation is read-only against generated artifacts and existing contract sources. It does not change runtime code, select a backend/database provider, execute migrations, or alter Production. No merge or deployment is performed.
+This checkpoint changes only shared contract schemas, fixtures, proof tests, workflow validation, and architecture documentation. It does not change runtime application code, select a backend/database provider, execute migrations, or alter Production. No merge or deployment is performed.
