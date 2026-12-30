@@ -1,0 +1,19 @@
+# RENAISSANCE Founder Dashboard Preview
+
+A standalone, responsive, static preview of the LYCEUM | IX / RENAISSANCE Founder workspace.
+
+## Try the interface
+
+Open `index.html` in a browser or use the GitHub Pages preview after Pages is enabled for the repository.
+
+- **Themes:** Imperial Command, Cosmic Intelligence, and Neo-Classical.
+- **Appearance:** Dark and Light modes can be combined with any theme.
+- **Languages:** Indonesian, English, Spanish, French, German, Portuguese, Arabic, Japanese, Korean, and Simplified Chinese.
+- **Spaces:** Command Center, Learning, Faber Studio, Ludens Manuskrip, and Lebak Cawene.
+- **Preferences:** Theme, mode, and language are saved in the current browser.
+
+## Preview boundary
+
+This is a front-end interaction preview. It does not connect to authentication, databases, storage, AINUN Core, or cross-device synchronization. Preferences are stored locally in the browser and do not sync between devices.
+
+No application dependencies or build tools are required. The page is plain HTML, CSS, and JavaScript.
