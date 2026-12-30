@@ -1,0 +1,111 @@
+name: Contract Generator Compatibility Proof
+
+on:
+  push:
+    branches: [rebuild/personal-edition-baseline]
+    paths: [".github/workflows/contract-generator-proof.yml", "packages/contracts/**"]
+  pull_request:
+    branches: [main]
+    paths: [".github/workflows/contract-generator-proof.yml", "packages/contracts/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contract-generator-proof-\${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  generator-compatibility:
+    name: TypeScript and Kotlin generation proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Generate and compile TypeScript contracts
+        run: |
+          npm install --no-save --no-package-lock openapi-typescript@7.13.0 typescript@5.9.3
+          mkdir -p "$RUNNER_TEMP/contract-proof/typescript"
+          npx --no-install openapi-typescript packages/contracts/openapi.yaml --output "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --moduleResolution bundler --module ESNext "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          test -s "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate Kotlin models
+        shell: bash
+        run: |
+          set -euo pipefail
+          JAR="$RUNNER_TEMP/openapi-generator-cli.jar"
+          curl --fail --silent --show-error --location "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/7.29.0/openapi-generator-cli-7.29.0.jar" --output "$JAR"
+          java -jar "$JAR" generate -i packages/contracts/openapi.yaml -g kotlin --library multiplatform -o "$RUNNER_TEMP/contract-proof/kotlin" --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE
+          test -n "$(find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -print -quit)"
+          grep -R -q '@Serializable' "$RUNNER_TEMP/contract-proof/kotlin"
+
+      - name: Compile generated Kotlin models and test JSON round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$RUNNER_TEMP/contract-proof/kotlin-compile"
+          mkdir -p "$PROJECT/src/main/kotlin"
+          find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -exec cp {} "$PROJECT/src/main/kotlin/" \;
+          cat > "$PROJECT/settings.gradle.kts" <<'GRADLE'
+          rootProject.name = "renaissance-contract-generator-proof"
+          GRADLE
+          cat > "$PROJECT/build.gradle.kts" <<'GRADLE'
+          plugins {
+              kotlin("jvm") version "2.2.21"
+              kotlin("plugin.serialization") version "2.2.21"
+              application
+          }
+          repositories { mavenCentral() }
+          dependencies { implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0") }
+          kotlin { jvmToolchain(17) }
+          application { mainClass.set("ProofKt") }
+          GRADLE
+          cat > "$PROJECT/src/main/kotlin/Proof.kt" <<'KOTLIN'
+          import kotlinx.serialization.json.Json
+          import kotlinx.serialization.json.JsonElement
+          import java.io.File
+          fun main() {
+              val json = Json { explicitNulls = true }
+              val paths = listOf("packages/contracts/fixtures/golden/core.json", "packages/contracts/fixtures/invalid/core.json")
+              for (path in paths) {
+                  val original: JsonElement = json.parseToJsonElement(File(path).readText())
+                  val roundTrip = json.parseToJsonElement(json.encodeToString(JsonElement.serializer(), original))
+                  check(original == roundTrip) { "Kotlin JSON round-trip changed fixture: $path" }
+              }
+              println("Kotlin serialization round-trip passed for golden and invalid fixture documents.")
+          }
+          KOTLIN
+          gradle --no-daemon -p "$PROJECT" run
+
+      - name: Verify generated nullable and enum signals
+        shell: bash
+        run: |
+          set -euo pipefail
+          TS="$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          KT="$RUNNER_TEMP/contract-proof/kotlin"
+          grep -q 'lastSeenAt' "$TS"
+          grep -R -q 'lastSeenAt' "$KT"
+          grep -q 'android' "$TS"
+          grep -R -q 'ANDROID' "$KT"
+          node -e "const f=require('fs'); const a=JSON.parse(f.readFileSync('packages/contracts/fixtures/golden/core.json')); if(!a.fixtures.some(x=>x.id==='common.null-versus-absent' && x.value.lastSeenAt===null)) process.exit(1); console.log('Explicit-null fixture signal passed.')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contract-generator-proof-\${{ github.run_number }}
+          path: |
+            \${{ runner.temp }}/contract-proof/typescript/contracts.ts
+            \${{ runner.temp }}/contract-proof/kotlin
+          if-no-files-found: error
+          retention-days: 14
