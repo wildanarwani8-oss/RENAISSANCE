@@ -48,9 +48,11 @@ jobs:
           assert.match(html, /<title>RENAISSANCE — Founder Command Center<\/title>/);
           assert.match(html, /data-theme="imperial"/);
           assert.match(html, /data-mode="dark"/);
-          assert.match(html, /data-i18n="learning">Cordova<\/span>/, 'static navigation fallback must say Cordova before JavaScript runs');
-          assert.match(html, /data-i18n="card2">Cordova<\/h3>/, 'static Cordova card fallback must be present before JavaScript runs');
-          assert.doesNotMatch(html, /data-i18n="learning">Learning<\/span>|data-i18n="card2">Learning<\/h3>/, 'Learning must not remain as a visible space label');
+          assert.match(html, /data-blueprint="02H"/, 'preview must identify the approved 02H blueprint');
+          assert.match(html, /class="hero-crest"/, '02H monumental crest treatment must be present');
+          assert.match(html, /data-i18n="learning">Learning<\/span>/, 'static navigation fallback must say Learning before JavaScript runs');
+          assert.match(html, /data-i18n="card2">Learning<\/h3>/, 'static Learning card fallback must be present before JavaScript runs');
+          assert.doesNotMatch(html, /Cordova/i, 'Cordova must not remain as a visible space label; Learning is canonical.');
           assert.match(html, /renaissance-ui-preferences/);
           const virtualConsole = new VirtualConsole();
           const errors = [];
@@ -64,8 +66,8 @@ jobs:
           assert.equal(language.options.length, 13, 'ten global languages plus three Sundanese speech levels must be available');
           assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
           assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
-          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Cordova');
-          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Learning');
 
           theme.value = 'cosmic';
           theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
@@ -75,8 +77,8 @@ jobs:
           language.value = 'su-x-loma';
           language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
           assert.equal(document.documentElement.lang, 'su-x-loma');
-          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Cordova');
-          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Learning');
           assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'su-x-loma');
           language.value = 'ja';
           language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
@@ -98,7 +100,7 @@ jobs:
           assert.equal(workspacePanel.hidden, false, 'Control Center quick action must open its own view');
           document.querySelector('[data-action="learning"]').click();
           assert.equal(document.documentElement.dataset.view, 'learning');
-          assert.equal(workspacePanel.querySelector('h1').textContent, 'Cordova', 'Cordova quick action must open the Cordova workspace');
+          assert.equal(workspacePanel.querySelector('h1').textContent, 'Learning', 'Learning quick action must open the Learning workspace');
           document.querySelector('[data-card="studio"]').click();
           assert.equal(document.documentElement.dataset.view, 'studio', 'Faber Studio card must open its own workspace');
           assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="studio"]').textContent);
@@ -110,7 +112,7 @@ jobs:
           assert.equal(workspacePanel.querySelector('h1').textContent, 'Ludens Manuscript', 'an open workspace must refresh when language changes');
           assert.equal(workspacePanel.querySelector('p').textContent, 'Notes, ideas, archives, and written work.', 'workspace descriptions must follow the selected language');
           assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
-          console.log('PASS: 3 themes, 2 modes, 13 language choices including three Sundanese speech levels, local preference persistence, and navigation interactions.');
+          console.log('PASS: 02H visual identity, Learning space naming, 3 themes, 2 modes, 13 language choices, local preference persistence, and navigation interactions.');
           dom.window.close();
           NODE
       - name: Verify standalone preview has no backend dependency
