@@ -14,8 +14,8 @@
       "lineEndings": "LF",
       "encoding": "UTF-8",
       "staging": "runner-temporary-directory",
-      "commitGeneratedSources": false,
-      "generatedSourcesIntroducedIn": "BUILD-34B (pending source review)"
+      "commitGeneratedSources": true,
+      "generatedSourcesIntroducedIn": "BUILD-34B"
     },
     "typescript": {
       "generator": "openapi-typescript",
@@ -58,8 +58,8 @@
       ]
     },
     "build34bDriftCheck": {
-      "status": "planned",
-      "method": "activate only after reviewed generated source files are committed to the manifest target directories",
+      "status": "active",
+      "method": "regenerate TypeScript and Kotlin models in RUNNER_TEMP, compare byte-for-byte with committed generated source files, and fail on any difference",
       "failOnDifference": true,
       "noAutoFormatting": true,
       "noAutoCommit": true
