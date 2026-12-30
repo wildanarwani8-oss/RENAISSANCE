@@ -8,6 +8,7 @@ on:
       - ".github/workflows/baseline-validation.yml"
       - "README.md"
       - "CONTRIBUTING.md"
+      - "tsconfig.json"
       - "packages/contracts/**"
   pull_request:
     branches:
