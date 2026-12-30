@@ -210,7 +210,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/contract-proof"
-          docker run --rm -v "$GITHUB_WORKSPACE:/local" -v "$RUNNER_TEMP/contract-proof:/out" openapitools/openapi-generator-cli:v7.29.0 generate -i /local/packages/contracts/openapi.yaml -g kotlin --library multiplatform -o /out/kotlin --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE --type-mappings AnyType=JsonElement --import-mappings JsonElement=kotlinx.serialization.json.JsonElement
+          docker run --rm -v "$GITHUB_WORKSPACE:/local" -v "$RUNNER_TEMP/contract-proof:/out" openapitools/openapi-generator-cli:v7.29.0 generate -i /local/packages/contracts/openapi.yaml -g kotlin --library multiplatform -o /out/kotlin --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE,modelPackage=id.renaissance.app.core.network.generated --type-mappings AnyType=JsonElement --import-mappings JsonElement=kotlinx.serialization.json.JsonElement
           test -n "$(find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -print -quit)"
           grep -R -q '@Serializable' "$RUNNER_TEMP/contract-proof/kotlin"
       - name: Compile generated Kotlin models and run JSON round-trip
@@ -237,10 +237,10 @@ jobs:
           cat > "$PROJECT/src/main/kotlin/Proof.kt" <<'KOTLIN'
           import kotlinx.serialization.MissingFieldException
           import kotlinx.serialization.json.*
-          import org.openapitools.client.models.ListDevices200ResponseItemsInner
-          import org.openapitools.client.models.PullSyncChanges200ResponseChangesInner
-          import org.openapitools.client.models.CreatePasskeyAuthenticationOptions200Response
-          import org.openapitools.client.models.VerifyPasskeyAuthenticationRequest
+          import id.renaissance.app.core.network.generated.ListDevices200ResponseItemsInner
+          import id.renaissance.app.core.network.generated.PullSyncChanges200ResponseChangesInner
+          import id.renaissance.app.core.network.generated.CreatePasskeyAuthenticationOptions200Response
+          import id.renaissance.app.core.network.generated.VerifyPasskeyAuthenticationRequest
           import java.io.File
           fun fixture(root: File, id: String): JsonElement =
               jsonObject(root, "packages/contracts/fixtures/golden/core.json")["fixtures"]!!.jsonArray
