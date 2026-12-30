@@ -9,7 +9,7 @@ Open `index.html` in a browser, or visit the repository's GitHub Pages URL after
 - **Themes:** Imperial Command, Cosmic Intelligence, and Neo-Classical.
 - **Appearance:** Dark and Light modes can be combined with any theme.
 - **Languages:** Indonesian, Sundanese (Loma, Lemes, and Lemes Pisan), English, Spanish, French, German, Portuguese, Arabic, Japanese, Korean, and Simplified Chinese.
-- **Spaces:** Command Center, Learning, Faber Studio, Ludens Manuskrip, and Lebak Cawene.
+- **Spaces:** Command Center, Cordova (Learning), Faber Studio, Ludens Manuskrip, and Lebak Cawene.
 - **Preferences:** Theme, mode, and language are saved in the current browser.
 
 ## Preview boundary
