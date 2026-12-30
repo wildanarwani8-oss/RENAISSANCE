@@ -105,6 +105,10 @@ jobs:
           document.querySelector('[data-view="manuscript"]').click();
           assert.equal(document.documentElement.dataset.view, 'manuscript', 'Ludens Manuskrip navigation must open its own workspace');
           assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="manuscript"]').textContent);
+          language.value = 'en';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(workspacePanel.querySelector('h1').textContent, 'Ludens Manuscript', 'an open workspace must refresh when language changes');
+          assert.equal(workspacePanel.querySelector('p').textContent, 'Notes, ideas, archives, and written work.', 'workspace descriptions must follow the selected language');
           assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
           console.log('PASS: 3 themes, 2 modes, 13 language choices including three Sundanese speech levels, local preference persistence, and navigation interactions.');
           dom.window.close();
