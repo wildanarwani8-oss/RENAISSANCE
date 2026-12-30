@@ -91,15 +91,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              required: [challengeId, credential]
-              properties:
-                challengeId:
-                  type: string
-                  minLength: 16
-                credential:
-                  type: object
-                  description: WebAuthn PublicKeyCredential assertion response.
+              $ref: './schemas/resources.schema.json#/$defs/PasskeyAuthenticationVerifyRequest'
       responses:
         '200':
           description: Authenticated session established
