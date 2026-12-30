@@ -1,6 +1,6 @@
 # BUILD-34 — Client Contract Integration Preparation
 
-**Status:** BUILD-34 SPECIFICATION READY; BUILD-34A STRATEGY RECORDED  
+**Status:** BUILD-34B GENERATED ARTIFACT PROOF PASSED; SOURCE COMMIT REVIEW PENDING  
 **Date:** 2026-12-30  
 **Repository:** `wildanarwani8-oss/RENAISSANCE`  
 **Working branch:** `rebuild/personal-edition-baseline`  
@@ -20,7 +20,7 @@ BUILD-34 is architecture and implementation preparation only. It does not add ru
 - TypeScript proof generator: `openapi-typescript@7.13.0`.
 - Kotlin proof generator: `openapitools/openapi-generator-cli:v7.29.0`, Kotlin multiplatform model generation with kotlinx serialization.
 - BUILD-33A Actions proof compiled TypeScript and Kotlin model outputs and passed typed round-trip checks.
-- Important limitation: current workflow writes generated output only to the runner temporary directory. There is no committed, versioned generated client package yet. BUILD-34A records the target paths and pinned generation settings in `packages/contracts/generator-manifest.json`.
+- Important limitation: current workflow writes generated output only to the runner temporary directory. There is no committed, versioned generated client package yet. BUILD-34A records the target paths and pinned generation settings in `packages/contracts/generator-manifest.json`. BUILD-34B generated outputs have been produced and validated in CI artifacts; source files are not committed pending review of the complete output tree.
 - Web app uses Next.js 16.5.1 / TypeScript 5.9.3. Android app uses Kotlin 2.2.21, Jetpack Compose, Java 17 and minSdk 26.
 - Android currently has no network client or authentication/session lifecycle. Its current local preferences and drafts do not imply remote sync.
 
@@ -175,7 +175,7 @@ This separation avoids a false-positive drift check before there are committed g
 | Checkpoint | Work | Acceptance evidence |
 |---|---|---|
 | BUILD-34A | Decide generated-source strategy and package namespaces; record generator manifest | Manifest pins versions/options/paths; reproducible staging and BUILD-34B drift policy recorded |
-| BUILD-34B | Add generated TypeScript/Kotlin model outputs and CI drift check | Clean regeneration diff; both languages compile |
+| BUILD-34B | Review generated TypeScript/Kotlin outputs, commit approved files, then activate CI drift check | CI artifacts prove generation/compilation; source commit and drift gate remain pending |
 | BUILD-34C | Implement Web typed fetch adapter and adapter unit tests | Mocked success/error/timeout/abort tests; no real provider |
 | BUILD-34D | Evaluate and add Android HTTP client only after dependency/license review; implement typed adapter | Android unit tests for serialization, errors, timeout and cancellation |
 | BUILD-34E | Add API contract integration test harness using mock server | Both clients pass same HTTP fixture scenarios |
