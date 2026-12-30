@@ -328,6 +328,11 @@ jobs:
           test "$(find "$KT_GENERATED" -maxdepth 1 -type f -name '*.kt' | wc -l)" -eq 25
           test "$(find "$KT_COMMITTED" -maxdepth 1 -type f -name '*.kt' | wc -l)" -eq 25
           diff -u "$TS_COMMITTED" "$TS_GENERATED"
+          # OpenAPI Generator emits a final newline; committed generated Kotlin files
+          # are normalized without it. Normalize only the temporary output before diff.
+          while IFS= read -r -d '' file; do
+            perl -pi -e 'chomp if eof' "$file"
+          done < <(find "$KT_GENERATED" -maxdepth 1 -type f -name '*.kt' -print0)
           diff -ru "$KT_COMMITTED" "$KT_GENERATED"
           echo "BUILD-34B generated-source drift check: PASS (1 TypeScript + 25 Kotlin files)."
       - uses: actions/upload-artifact@v4
