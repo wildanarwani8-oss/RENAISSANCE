@@ -62,7 +62,7 @@ jobs:
           assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
           assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
           assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Cordova');
-          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Learning');
+          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Cordova');
 
           theme.value = 'cosmic';
           theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
