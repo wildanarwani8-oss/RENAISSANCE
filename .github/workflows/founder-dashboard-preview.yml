@@ -1,0 +1,110 @@
+name: Founder Dashboard Preview
+
+on:
+  push:
+    branches:
+      - feature/founder-dashboard-preview
+    paths:
+      - "preview/founder-dashboard/**"
+      - ".github/workflows/founder-dashboard-preview.yml"
+  pull_request:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - "preview/founder-dashboard/**"
+      - ".github/workflows/founder-dashboard-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: founder-dashboard-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate dashboard interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install temporary browser-DOM test runtime
+        run: npm install --no-save --no-package-lock jsdom@26.1.0
+      - name: Verify preview structure and interactions
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import { JSDOM, VirtualConsole } from 'jsdom';
+
+          const file = 'preview/founder-dashboard/index.html';
+          const html = fs.readFileSync(file, 'utf8');
+          assert.match(html, /<title>RENAISSANCE — Founder Command Center<\/title>/);
+          assert.match(html, /data-theme="imperial"/);
+          assert.match(html, /data-mode="dark"/);
+          assert.match(html, /renaissance-ui-preferences/);
+          const virtualConsole = new VirtualConsole();
+          const errors = [];
+          virtualConsole.on('jsdomError', error => errors.push(error.message));
+          const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://preview.example.test/', pretendToBeVisual: true, virtualConsole });
+          const { document, localStorage } = dom.window;
+          const theme = document.querySelector('#theme');
+          const mode = document.querySelector('#mode');
+          const language = document.querySelector('#language');
+          assert.equal(theme.options.length, 3, 'three official themes must be available');
+          assert.equal(language.options.length, 10, 'ten language options must be available');
+
+          theme.value = 'cosmic';
+          theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.dataset.theme, 'cosmic');
+          mode.click();
+          assert.equal(document.documentElement.dataset.mode, 'light');
+          language.value = 'ja';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.lang, 'ja');
+          assert.equal(document.querySelector('[data-i18n="spacesTitle"]').textContent, '主要スペース');
+          assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'ja');
+
+          document.querySelector('[data-view="control"]').click();
+          assert.equal(document.documentElement.dataset.view, 'control');
+          document.querySelector('[data-action="learning"]').click();
+          assert.equal(document.documentElement.dataset.view, 'learning');
+          assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
+          console.log('PASS: 3 themes, 2 modes, 10 languages, local preference persistence, and navigation interactions.');
+          dom.window.close();
+          NODE
+      - name: Verify standalone preview has no backend dependency
+        run: |
+          ! grep -Eiq 'fetch\(|XMLHttpRequest|/api/v[0-9]+' preview/founder-dashboard/index.html
+          echo "PASS: static preview does not call a backend API."
+
+  deploy-preview:
+    name: Publish GitHub Pages preview
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/founder-dashboard-preview'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure GitHub Pages for the preview
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload dashboard preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview/founder-dashboard
+      - name: Deploy dashboard preview
+        id: deployment
+        uses: actions/deploy-pages@v4
