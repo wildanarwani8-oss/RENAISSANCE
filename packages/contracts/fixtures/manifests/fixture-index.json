@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "contractVersion": "0.1.0",
+  "schemaFiles": {
+    "common": "../../schemas/common.schema.json",
+    "errors": "../../schemas/errors.schema.json",
+    "resources": "../../schemas/resources.schema.json"
+  },
+  "fixtureFiles": [
+    { "path": "../golden/core.json", "expectedOutcome": "all_valid", "purpose": "Canonical examples: UUID, UTC timestamp, API error, device, sync, file, explicit null." },
+    { "path": "../invalid/core.json", "expectedOutcome": "all_invalid", "purpose": "Negative examples for format, enum, required batch size, and checksum constraints." }
+  ],
+  "normalization": {
+    "objectKeyOrder": "ignore",
+    "arrayOrder": "preserve",
+    "stringAndNumberTypes": "preserve",
+    "explicitNullVersusAbsent": "preserve",
+    "timestamps": "UTC_RFC3339"
+  },
+  "requiredParityChecks": [
+    "typescript_decode_encode_roundtrip",
+    "kotlin_decode_encode_roundtrip",
+    "typescript_kotlin_semantic_equivalence",
+    "nullable_versus_absent",
+    "enum_and_union_equivalence",
+    "uuid_and_timestamp_equivalence"
+  ],
+  "executionStatus": "NOT_RUN"
+}
