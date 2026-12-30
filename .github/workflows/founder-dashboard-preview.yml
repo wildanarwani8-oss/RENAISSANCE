@@ -1,0 +1,147 @@
+name: Founder Dashboard Preview
+
+on:
+  push:
+    branches:
+      - feature/founder-dashboard-preview
+    paths:
+      - "preview/founder-dashboard/**"
+      - ".github/workflows/founder-dashboard-preview.yml"
+  pull_request:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - "preview/founder-dashboard/**"
+      - ".github/workflows/founder-dashboard-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: founder-dashboard-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate dashboard interactions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install temporary browser-DOM test runtime
+        run: npm install --prefix "$RUNNER_TEMP/test-runtime" --no-save --no-package-lock jsdom@26.1.0
+      - name: Verify preview structure and interactions
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/test-runtime/package.json');
+          const { JSDOM, VirtualConsole } = require('jsdom');
+
+          const file = 'preview/founder-dashboard/index.html';
+          const html = fs.readFileSync(file, 'utf8');
+          assert.ok(html.includes('<title>LYCEUM | IX — Cosmic Renaissance</title>'), '02H page title must be present');
+          assert.match(html, /data-theme="imperial"/);
+          assert.match(html, /data-mode="dark"/);
+          assert.match(html, /data-blueprint="02H"/, 'preview must identify the approved 02H blueprint');
+          assert.match(html, /class="hero-crest"/, '02H monumental crest treatment must be present');
+          assert.ok(html.includes('@media(max-width:700px)') && html.includes('flex-direction:column'), 'mobile layout refinements must be present');
+          assert.ok(html.includes('@media(max-width:420px)') && html.includes('grid-template-columns:1fr'), 'narrow mobile spaces must use one column');
+          assert.match(html, /data-i18n="learning">Cordova<\/span>/, 'static navigation fallback must say Learning before JavaScript runs');
+          assert.match(html, /data-i18n="card2">Cordova<\/h3>/, 'static Learning card fallback must be present before JavaScript runs');
+          assert.match(html, /renaissance-ui-preferences/);
+          const virtualConsole = new VirtualConsole();
+          const errors = [];
+          virtualConsole.on('jsdomError', error => errors.push(error.message));
+          const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://preview.example.test/', pretendToBeVisual: true, virtualConsole });
+          const { document, localStorage } = dom.window;
+          const theme = document.querySelector('#theme');
+          const mode = document.querySelector('#mode');
+          const language = document.querySelector('#language');
+          assert.equal(theme.options.length, 3, 'three official themes must be available');
+          assert.equal(language.options.length, 13, 'ten global languages plus three Sundanese speech levels must be available');
+          assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
+          assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
+          assert.equal(document.querySelector('[data-view="learning"] [data-i18n="learning"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-card="learning"] [data-i18n="card2"]').textContent, 'Cordova');
+
+          theme.value = 'cosmic';
+          theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.dataset.theme, 'cosmic');
+          mode.click();
+          assert.equal(document.documentElement.dataset.mode, 'light');
+          language.value = 'su-x-loma';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.lang, 'su-x-loma');
+          assert.equal(document.querySelector('[data-i18n="learning"]').textContent, 'Cordova');
+          assert.equal(document.querySelector('[data-i18n="card2"]').textContent, 'Cordova');
+          assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'su-x-loma');
+          language.value = 'ja';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(document.documentElement.lang, 'ja');
+          assert.equal(document.querySelector('[data-i18n="spacesTitle"]').textContent, '主要スペース');
+          assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'ja');
+
+          const workspacePanel = document.querySelector('#workspace-panel');
+          document.querySelector('[data-view="lebak"]').click();
+          assert.equal(document.documentElement.dataset.view, 'lebak');
+          assert.equal(workspacePanel.hidden, false, 'Lebak Cawene must open its own workspace view');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="lebak"]').textContent);
+          assert.equal(document.querySelector('.hero').hidden, true, 'home dashboard sections must be hidden inside a space');
+          workspacePanel.querySelector('button').click();
+          assert.equal(document.documentElement.dataset.view, 'home', 'workspace back action must return to Command Center');
+          assert.equal(workspacePanel.hidden, true, 'workspace panel must close when returning home');
+          document.querySelector('[data-action="control"]').click();
+          assert.equal(document.documentElement.dataset.view, 'control');
+          assert.equal(workspacePanel.hidden, false, 'Control Center quick action must open its own view');
+          document.querySelector('[data-action="learning"]').click();
+          assert.equal(document.documentElement.dataset.view, 'learning');
+          assert.equal(workspacePanel.querySelector('h1').textContent, 'Cordova', 'Cordova quick action must open the Cordova workspace');
+          document.querySelector('[data-card="studio"]').click();
+          assert.equal(document.documentElement.dataset.view, 'studio', 'Faber Studio card must open its own workspace');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="studio"]').textContent);
+          document.querySelector('[data-view="manuscript"]').click();
+          assert.equal(document.documentElement.dataset.view, 'manuscript', 'Ludens Manuskrip navigation must open its own workspace');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="manuscript"]').textContent);
+          language.value = 'en';
+          language.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+          assert.equal(workspacePanel.querySelector('h1').textContent, 'Ludens Manuscript', 'an open workspace must refresh when language changes');
+          assert.equal(workspacePanel.querySelector('p').textContent, 'Notes, ideas, archives, and written work.', 'workspace descriptions must follow the selected language');
+          assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
+          console.log('PASS: 02H visual identity, responsive layouts, Cordova space naming, 3 themes, 2 modes, 13 language choices, local preference persistence, and navigation interactions.');
+          dom.window.close();
+          NODE
+      - name: Verify standalone preview has no backend dependency
+        run: |
+          ! grep -Eiq 'fetch\(|XMLHttpRequest|/api/v[0-9]+' preview/founder-dashboard/index.html
+          echo "PASS: static preview does not call a backend API."
+
+  deploy-preview:
+    name: Publish GitHub Pages preview
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/founder-dashboard-preview'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure GitHub Pages for the preview
+        uses: actions/configure-pages@v5
+      - name: Upload dashboard preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview/founder-dashboard
+      - name: Deploy dashboard preview
+        id: deployment
+        uses: actions/deploy-pages@v4
