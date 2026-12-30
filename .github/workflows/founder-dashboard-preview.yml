@@ -69,7 +69,9 @@ jobs:
           assert.equal(document.querySelector('[data-i18n="spacesTitle"]').textContent, '主要スペース');
           assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'ja');
 
-          document.querySelector('[data-view="control"]').click();
+          document.querySelector('[data-view="lebak"]').click();
+          assert.equal(document.documentElement.dataset.view, 'lebak');
+          document.querySelector('[data-action="control"]').click();
           assert.equal(document.documentElement.dataset.view, 'control');
           document.querySelector('[data-action="learning"]').click();
           assert.equal(document.documentElement.dataset.view, 'learning');
