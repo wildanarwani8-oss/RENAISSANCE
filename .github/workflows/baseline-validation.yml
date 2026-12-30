@@ -169,9 +169,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JAR="$RUNNER_TEMP/openapi-generator-cli.jar"
-          curl --fail --silent --show-error --location "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/7.29.0/openapi-generator-cli-7.29.0.jar" --output "$JAR"
-          java -jar "$JAR" generate -i packages/contracts/openapi.yaml -g kotlin --library multiplatform -o "$RUNNER_TEMP/contract-proof/kotlin" --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE --type-mappings Any=kotlinx.serialization.json.JsonElement --import-mappings Any=kotlinx.serialization.json.JsonElement
+          mkdir -p "$RUNNER_TEMP/contract-proof"
+          docker run --rm -v "$GITHUB_WORKSPACE:/local" -v "$RUNNER_TEMP/contract-proof:/out" openapitools/openapi-generator-cli:v7.29.0 generate -i /local/packages/contracts/openapi.yaml -g kotlin --library multiplatform -o /out/kotlin --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE --type-mappings Any=kotlinx.serialization.json.JsonElement --import-mappings Any=kotlinx.serialization.json.JsonElement
           test -n "$(find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -print -quit)"
           grep -R -q '@Serializable' "$RUNNER_TEMP/contract-proof/kotlin"
       - name: Compile generated Kotlin models and run JSON round-trip
