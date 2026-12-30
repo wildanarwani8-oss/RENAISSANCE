@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: contract-generator-proof-\${{ github.workflow }}-\${{ github.ref }}
+  group: contract-generator-proof-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -87,7 +87,9 @@ jobs:
               println("Kotlin serialization round-trip passed for golden and invalid fixture documents.")
           }
           KOTLIN
-          gradle --no-daemon -p "$PROJECT" run
+          curl --fail --silent --show-error --location https://services.gradle.org/distributions/gradle-8.13-bin.zip --output "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --no-daemon -p "$PROJECT" run
 
       - name: Verify generated nullable and enum signals
         shell: bash
@@ -103,9 +105,9 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: contract-generator-proof-\${{ github.run_number }}
+          name: contract-generator-proof-${{ github.run_number }}
           path: |
-            \${{ runner.temp }}/contract-proof/typescript/contracts.ts
-            \${{ runner.temp }}/contract-proof/kotlin
+            ${{ runner.temp }}/contract-proof/typescript/contracts.ts
+            ${{ runner.temp }}/contract-proof/kotlin
           if-no-files-found: error
           retention-days: 14
