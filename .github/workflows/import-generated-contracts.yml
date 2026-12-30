@@ -42,6 +42,14 @@ jobs:
           cp "$ROOT/typescript/contracts.ts" packages/contracts/generated/typescript/contracts.ts
           cp "$ROOT"/kotlin/src/commonMain/kotlin/id/renaissance/app/core/network/generated/*.kt apps/android/app/src/main/java/id/renaissance/app/core/network/generated/
           test "$(find apps/android/app/src/main/java/id/renaissance/app/core/network/generated -maxdepth 1 -name '*.kt' | wc -l)" -eq 25
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("apps/android/app/src/main/java/id/renaissance/app/core/network/generated")
+          for path in root.glob("*.kt"):
+              path.write_text(path.read_text().rstrip() + "\n")
+          ts = Path("packages/contracts/generated/typescript/contracts.ts")
+          ts.write_text(ts.read_text().rstrip() + "\n")
+          PY
           echo "Generated source inventory: 1 TypeScript + 25 Kotlin = 26 files."
 
       - name: Commit generated sources
