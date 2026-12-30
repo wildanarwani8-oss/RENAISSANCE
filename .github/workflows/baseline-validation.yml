@@ -197,7 +197,7 @@ jobs:
           cat > "$PROJECT/src/main/kotlin/Proof.kt" <<'KOTLIN'
           import kotlinx.serialization.MissingFieldException
           import kotlinx.serialization.json.*
-          import org.openapitools.client.models.Device
+          import org.openapitools.client.models.ListDevices200ResponseItemsInner
           import java.io.File
           fun main() {
               val json = Json { explicitNulls = true }
@@ -212,14 +212,14 @@ jobs:
               val deviceValue = golden["fixtures"]!!.jsonArray
                   .single { it.jsonObject["id"]!!.jsonPrimitive.content == "common.null-versus-absent" }
                   .jsonObject["value"]!!
-              val device = json.decodeFromJsonElement<Device>(deviceValue)
-              val encodedDevice = json.encodeToJsonElement(Device.serializer(), device).jsonObject
+              val device = json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(deviceValue)
+              val encodedDevice = json.encodeToJsonElement(ListDevices200ResponseItemsInner.serializer(), device).jsonObject
               check("lastSeenAt" in encodedDevice && encodedDevice["lastSeenAt"] == JsonNull) {
                   "Generated Device model did not preserve explicit lastSeenAt=null"
               }
               val absentDevice = deviceValue.jsonObject.toMutableMap().apply { remove("lastSeenAt") }
               val absentRejected = runCatching {
-                  json.decodeFromJsonElement<Device>(JsonObject(absentDevice))
+                  json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(JsonObject(absentDevice))
               }.exceptionOrNull() is MissingFieldException
               check(absentRejected) { "Generated Device model accepted absent lastSeenAt; presence semantics are not enforced" }
               println("Kotlin typed Device round-trip preserves explicit null and rejects absent lastSeenAt.")
