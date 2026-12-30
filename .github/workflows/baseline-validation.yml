@@ -161,7 +161,7 @@ jobs:
           npx --no-install openapi-typescript packages/contracts/openapi.yaml --output "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
           cp packages/contracts/proofs/typescript.ts "$RUNNER_TEMP/contract-proof/typescript/typescript.ts"
           cd "$RUNNER_TEMP/contract-proof/typescript"
-          npx --no-install tsc --strict --skipLibCheck --target ES2022 --moduleResolution node --module commonjs --outDir js contracts.ts typescript.ts
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --strict --skipLibCheck --target ES2022 --moduleResolution node --module commonjs --outDir js contracts.ts typescript.ts
           node -e "require('./js/typescript.js').runTypeScriptParityProof()"
           test -s "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
       - uses: actions/setup-java@v4
