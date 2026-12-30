@@ -33,13 +33,15 @@ jobs:
         with:
           node-version: "22"
       - name: Install temporary browser-DOM test runtime
-        run: npm install --no-save --no-package-lock jsdom@26.1.0
+        run: npm install --prefix "$RUNNER_TEMP/test-runtime" --no-save --no-package-lock jsdom@26.1.0
       - name: Verify preview structure and interactions
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import fs from 'node:fs';
-          import { JSDOM, VirtualConsole } from 'jsdom';
+          import { createRequire } from 'node:module';
+          const require = createRequire(process.env.RUNNER_TEMP + '/test-runtime/package.json');
+          const { JSDOM, VirtualConsole } = require('jsdom');
 
           const file = 'preview/founder-dashboard/index.html';
           const html = fs.readFileSync(file, 'utf8');
@@ -57,6 +59,8 @@ jobs:
           const language = document.querySelector('#language');
           assert.equal(theme.options.length, 3, 'three official themes must be available');
           assert.equal(language.options.length, 10, 'ten language options must be available');
+          assert.equal(document.querySelectorAll('[data-card]').length, 5, 'five LYCEUM core spaces must be present');
+          assert.ok(document.querySelector('[data-card="lebak"]'), 'Lebak Cawene must be present as a core space');
 
           theme.value = 'cosmic';
           theme.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
