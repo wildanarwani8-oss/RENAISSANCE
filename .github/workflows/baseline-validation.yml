@@ -11,7 +11,7 @@ on:
       - "packages/contracts/**"
   pull_request:
     branches:
-      - rebuild/personal-edition-baseline
+      - main
     paths:
       - ".github/workflows/baseline-validation.yml"
       - "README.md"
