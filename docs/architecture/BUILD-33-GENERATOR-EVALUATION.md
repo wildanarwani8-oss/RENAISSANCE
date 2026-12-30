@@ -70,13 +70,13 @@ Do not treat generated models as production-ready client SDKs until the gaps in 
 - Generator job: TypeScript typed parity proof PASS; Kotlin typed parity proof PASS; `BUILD SUCCESSFUL in 38s`.
 - Artifact: [contract-generator-proof-49.zip](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113/artifacts/18254525175), SHA-256 `e81fee37226bdd483ef0a8b628d47b8379b2566c5e1adac1d68ff90230e77872`.
 
-## 6. Recommended decision
+## 6. BUILD-33A decision
 
-1. Keep the current OpenAPI + JSON Schema source-of-truth approach and pinned generator versions for the next proof.
-2. Do not adopt the generated Kotlin models for passkey or sync-pull integration yet.
-3. Address F-33-01 and F-33-02 in the contract schema before expanding generated client usage.
-4. Add the full parity matrix in F-33-03, then rerun GitHub Actions.
-5. Only after those checks pass, mark the generator contract as VERIFIED for the tested surface.
+1. Retain OpenAPI 3.1 + JSON Schema Draft 2020-12 as the shared, provider-neutral contract source.
+2. Keep the pinned TypeScript and Kotlin generator versions used by CI.
+3. Close F-33-01 and F-33-02 for the tested contract surface; both now have typed models and passing round-trip evidence.
+4. Close F-33-03 for the implemented parity proof scope. Runtime TypeScript schema decoding and live API integration remain future work, not implied by this result.
+5. Mark BUILD-33A **VERIFIED_FOR_TESTED_SURFACE**. Generated output is suitable for continued client-contract implementation, but production integration still requires API/runtime tests and Founder review.
 
 ## 7. Scope and safety
 
