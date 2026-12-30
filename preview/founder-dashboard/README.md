@@ -4,7 +4,7 @@ A standalone, responsive, static preview of the LYCEUM | IX / RENAISSANCE Founde
 
 ## Try the interface
 
-Open `index.html` in a browser or use the GitHub Pages preview after Pages is enabled for the repository.
+Open `index.html` in a browser, or visit the repository's GitHub Pages URL after the preview workflow completes successfully. The workflow publishes this folder as the site root.
 
 - **Themes:** Imperial Command, Cosmic Intelligence, and Neo-Classical.
 - **Appearance:** Dark and Light modes can be combined with any theme.
