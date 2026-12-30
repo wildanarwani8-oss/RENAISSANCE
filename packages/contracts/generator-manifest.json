@@ -14,7 +14,7 @@
       "lineEndings": "LF",
       "encoding": "UTF-8",
       "staging": "runner-temporary-directory",
-      "commitGeneratedSources": false,
+      "commitGeneratedSources": true,
       "generatedSourcesIntroducedIn": "BUILD-34B"
     },
     "typescript": {
@@ -58,8 +58,8 @@
       ]
     },
     "build34bDriftCheck": {
-      "status": "planned",
-      "method": "regenerate both outputs in a clean temporary directory and compare byte-for-byte with committed generated sources",
+      "status": "active",
+      "method": "regenerate both outputs in clean runner-temporary directories and compare byte-for-byte with committed generated sources",
       "failOnDifference": true,
       "noAutoFormatting": true,
       "noAutoCommit": true
