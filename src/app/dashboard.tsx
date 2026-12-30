@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { spaces } from "@/shared/modules/catalog";
+import OfflineWorkspace from "./offline-workspace";
 
 type HealthPayload = {
   ok: boolean;
@@ -72,7 +73,6 @@ export default function Dashboard() {
           <a className="nav-item active" href="#home" aria-current="page"><span aria-hidden="true">⌂</span> Beranda</a>
           <a className="nav-item" href="/learn"><span aria-hidden="true">▤</span> Mulai belajar</a>
           <a className="nav-item" href="#foundations"><span aria-hidden="true">◈</span> Fondasi sistem</a>
-          <a className="nav-item" href="/login"><span aria-hidden="true">↗</span> Masuk</a>
         </nav>
         <div className="sidebar-bottom"><span className="status-dot" /> LYCEUM preview <small>BUILD B10</small></div>
       </aside>
@@ -100,6 +100,8 @@ export default function Dashboard() {
             <div><span className="metric-label">RUANG UTAMA</span><strong>03</strong><small>jalur pengalaman</small></div>
             <div><span className="metric-label">FONDASI</span><strong>04</strong><small>lapisan sistem</small></div>
           </section>
+
+          <OfflineWorkspace />
 
           <section className="learning-section" id="learning">
             <div className="section-heading">
