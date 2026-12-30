@@ -1,0 +1,129 @@
+name: Baseline Contract Validation
+
+on:
+  push:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - ".github/workflows/baseline-validation.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "packages/contracts/**"
+  pull_request:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - ".github/workflows/baseline-validation.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "packages/contracts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-contract-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline-contract-validation:
+    name: Baseline structure and contract checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Verify baseline files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            "README.md"
+            "CONTRIBUTING.md"
+            "packages/contracts/README.md"
+            "packages/contracts/openapi.yaml"
+            "packages/contracts/schemas/common.schema.json"
+            "packages/contracts/schemas/errors.schema.json"
+            "packages/contracts/schemas/resources.schema.json"
+            "packages/contracts/fixtures/golden/core.json"
+            "packages/contracts/fixtures/invalid/core.json"
+            "packages/contracts/fixtures/manifests/fixture-index.json"
+          )
+          for path in "${required_files[@]}"; do
+            test -s "$path" || { echo "::error::Missing or empty baseline file: $path"; exit 1; }
+          done
+          echo "Baseline documentation and BUILD-28 contract files are present."
+
+      - name: Validate JSON syntax, schema dialects, and local references
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const schemaDir = 'packages/contracts/schemas';
+          const schemaFiles = fs.readdirSync(schemaDir)
+            .filter((name) => name.endsWith('.schema.json'))
+            .map((name) => path.join(schemaDir, name));
+
+          if (schemaFiles.length === 0) throw new Error('No JSON Schema files found.');
+
+          for (const file of schemaFiles) {
+            const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (schema.$schema !== 'https://json-schema.org/draft/2020-12/schema') {
+              throw new Error(`${file}: expected JSON Schema Draft 2020-12.`);
+            }
+            if (typeof schema.$id !== 'string' || !schema.$id.startsWith('https://')) {
+              throw new Error(`${file}: stable HTTPS $id is required.`);
+            }
+          }
+
+          const manifestPath = 'packages/contracts/fixtures/manifests/fixture-index.json';
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          for (const relativePath of [
+            ...Object.values(manifest.schemaFiles),
+            ...manifest.fixtureFiles.map((fixture) => fixture.path),
+          ]) {
+            const resolved = path.resolve(path.dirname(manifestPath), relativePath);
+            if (!fs.existsSync(resolved)) throw new Error(`Manifest target does not exist: ${relativePath}`);
+            JSON.parse(fs.readFileSync(resolved, 'utf8'));
+          }
+
+          const openapi = fs.readFileSync('packages/contracts/openapi.yaml', 'utf8');
+          if (!/^openapi:\s*3\.1\.\d+/m.test(openapi)) throw new Error('OpenAPI 3.1 declaration missing.');
+          const refs = [...openapi.matchAll(/\$ref:\s*['"]?([^'"\s]+)['"]?/g)].map((match) => match[1]);
+          for (const ref of refs) {
+            if (ref.startsWith('#/')) continue;
+            const target = ref.split('#')[0];
+            if (!fs.existsSync(path.resolve('packages/contracts', target))) {
+              throw new Error(`OpenAPI external reference does not exist: ${ref}`);
+            }
+          }
+
+          for (const fixture of manifest.fixtureFiles) {
+            if (!['all_valid', 'all_invalid'].includes(fixture.expectedOutcome)) {
+              throw new Error(`Unsupported fixture expectation: ${fixture.expectedOutcome}`);
+            }
+          }
+          console.log(`Validated ${schemaFiles.length} JSON Schemas, ${refs.length} OpenAPI references, and ${manifest.fixtureFiles.length} fixture files.`);
+          NODE
+
+      - name: Parse OpenAPI YAML
+        run: ruby -e 'require "yaml"; YAML.load_file("packages/contracts/openapi.yaml"); puts "OpenAPI YAML syntax parsed."'
+
+      - name: Verify validation workflow permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q '^permissions:$' .github/workflows/baseline-validation.yml
+          grep -A1 '^permissions:$' .github/workflows/baseline-validation.yml | grep -q 'contents: read'
+          ! grep -Eq 'contents: write|pull-requests: write|id-token: write' .github/workflows/baseline-validation.yml
+          echo "Workflow uses read-only repository permissions."
