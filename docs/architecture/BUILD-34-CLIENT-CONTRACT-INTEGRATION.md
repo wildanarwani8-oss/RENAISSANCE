@@ -1,6 +1,6 @@
 # BUILD-34 — Client Contract Integration Preparation
 
-**Status:** SPECIFICATION READY — NOT IMPLEMENTED  
+**Status:** BUILD-34 SPECIFICATION READY; BUILD-34A STRATEGY RECORDED  
 **Date:** 2026-12-30  
 **Repository:** `wildanarwani8-oss/RENAISSANCE`  
 **Working branch:** `rebuild/personal-edition-baseline`  
@@ -20,7 +20,7 @@ BUILD-34 is architecture and implementation preparation only. It does not add ru
 - TypeScript proof generator: `openapi-typescript@7.13.0`.
 - Kotlin proof generator: `openapitools/openapi-generator-cli:v7.29.0`, Kotlin multiplatform model generation with kotlinx serialization.
 - BUILD-33A Actions proof compiled TypeScript and Kotlin model outputs and passed typed round-trip checks.
-- Important limitation: current workflow writes generated output only to the runner temporary directory and uploads a short-lived artifact. There is no committed, versioned generated client package yet.
+- Important limitation: current workflow writes generated output only to the runner temporary directory. There is no committed, versioned generated client package yet. BUILD-34A records the target paths and pinned generation settings in `packages/contracts/generator-manifest.json`.
 - Web app uses Next.js 16.5.1 / TypeScript 5.9.3. Android app uses Kotlin 2.2.21, Jetpack Compose, Java 17 and minSdk 26.
 - Android currently has no network client or authentication/session lifecycle. Its current local preferences and drafts do not imply remote sync.
 
@@ -129,10 +129,31 @@ Generated folders must be marked as generated, have a source/version header or a
 
 ## 6. Generation and compatibility policy
 
-1. Pin exact generator versions and generation options already used by BUILD-33A.
-2. Generate into deterministic output paths; do not commit generated output until a dedicated diff review confirms reproducibility, namespace/package names, license headers, and acceptable generated-code volume.
-3. Add a manifest recording OpenAPI source hash, generator name/version, options, and generation timestamp or reproducible build identifier.
-4. CI must regenerate and fail if committed generated files differ from source (once generated sources are committed).
+The machine-readable source of truth for generator versions, options, output paths and CI expectations is `packages/contracts/generator-manifest.json`.
+
+### BUILD-34A decisions
+
+- TypeScript output target: `packages/contracts/generated/typescript/contracts.ts`.
+- Kotlin output target: `apps/android/app/src/main/java/id/renaissance/app/core/network/generated/`.
+- Kotlin package: `id.renaissance.app.core.network.generated`, aligned with the verified Android application namespace `id.renaissance.app`.
+- TypeScript generator: `openapi-typescript@7.13.0`; strict proof compiler remains TypeScript `5.9.3`.
+- Kotlin generator: `openapitools/openapi-generator-cli:v7.29.0`, models-only Kotlin multiplatform output, kotlinx serialization, and the options recorded in the manifest.
+- Generated sources are read-only outputs. Handwritten adapters stay outside generated directories.
+- Generation must use a clean temporary staging directory, pinned versions/options, UTF-8 and LF line endings. No generation timestamp is embedded in source.
+- The manifest intentionally does not freeze an OpenAPI hash: any contract edit should naturally produce a new generated diff. CI will compare regenerated output against the committed files instead of relying on a manually maintained hash.
+- Generated files are not committed in BUILD-34A. BUILD-34B will introduce them after inspecting the generated namespace, headers, file volume and clean output.
+
+### CI drift policy
+
+BUILD-34A records the exact drift-check contract. BUILD-34B will activate it when generated outputs are committed:
+
+1. Regenerate TypeScript and Kotlin models in fresh runner-temporary directories using the manifest-pinned tools and options.
+2. Compare generated output byte-for-byte with the committed generated directories.
+3. Fail CI on any difference; never auto-format, auto-commit or silently rewrite generated sources.
+4. Keep the existing typed compile and shared fixture round-trip checks in the same validation path.
+5. Any intentional generator or option change must update the manifest and generated output in the same reviewed change.
+
+This separation avoids a false-positive drift check before there are committed generated files, while making the future check deterministic and enforceable.
 5. Keep cross-platform fixtures as the compatibility contract. Every model/schema change must run OpenAPI lint, JSON Schema fixtures, TypeScript strict compile, Kotlin compile, and semantic fixture tests.
 6. Treat breaking wire changes as explicit versioned contract changes; do not silently rename fields, change nullability, enum values, timestamp format, or identifier format.
 7. Keep generated code separate from handwritten adapters and never hand-patch generated files.
@@ -153,7 +174,7 @@ Generated folders must be marked as generated, have a source/version header or a
 
 | Checkpoint | Work | Acceptance evidence |
 |---|---|---|
-| BUILD-34A | Decide generated-source strategy and package namespaces; record generator manifest | Reproducible generation plan, no runtime changes |
+| BUILD-34A | Decide generated-source strategy and package namespaces; record generator manifest | Manifest pins versions/options/paths; reproducible staging and BUILD-34B drift policy recorded |
 | BUILD-34B | Add generated TypeScript/Kotlin model outputs and CI drift check | Clean regeneration diff; both languages compile |
 | BUILD-34C | Implement Web typed fetch adapter and adapter unit tests | Mocked success/error/timeout/abort tests; no real provider |
 | BUILD-34D | Evaluate and add Android HTTP client only after dependency/license review; implement typed adapter | Android unit tests for serialization, errors, timeout and cancellation |
@@ -171,15 +192,15 @@ No checkpoint in this proposal authorizes Production credentials, migrations, me
 - [x] Platform-specific transport and passkey boundaries specified.
 - [x] Local-first and sync boundaries specified.
 - [x] Implementation checkpoints and acceptance criteria proposed.
-- [ ] No runtime implementation performed in this checkpoint.
-- [ ] No generated code committed in this checkpoint.
+- [x] No runtime implementation performed in this checkpoint.
+- [x] No generated code committed in this checkpoint; outputs are deliberately introduced in BUILD-34B.
 
 ## 10. Risks and open decisions
 
 | Risk / question | Recommendation |
 |---|---|
 | Generated models drift from OpenAPI | deterministic generation + CI drift check before integration |
-| Kotlin generator output may not fit Android package conventions | confirm namespace, multiplatform compatibility and serialization plugin in BUILD-34A |
+| Kotlin generator output may not fit Android package conventions | package target aligned to verified Android namespace; BUILD-34B must compile the generated package in the Android app context |
 | Ktor adds dependency and APK surface | evaluate against OkHttp before adding; keep zero-cost OSS and dependency minimization |
 | Static generated types do not validate untrusted JSON | runtime validation at network boundaries where needed |
 | WebAuthn payloads differ by platform | platform-specific ceremony adapters; shared server wire contract only |
