@@ -1,17 +1,11 @@
-# RENAISSANCE
-
-RENAISSANCE is the engineering repository for **LYCEUM | IX — Imperial Academy**.
-
-## Project status
-
-- Product direction: LYCEUM | IX, Imperial Academy.
+- Product direction: LYCEUM | IX FABER LUDENS. 
 - Experience: mobile-first, 2D-first, Indonesian-first.
 - Architecture: modular monolith with explicit module contracts.
 - Application: Next.js App Router with TypeScript.
 - Runtime: Node.js 26 LTS.
 - Data: PostgreSQL with Drizzle ORM and node-postgres.
 - Engineering source of truth: this GitHub repository.
-- Governance: the CEO is the final decision-maker for consequential project scope and production outcomes.
+- Governance: the FOUNDER is the final decision-maker for consequential project scope and production outcomes.
 
 ## Repository layout
 
