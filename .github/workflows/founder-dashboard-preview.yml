@@ -45,7 +45,7 @@ jobs:
 
           const file = 'preview/founder-dashboard/index.html';
           const html = fs.readFileSync(file, 'utf8');
-          assert.match(html, /<title>LYCEUM \\| IX — Cosmic Renaissance<\\/title>/);
+          assert.ok(html.includes('<title>LYCEUM | IX — Cosmic Renaissance</title>'), '02H page title must be present');
           assert.match(html, /data-theme="imperial"/);
           assert.match(html, /data-mode="dark"/);
           assert.match(html, /data-blueprint="02H"/, 'preview must identify the approved 02H blueprint');
