@@ -229,7 +229,8 @@ paths:
       operationId: pullSyncChanges
       summary: Pull changes after an opaque cursor
       security:
-        - FounderSession: []
+        - FounderSessionCookie: []
+        - FounderSessionBearer: []
       parameters:
         - name: cursor
           in: query
@@ -258,7 +259,8 @@ paths:
       operationId: createFileMetadata
       summary: Create file metadata before upload
       security:
-        - FounderSession: []
+        - FounderSessionCookie: []
+        - FounderSessionBearer: []
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -282,7 +284,8 @@ paths:
       operationId: completeFileUpload
       summary: Confirm upload and request checksum verification
       security:
-        - FounderSession: []
+        - FounderSessionCookie: []
+        - FounderSessionBearer: []
       parameters:
         - name: fileId
           in: path
@@ -307,7 +310,8 @@ paths:
       summary: Read Founder-only Control Center overview
       description: Internal Founder-only operation. Critical recovery, database promotion, destructive actions, and credential rotation require reauthentication and explicit Founder confirmation.
       security:
-        - FounderSession: []
+        - FounderSessionCookie: []
+        - FounderSessionBearer: []
       responses:
         '200':
           description: Control Center overview
