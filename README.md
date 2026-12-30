@@ -4,7 +4,6 @@
 - Application: Next.js App Router with TypeScript.
 - Runtime: Node.js 26 LTS.
 - Data: PostgreSQL with Drizzle ORM and node-postgres.
-- Engineering source of truth: this GitHub repository.
 - Governance: the FOUNDER is the final decision-maker for consequential project scope and production outcomes.
 
 ## Repository layout
@@ -22,26 +21,5 @@
 | `docs/governance/` | Governance and engineering controls |
 | `docs/architecture/` | Architecture records and decisions |
 | `tests/` | Automated test suites |
-
-## Run locally
-
-Requirements: Node.js 26 and npm.
-
-```bash
-npm install
-npm run dev
-```
-
-Available checks:
-
-```bash
-npm test
-npm run typecheck
-npm run build
-```
-
-Database configuration is lazy. Set `DATABASE_URL` only in a trusted local or hosted environment before invoking database access. Never commit credentials. The schema and initial migration are documented in [B5 Data & API Foundation](docs/architecture/DATA-API-FOUNDATION.md).
-
-## Implementation boundary
 
 B3 application shell, B4 identity/security foundation, and B5 data/API foundation are implemented on the active build branch. Live identity provider, login/session lifecycle, database provisioning, production migration, RLS policy activation, hosting, and production deployment remain out of scope for these foundations.
