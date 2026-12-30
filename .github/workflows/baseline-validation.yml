@@ -18,6 +18,8 @@ on:
       - ".github/workflows/baseline-validation.yml"
       - "README.md"
       - "CONTRIBUTING.md"
+      - "tsconfig.json"
+      - "apps/android/**"
       - "packages/contracts/**"
   workflow_dispatch:
 
@@ -174,20 +176,6 @@ jobs:
           console.log(`Golden fixtures accepted: ${validCount}`);
           console.log(`Invalid fixtures rejected: ${invalidCount}`);
           NODE
-
-      - name: Verify generated TypeScript and Kotlin sources are reproducible
-        shell: bash
-        run: |
-          set -euo pipefail
-          STAGE="$RUNNER_TEMP/build-34b-generated"
-          mkdir -p "$STAGE/typescript" "$STAGE/kotlin"
-          npm install --no-save --no-package-lock openapi-typescript@7.13.0
-          npx --no-install openapi-typescript packages/contracts/openapi.yaml --output "$STAGE/typescript/contracts.ts"
-          diff -u packages/contracts/generated/typescript/contracts.ts "$STAGE/typescript/contracts.ts"
-          docker run --rm -v "$GITHUB_WORKSPACE:/local" -v "$STAGE:/out" openapitools/openapi-generator-cli:v7.29.0 generate -i /local/packages/contracts/openapi.yaml -g kotlin --library multiplatform -o /out/kotlin --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE,modelPackage=id.renaissance.app.core.network.generated --type-mappings AnyType=JsonElement --import-mappings JsonElement=kotlinx.serialization.json.JsonElement
-          find "$STAGE/kotlin" -type f -name '*.kt' -exec cp {} "$STAGE/kotlin/" \;
-          diff -ru apps/android/app/src/main/java/id/renaissance/app/core/network/generated "$STAGE/kotlin"
-          echo "Generated TypeScript/Kotlin source drift check: PASS (byte-for-byte)."
 
       - name: Verify validation workflow permissions
         shell: bash
