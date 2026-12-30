@@ -48,6 +48,9 @@ jobs:
           assert.match(html, /<title>RENAISSANCE — Founder Command Center<\/title>/);
           assert.match(html, /data-theme="imperial"/);
           assert.match(html, /data-mode="dark"/);
+          assert.match(html, /data-i18n="learning">Cordova<\/span>/, 'static navigation fallback must say Cordova before JavaScript runs');
+          assert.match(html, /data-i18n="card2">Cordova<\/h3>/, 'static Cordova card fallback must be present before JavaScript runs');
+          assert.doesNotMatch(html, /data-i18n="learning">Learning<\/span>|data-i18n="card2">Learning<\/h3>/, 'Learning must not remain as a visible space label');
           assert.match(html, /renaissance-ui-preferences/);
           const virtualConsole = new VirtualConsole();
           const errors = [];
