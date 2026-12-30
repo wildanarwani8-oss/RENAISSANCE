@@ -84,12 +84,27 @@ jobs:
           assert.equal(document.querySelector('[data-i18n="spacesTitle"]').textContent, '主要スペース');
           assert.equal(JSON.parse(localStorage.getItem('renaissance-ui-preferences')).language, 'ja');
 
+          const workspacePanel = document.querySelector('#workspace-panel');
           document.querySelector('[data-view="lebak"]').click();
           assert.equal(document.documentElement.dataset.view, 'lebak');
+          assert.equal(workspacePanel.hidden, false, 'Lebak Cawene must open its own workspace view');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="lebak"]').textContent);
+          assert.equal(document.querySelector('.hero').hidden, true, 'home dashboard sections must be hidden inside a space');
+          workspacePanel.querySelector('button').click();
+          assert.equal(document.documentElement.dataset.view, 'home', 'workspace back action must return to Command Center');
+          assert.equal(workspacePanel.hidden, true, 'workspace panel must close when returning home');
           document.querySelector('[data-action="control"]').click();
           assert.equal(document.documentElement.dataset.view, 'control');
+          assert.equal(workspacePanel.hidden, false, 'Control Center quick action must open its own view');
           document.querySelector('[data-action="learning"]').click();
           assert.equal(document.documentElement.dataset.view, 'learning');
+          assert.equal(workspacePanel.querySelector('h1').textContent, 'Cordova', 'Cordova quick action must open the Cordova workspace');
+          document.querySelector('[data-card="studio"]').click();
+          assert.equal(document.documentElement.dataset.view, 'studio', 'Faber Studio card must open its own workspace');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="studio"]').textContent);
+          document.querySelector('[data-view="manuscript"]').click();
+          assert.equal(document.documentElement.dataset.view, 'manuscript', 'Ludens Manuskrip navigation must open its own workspace');
+          assert.equal(workspacePanel.querySelector('h1').textContent, document.querySelector('[data-i18n="manuscript"]').textContent);
           assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
           console.log('PASS: 3 themes, 2 modes, 13 language choices including three Sundanese speech levels, local preference persistence, and navigation interactions.');
           dom.window.close();
