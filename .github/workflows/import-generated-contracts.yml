@@ -1,0 +1,60 @@
+name: Import Generated Contract Sources
+
+on:
+  push:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - ".github/workflows/import-generated-contracts.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  import-generated-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target branch
+        uses: actions/checkout@v4
+        with:
+          ref: rebuild/personal-edition-baseline
+          fetch-depth: 0
+
+      - name: Download proven generator artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: contract-generator-proof-75
+          run-id: 52785874836
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          path: ${{ runner.temp }}/generated-proof
+
+      - name: Verify and install generated sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="${{ runner.temp }}/generated-proof"
+          test -f "$ROOT/typescript/contracts.ts"
+          test "$(find "$ROOT/kotlin/src/commonMain/kotlin/id/renaissance/app/core/network/generated" -maxdepth 1 -name '*.kt' | wc -l)" -eq 25
+          mkdir -p packages/contracts/generated/typescript
+          mkdir -p apps/android/app/src/main/java/id/renaissance/app/core/network/generated
+          cp "$ROOT/typescript/contracts.ts" packages/contracts/generated/typescript/contracts.ts
+          cp "$ROOT"/kotlin/src/commonMain/kotlin/id/renaissance/app/core/network/generated/*.kt apps/android/app/src/main/java/id/renaissance/app/core/network/generated/
+          test "$(find apps/android/app/src/main/java/id/renaissance/app/core/network/generated -maxdepth 1 -name '*.kt' | wc -l)" -eq 25
+          echo "Generated source inventory: 1 TypeScript + 25 Kotlin = 26 files."
+
+      - name: Commit generated sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/contracts/generated/typescript/contracts.ts apps/android/app/src/main/java/id/renaissance/app/core/network/generated/*.kt
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "Generated sources already match the branch; no commit needed."
+            exit 0
+          fi
+          git commit -m "build(contracts): commit generated TypeScript and Kotlin sources"
+          git push origin HEAD:rebuild/personal-edition-baseline
