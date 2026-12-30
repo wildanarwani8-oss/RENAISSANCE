@@ -29,7 +29,7 @@
       }
     },
     "Device": {
-      "type": "object", "additionalProperties": false, "required": ["id", "deviceName", "platform", "createdAt", "status"],
+      "type": "object", "additionalProperties": false, "required": ["id", "deviceName", "platform", "createdAt", "lastSeenAt", "status"],
       "properties": {
         "id": { "type": "string", "format": "uuid" },
         "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
