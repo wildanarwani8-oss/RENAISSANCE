@@ -7,8 +7,16 @@
     "resources": "../../schemas/resources.schema.json"
   },
   "fixtureFiles": [
-    { "path": "../golden/core.json", "expectedOutcome": "all_valid", "purpose": "Canonical examples: UUID, UTC timestamp, API error, device, sync, file, explicit null." },
-    { "path": "../invalid/core.json", "expectedOutcome": "all_invalid", "purpose": "Negative examples for format, enum, required batch size, and checksum constraints." }
+    {
+      "path": "../golden/core.json",
+      "expectedOutcome": "all_valid",
+      "purpose": "Canonical examples: UUID, UTC timestamp, API error, device, sync, file, explicit null."
+    },
+    {
+      "path": "../invalid/core.json",
+      "expectedOutcome": "all_invalid",
+      "purpose": "Negative examples for format, enum, required batch size, and checksum constraints."
+    }
   ],
   "normalization": {
     "objectKeyOrder": "ignore",
@@ -18,12 +26,14 @@
     "timestamps": "UTC_RFC3339"
   },
   "requiredParityChecks": [
-    "typescript_decode_encode_roundtrip",
-    "kotlin_decode_encode_roundtrip",
-    "typescript_kotlin_semantic_equivalence",
-    "nullable_versus_absent",
-    "enum_and_union_equivalence",
-    "uuid_and_timestamp_equivalence"
+    "typescript_typed_contract_compilation",
+    "typescript_json_roundtrip",
+    "kotlin_typed_decode_encode_roundtrip",
+    "typescript_kotlin_shared_fixture_semantic_equivalence",
+    "required_nullable_versus_absent",
+    "sync_operation_enum_equivalence",
+    "web_authn_nested_json_preservation",
+    "json_schema_uuid_and_utc_timestamp_fixture_validation"
   ],
-  "executionStatus": "NOT_RUN"
+  "executionStatus": "VERIFIED_FOR_TESTED_SURFACE"
 }
