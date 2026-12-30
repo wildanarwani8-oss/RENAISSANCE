@@ -58,6 +58,7 @@ export function runTypeScriptParityProof(): void {
   if (JSON.stringify(roundTrip(syncChange)) !== JSON.stringify(syncChange)) throw new Error("SyncChange round-trip failed");
   if (JSON.stringify(roundTrip(passkeyRequest)) !== JSON.stringify(passkeyRequest)) throw new Error("WebAuthn credential object round-trip failed");
   if (JSON.stringify(roundTrip(passkeyOptions)) !== JSON.stringify(passkeyOptions)) throw new Error("WebAuthn options object round-trip failed");
-  void missingLastSeenAt;\n  void invalidSyncChange;
+  void missingLastSeenAt;
+  void invalidSyncChange;
   console.log("TypeScript typed parity proof passed: required-nullable Device, SyncChange, WebAuthn request/options.");
 }
