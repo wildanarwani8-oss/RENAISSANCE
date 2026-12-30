@@ -236,6 +236,13 @@ jobs:
               check(json.encodeToJsonElement(PullSyncChanges200ResponseChangesInner.serializer(), syncChange) == syncValue) {
                   "Generated SyncChange model changed the shared golden fixture"
               }
+              val invalidSyncValue = jsonObject(root, "packages/contracts/fixtures/invalid/core.json")["fixtures"]!!.jsonArray
+                  .single { it.jsonObject["id"]!!.jsonPrimitive.content == "invalid.sync-change-operation" }
+                  .jsonObject["value"]!!
+              val invalidOperationRejected = runCatching {
+                  json.decodeFromJsonElement<PullSyncChanges200ResponseChangesInner>(invalidSyncValue)
+              }.isFailure
+              check(invalidOperationRejected) { "Generated Kotlin SyncChange accepted an unknown operation enum value" }
 
               val passkeyValue = fixture(root, "passkey.options.nested-json")
               val passkeyOptions = json.decodeFromJsonElement<CreatePasskeyAuthenticationOptions200Response>(passkeyValue)
