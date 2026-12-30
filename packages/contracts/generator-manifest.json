@@ -14,8 +14,8 @@
       "lineEndings": "LF",
       "encoding": "UTF-8",
       "staging": "runner-temporary-directory",
-      "commitGeneratedSources": true,
-      "generatedSourcesIntroducedIn": "BUILD-34B"
+      "commitGeneratedSources": false,
+      "generatedSourcesIntroducedIn": "BUILD-34B (pending source review)"
     },
     "typescript": {
       "generator": "openapi-typescript",
@@ -58,8 +58,8 @@
       ]
     },
     "build34bDriftCheck": {
-      "status": "active",
-      "method": "regenerate both outputs in clean runner-temporary directories and compare byte-for-byte with committed generated sources",
+      "status": "planned",
+      "method": "activate only after reviewed generated source files are committed to the manifest target directories",
       "failOnDifference": true,
       "noAutoFormatting": true,
       "noAutoCommit": true
