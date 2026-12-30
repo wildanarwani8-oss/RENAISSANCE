@@ -24,4 +24,15 @@ All schemas use JSON Schema Draft 2020-12. Web and Android clients must preserve
 
 ## Validation status
 
-The files are authored as a first canonical draft. Automated OpenAPI linting, JSON Schema meta-validation, fixture execution, TypeScript/Kotlin generation, and cross-platform parity tests have **not** been run in this checkpoint.
+**BUILD-33A verified for the tested contract surface** on 2026-12-30.
+
+Evidence: GitHub Actions [run #49](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113), commit `d2f67fc370e25119539d390d8e5a25891b214ecc`.
+
+- OpenAPI 3.1 lint and reference resolution: PASS.
+- JSON Schema Draft 2020-12: 3 schemas validated; 10 golden fixtures accepted; 6 invalid fixtures rejected.
+- TypeScript: generated and strict-compiled; typed proof covers required-nullable Device, SyncChange enum/types, and nested WebAuthn request/options JSON.
+- Kotlin: generated and compiled; typed decode/encode tests cover Device null-versus-absent, SyncChange including invalid enum rejection, and nested WebAuthn request/options JSON.
+- Kotlin preserves WebAuthn objects as `Map<String, JsonElement>` and SyncChange payload as `JsonElement?`; no coercion to String.
+- Workflow repository permissions remain read-only.
+
+This is generator and schema parity evidence for the tested surface, not a claim that runtime API clients, WebAuthn verification, synchronization engines, or provider adapters are implemented.
