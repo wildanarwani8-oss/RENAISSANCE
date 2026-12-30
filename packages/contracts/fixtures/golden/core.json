@@ -131,6 +131,25 @@
           }
         }
       }
+    },
+    {
+      "id": "passkey.verify.nested-credential",
+      "schema": "resources#/$defs/PasskeyAuthenticationVerifyRequest",
+      "value": {
+        "challengeId": "challenge-1234567890",
+        "credential": {
+          "id": "credential-id",
+          "rawId": "cmF3LWlk",
+          "type": "public-key",
+          "response": {
+            "clientDataJSON": "Y2xpZW50",
+            "authenticatorData": "YXV0aA=="
+          },
+          "clientExtensionResults": {
+            "appid": true
+          }
+        }
+      }
     }
   ]
 }
