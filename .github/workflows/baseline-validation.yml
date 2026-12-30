@@ -110,13 +110,13 @@ jobs:
               const [schemaName, fragment] = fixture.schema.split('#');
               const schema = schemas[schemaName];
               if (!schema) throw new Error(`${fixture.id}: unknown schema ${schemaName}.`);
-              let target = schema;
               if (fragment) {
                 const parts = fragment.replace(/^\//, '').split('/');
+                let target = schema;
                 for (const part of parts) target = target?.[part.replace(/~1/g, '/').replace(/~0/g, '~')];
+                if (!target) throw new Error(`${fixture.id}: schema target not found.`);
               }
-              if (!target) throw new Error(`${fixture.id}: schema target not found.`);
-              const validate = ajv.compile(target);
+              const validate = ajv.compile({ $ref: fragment ? `${schema.$id}#${fragment}` : schema.$id });
               const valid = validate(fixture.value);
 
               if (fixtureGroup.expectedOutcome === 'all_valid' && !valid) {
