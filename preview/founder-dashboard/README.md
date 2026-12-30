@@ -25,3 +25,8 @@ The dashboard restores the 02H visual direction: permanent editorial sidebar, LY
 
 
 **Identity asset note:** the approved LYCEUM identity currently exists in the Library as a composite reference sheet, not an isolated web-ready master. This preview uses a typographic LYCEUM | IX crest treatment rather than presenting a cropped composite as an official master logo. A verified isolated master can replace it when added to the repository.
+
+
+## BUILD-34R — Responsive Refinement
+
+Desktop keeps the permanent sidebar and five-space editorial dashboard. Tablet narrows the sidebar and reflows the space cards. Mobile uses a compact sticky navigation strip, stacked hero with a proportionate crest panel, two-column summary metrics, and a single-column space list on narrow screens. The preview remains static and does not connect to production services.

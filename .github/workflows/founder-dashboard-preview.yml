@@ -50,6 +50,8 @@ jobs:
           assert.match(html, /data-mode="dark"/);
           assert.match(html, /data-blueprint="02H"/, 'preview must identify the approved 02H blueprint');
           assert.match(html, /class="hero-crest"/, '02H monumental crest treatment must be present');
+          assert.ok(html.includes('@media(max-width:700px)') && html.includes('flex-direction:column'), 'mobile layout refinements must be present');
+          assert.ok(html.includes('@media(max-width:420px)') && html.includes('grid-template-columns:1fr'), 'narrow mobile spaces must use one column');
           assert.match(html, /data-i18n="learning">Learning<\/span>/, 'static navigation fallback must say Learning before JavaScript runs');
           assert.match(html, /data-i18n="card2">Learning<\/h3>/, 'static Learning card fallback must be present before JavaScript runs');
           assert.doesNotMatch(html, /Cordova/i, 'Cordova must not remain as a visible space label; Learning is canonical.');
@@ -112,7 +114,7 @@ jobs:
           assert.equal(workspacePanel.querySelector('h1').textContent, 'Ludens Manuscript', 'an open workspace must refresh when language changes');
           assert.equal(workspacePanel.querySelector('p').textContent, 'Notes, ideas, archives, and written work.', 'workspace descriptions must follow the selected language');
           assert.deepEqual(errors, [], 'browser runtime must not emit script errors');
-          console.log('PASS: 02H visual identity, Learning space naming, 3 themes, 2 modes, 13 language choices, local preference persistence, and navigation interactions.');
+          console.log('PASS: 02H visual identity, responsive layouts, Learning space naming, 3 themes, 2 modes, 13 language choices, local preference persistence, and navigation interactions.');
           dom.window.close();
           NODE
       - name: Verify standalone preview has no backend dependency

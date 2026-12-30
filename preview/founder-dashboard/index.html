@@ -63,6 +63,75 @@ body{background:radial-gradient(ellipse at 78% 4%,rgba(37,79,127,.28),transparen
 .panel{border-radius:3px;background:linear-gradient(145deg,#10213a,#0b192d);border-color:rgba(217,182,111,.22)}
 .footer{border-color:rgba(217,182,111,.22);letter-spacing:.12em}
 
+
+/* BUILD-34R — RESPONSIVE REFINEMENT */
+@media(max-width:1050px){
+ .shell{grid-template-columns:220px minmax(0,1fr)}
+ .sidebar{padding:24px 14px 18px}
+ .spaces{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hero-crest{width:min(32%,300px);min-width:210px}
+}
+@media(max-width:820px){
+ .shell{grid-template-columns:196px minmax(0,1fr)}
+ .hero{padding:28px 24px;gap:18px}
+ .hero-crest{width:220px;min-width:190px}
+ .spaces{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topbar{padding:0 22px}
+ .tools{gap:6px}
+ .tool-select{padding:8px}
+}
+@media(max-width:700px){
+ .shell{display:block}
+ .sidebar{position:sticky;top:0;height:auto;padding:12px 14px;background:linear-gradient(180deg,#10213b 0%,#09172b 100%);border-right:0;border-bottom:1px solid rgba(217,182,111,.32);z-index:30}
+ .brand{padding:0 2px 10px;gap:11px}
+ .brand-mark{width:42px;height:42px;font-size:16px}
+ .brand-name{font-size:12px}
+ .brand-sub{font-size:7px;margin-top:3px}
+ .nav-label,.sidebar-foot{display:none}
+ .nav{display:flex;overflow-x:auto;gap:5px;padding:9px 0 1px;scrollbar-width:none}
+ .nav::-webkit-scrollbar{display:none}
+ .nav button{white-space:nowrap;flex:0 0 auto;padding:9px 10px;font-size:10px}
+ .nav-icon{width:auto}
+ .topbar{height:auto;min-height:62px;padding:11px 14px;align-items:flex-start;flex-wrap:wrap;gap:10px}
+ .crumb{font-size:8px}
+ .top-sub{font-size:15px}
+ .tools{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+ .tool-select{max-width:116px;padding:8px 7px;font-size:9px}
+ .mode-btn{min-width:32px;padding:7px}
+ .content{padding:18px 14px 24px}
+ .hero{min-height:0;flex-direction:column;align-items:stretch;padding:25px 20px;gap:24px}
+ .hero-copy{max-width:none}
+ .hero h1{font-size:clamp(36px,9vw,52px);margin:14px 0 12px}
+ .hero p{font-size:11px;line-height:1.8}
+ .hero-crest{width:min(72%,260px);min-width:0;aspect-ratio:1/0.88;align-self:center;clip-path:none;border-radius:4px;padding:18px 12px}
+ .hero-crest strong{font-size:76px}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 28px}
+ .metric{padding:13px}
+ .metric strong{font-size:29px}
+ .metric-head{font-size:8px}
+ .section-head{display:block}
+ .section-head h2{font-size:25px}
+ .section-head p{margin-top:8px}
+ .spaces{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .space-card{min-height:196px;padding:14px}
+ .space-card h3{font-size:17px;margin:23px 0 8px}
+ .space-card p{font-size:9px}
+ .space-open{font-size:8px}
+ .lower{grid-template-columns:1fr;margin-top:26px}
+ .panel{padding:16px}
+ .footer{flex-direction:column;margin-top:26px}
+ .workspace-panel{min-height:300px}
+}
+@media(max-width:420px){
+ .content{padding-inline:12px}
+ .hero{padding:22px 17px}
+ .hero-crest{width:min(82%,245px)}
+ .spaces{grid-template-columns:1fr}
+ .space-card{min-height:178px}
+ .tools{width:100%;margin:0;justify-content:flex-start}
+ .tool-select{max-width:none;flex:1;min-width:0}
+}
+
 </style>
 </head>
 <body>
@@ -77,7 +146,7 @@ body{background:radial-gradient(ellipse at 78% 4%,rgba(37,79,127,.28),transparen
 <button data-view="manuscript"><span class="nav-icon">▤</span><span data-i18n="manuscript">Ludens Manuskrip</span></button>
 <button data-view="lebak"><span class="nav-icon">⌁</span><span data-i18n="lebak">Lebak Cawene</span></button>
 </nav>
-<div class="sidebar-foot"><span class="live-dot"></span><span data-i18n="previewStatus">Interactive preview</span><small>BUILD 33R</small></div>
+<div class="sidebar-foot"><span class="live-dot"></span><span data-i18n="previewStatus">Interactive preview</span><small>BUILD 34R</small></div>
 </aside>
 <main class="main">
 <header class="topbar"><div><div class="crumb">LYCEUM | IX <b>/</b> RENAISSANCE</div><div class="top-sub" data-i18n="topSub">Founder Command Center</div></div>
