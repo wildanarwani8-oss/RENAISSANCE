@@ -330,7 +330,11 @@ jobs:
           diff -u "$TS_COMMITTED" "$TS_GENERATED"
           # OpenAPI Generator emits a final newline; committed generated Kotlin files
           # are normalized without it. Normalize only the temporary output before diff.
-          python3 - "$KT_GENERATED" <<'PY'
+          # Docker creates generated files as root/read-only. Copy them into a
+          # runner-owned directory before normalizing the final newline.
+          KT_NORMALIZED="$RUNNER_TEMP/contract-proof/kotlin-normalized"
+          cp -R "$KT_GENERATED" "$KT_NORMALIZED"
+          python3 - "$KT_NORMALIZED" <<'PY'
           from pathlib import Path
           import sys
           root = Path(sys.argv[1])
@@ -340,7 +344,7 @@ jobs:
                   file.chmod(file.stat().st_mode | 0o200)
                   file.write_bytes(data[:-1])
           PY
-          diff -ru "$KT_COMMITTED" "$KT_GENERATED"
+          diff -ru "$KT_COMMITTED" "$KT_NORMALIZED"
           echo "BUILD-34B generated-source drift check: PASS (1 TypeScript + 25 Kotlin files)."
       - uses: actions/upload-artifact@v4
         if: always()
