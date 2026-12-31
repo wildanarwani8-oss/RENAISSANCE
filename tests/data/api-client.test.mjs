@@ -122,3 +122,87 @@ test("rejects invalid timeout and conflicting body options", async () => {
     body: "raw",
   }), TypeError);
 });
+
+
+test("rejects dot-segment and encoded traversal outside the API base path", async () => {
+  let calls = 0;
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    fetchImpl: async () => { calls += 1; return jsonResponse({ ok: true, data: null }); },
+  });
+
+  await assert.rejects(client.request("../admin"), TypeError);
+  await assert.rejects(client.request("%2e%2e/admin"), TypeError);
+  await assert.rejects(client.request("nested/%2E%2E/admin"), TypeError);
+  assert.equal(calls, 0);
+});
+
+test("does not retain a stale default bearer token when token resolution is empty", async () => {
+  let captured;
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    defaultHeaders: { Authorization: "Bearer stale-token" },
+    getAccessToken: () => null,
+    fetchImpl: async (_url, init) => {
+      captured = init;
+      return jsonResponse({ ok: true, data: null });
+    },
+  });
+
+  await client.request("devices");
+  assert.equal(captured.headers.has("authorization"), false);
+});
+
+test("uses the response request-id header when the error body has no request id", async () => {
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    fetchImpl: async () => new Response(JSON.stringify({
+      error: { code: "DEPENDENCY_UNAVAILABLE", message: "Try again" },
+    }), {
+      status: 503,
+      headers: { "content-type": "application/json", "x-request-id": "header-request-04" },
+    }),
+  });
+
+  await assert.rejects(
+    client.request("system/health"),
+    error => error instanceof ApiClientError && error.requestId === "header-request-04",
+  );
+});
+
+test("composes caller abort with the timeout signal", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    fetchImpl: async (_url, init) => {
+      receivedSignal = init.signal;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+      });
+    },
+  });
+
+  const pending = client.request("devices", { signal: controller.signal, timeoutMs: 5_000 });
+  await Promise.resolve();
+  assert.equal(receivedSignal.aborted, false);
+  controller.abort(new Error("caller cancelled"));
+  await assert.rejects(pending, /caller cancelled/);
+  assert.equal(receivedSignal.aborted, true);
+});
+
+test("aborts a request when its configured timeout expires", async () => {
+  let receivedSignal;
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    fetchImpl: async (_url, init) => {
+      receivedSignal = init.signal;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener("abort", () => reject(init.signal.reason), { once: true });
+      });
+    },
+  });
+
+  await assert.rejects(client.request("devices", { timeoutMs: 5 }), /timed out/i);
+  assert.equal(receivedSignal.aborted, true);
+});
