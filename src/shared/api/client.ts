@@ -14,11 +14,16 @@ type AllowedMethod<P extends keyof paths> = {
   [M in keyof paths[P] & HttpMethod]:
     NonNullable<paths[P][M]> extends { responses: unknown } ? M : never
 }[keyof paths[P] & HttpMethod];
+type ContractIdempotency<O> =
+  OperationParameters<O> extends { header: infer H }
+    ? "Idempotency-Key" extends keyof H ? { readonly idempotencyKey: string } : {}
+    : {};
 type ContractOptions<O> =
   Omit<ApiRequestOptions, "method" | "json" | "query"> &
   (JsonRequestBody<O> extends never ? { readonly json?: never } : { readonly json: JsonRequestBody<O> }) &
   (OperationQuery<O> extends never ? { readonly query?: never } : { readonly query?: OperationQuery<O> }) &
-  (OperationPath<O> extends never ? { readonly pathParams?: never } : { readonly pathParams: OperationPath<O> });
+  (OperationPath<O> extends never ? { readonly pathParams?: never } : { readonly pathParams: OperationPath<O> }) &
+  ContractIdempotency<O>;
 
 export interface ApiClientOptions {
   readonly baseUrl: string | URL;
@@ -254,6 +259,7 @@ export class ApiClient {
       }
     } else {
       payload = await response.text();
+      if (response.ok && payload === "") return undefined as T;
     }
 
     if (!response.ok) throw errorFromResponse(response.status, payload, response.headers.get("x-request-id"));
