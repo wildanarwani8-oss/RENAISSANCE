@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.lyceum-ix.example/schemas/common.schema.json",
+  "title": "RENAISSANCE Common Contract Types",
+  "$defs": {
+    "Uuid": { "type": "string", "format": "uuid", "description": "Canonical UUID identifier." },
+    "UtcTimestamp": { "type": "string", "format": "date-time", "pattern": "Z$", "description": "RFC 3339 timestamp normalized to UTC." },
+    "RequestId": { "type": "string", "minLength": 8, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "IdempotencyKey": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._~-]+$" },
+    "Cursor": { "type": "string", "minLength": 1, "maxLength": 2048, "description": "Opaque server-issued cursor; clients must not parse or construct it." },
+    "Version": { "type": "integer", "minimum": 1 },
+    "PageSize": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 },
+    "DevicePlatform": { "type": "string", "enum": ["web", "android"] },
+    "HealthState": { "type": "string", "enum": ["healthy", "degraded", "unavailable", "unknown"] },
+    "ApiSuccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data", "requestId"],
+      "properties": { "data": {}, "requestId": { "$ref": "#/$defs/RequestId" } }
+    },
+    "PageInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hasMore"],
+      "properties": { "nextCursor": { "$ref": "#/$defs/Cursor" }, "hasMore": { "type": "boolean" } }
+    }
+  }
+}

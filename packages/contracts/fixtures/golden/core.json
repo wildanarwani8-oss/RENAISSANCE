@@ -1,0 +1,155 @@
+{
+  "fixtures": [
+    {
+      "id": "common.utc-timestamp",
+      "schema": "common#/$defs/UtcTimestamp",
+      "value": "2026-12-30T03:15:00Z"
+    },
+    {
+      "id": "common.uuid",
+      "schema": "common#/$defs/Uuid",
+      "value": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50"
+    },
+    {
+      "id": "error.validation",
+      "schema": "errors",
+      "value": {
+        "error": {
+          "code": "VALIDATION_FAILED",
+          "message": "The request is invalid.",
+          "details": [
+            {
+              "field": "deviceName",
+              "reason": "Must not be empty."
+            }
+          ],
+          "retryable": false
+        },
+        "requestId": "req-20261230-0001"
+      }
+    },
+    {
+      "id": "device.registration.android",
+      "schema": "resources#/$defs/DeviceRegistration",
+      "value": {
+        "deviceName": "Founder Android",
+        "platform": "android",
+        "clientVersion": "0.1.0",
+        "deviceInstanceId": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50"
+      }
+    },
+    {
+      "id": "sync.push.single-operation",
+      "schema": "resources#/$defs/SyncPushRequest",
+      "value": {
+        "deviceId": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50",
+        "operations": [
+          {
+            "operationId": "2b6c1e50-8a4d-4f14-9b8a-3d9f2b6c1e50",
+            "entityType": "manuscript",
+            "entityId": "3d9f2b6c-1e50-4a4d-8b7a-4f149b8a3d9f",
+            "operation": "update",
+            "baseVersion": 2,
+            "occurredAt": "2026-12-30T03:15:00Z",
+            "payload": {
+              "title": "Draft",
+              "body": "Local revision"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "file.metadata.available",
+      "schema": "resources#/$defs/FileMetadata",
+      "value": {
+        "id": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50",
+        "name": "notes.txt",
+        "mediaType": "text/plain",
+        "sizeBytes": 12,
+        "checksumSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "version": 1,
+        "status": "available",
+        "createdAt": "2026-12-30T03:15:00Z"
+      }
+    },
+    {
+      "id": "common.null-versus-absent",
+      "schema": "resources#/$defs/Device",
+      "value": {
+        "id": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50",
+        "deviceName": "Founder Web",
+        "platform": "web",
+        "clientVersion": "0.1.0",
+        "createdAt": "2026-12-30T03:15:00Z",
+        "lastSeenAt": null,
+        "status": "active"
+      },
+      "semanticAssertions": [
+        "lastSeenAt is explicitly null; it is not omitted"
+      ]
+    },
+    {
+      "id": "sync.change.updated",
+      "schema": "resources#/$defs/SyncChange",
+      "value": {
+        "changeId": "9b4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e51",
+        "entityType": "manuscript",
+        "entityId": "3d9f2b6c-1e50-4a4d-8b7a-4f149b8a3d9f",
+        "version": 3,
+        "operation": "update",
+        "changedAt": "2026-12-30T03:20:00Z",
+        "payload": {
+          "title": "Revised draft",
+          "metadata": {
+            "reviewed": true
+          },
+          "tags": [
+            "local",
+            "synced"
+          ]
+        }
+      }
+    },
+    {
+      "id": "passkey.options.nested-json",
+      "schema": "resources#/$defs/PasskeyOptionsResult",
+      "value": {
+        "challengeId": "challenge-1234567890",
+        "publicKey": {
+          "challenge": "Y2hhbGxlbmdl",
+          "rpId": "example.test",
+          "allowCredentials": [
+            {
+              "type": "public-key",
+              "id": "Y3JlZA=="
+            }
+          ],
+          "userVerification": "preferred",
+          "extensions": {
+            "appid": true
+          }
+        }
+      }
+    },
+    {
+      "id": "passkey.verify.nested-credential",
+      "schema": "resources#/$defs/PasskeyAuthenticationVerifyRequest",
+      "value": {
+        "challengeId": "challenge-1234567890",
+        "credential": {
+          "id": "credential-id",
+          "rawId": "cmF3LWlk",
+          "type": "public-key",
+          "response": {
+            "clientDataJSON": "Y2xpZW50",
+            "authenticatorData": "YXV0aA=="
+          },
+          "clientExtensionResults": {
+            "appid": true
+          }
+        }
+      }
+    }
+  ]
+}

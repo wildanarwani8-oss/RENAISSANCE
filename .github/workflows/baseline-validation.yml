@@ -1,0 +1,357 @@
+name: Baseline Contract Validation
+
+on:
+  push:
+    branches:
+      - rebuild/personal-edition-baseline
+    paths:
+      - ".github/workflows/baseline-validation.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "tsconfig.json"
+      - "apps/android/**"
+      - "packages/contracts/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/baseline-validation.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "tsconfig.json"
+      - "apps/android/**"
+      - "packages/contracts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-contract-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline-contract-validation:
+    name: Baseline structure and contract checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+
+      - name: Verify baseline files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            "README.md"
+            "CONTRIBUTING.md"
+            "packages/contracts/README.md"
+            "packages/contracts/openapi.yaml"
+            "packages/contracts/generator-manifest.json"
+            "packages/contracts/schemas/common.schema.json"
+            "packages/contracts/schemas/errors.schema.json"
+            "packages/contracts/schemas/resources.schema.json"
+            "packages/contracts/fixtures/golden/core.json"
+            "packages/contracts/fixtures/invalid/core.json"
+            "packages/contracts/fixtures/manifests/fixture-index.json"
+          )
+          for path in "${required_files[@]}"; do
+            test -s "$path" || { echo "::error::Missing or empty baseline file: $path"; exit 1; }
+          done
+          echo "Baseline documentation and contract files are present."
+
+      - name: Validate pinned client generator manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('packages/contracts/generator-manifest.json', 'utf8'));
+          const workflow = fs.readFileSync('.github/workflows/baseline-validation.yml', 'utf8');
+          const required = [
+            manifest.contractSource,
+            manifest.generation.typescript.output,
+            manifest.generation.kotlin.output,
+            manifest.ci.workflow
+          ];
+          for (const path of required) {
+            if (typeof path !== 'string' || !path.length) throw new Error('Manifest contains an empty path.');
+          }
+          if (manifest.manifestVersion !== 1) throw new Error('Unsupported generator manifest version.');
+          if (manifest.generation.typescript.version !== '7.13.0' ||
+              manifest.generation.kotlin.version !== '7.29.0') {
+            throw new Error('Generator versions differ from the BUILD-34A pinned baseline.');
+          }
+          if (manifest.generation.kotlin.modelPackage !== 'id.renaissance.app.core.network.generated' ||
+              manifest.generation.kotlin.androidNamespace !== 'id.renaissance.app') {
+            throw new Error('Kotlin generated package no longer matches the approved Android namespace.');
+          }
+          if (!workflow.includes('openapi-typescript@' + manifest.generation.typescript.version) ||
+              !workflow.includes('openapitools/openapi-generator-cli:v' + manifest.generation.kotlin.version)) {
+            throw new Error('Workflow generator versions drifted from generator-manifest.json.');
+          }
+          if (!['planned', 'active'].includes(manifest.ci.build34bDriftCheck.status)) {
+            throw new Error('BUILD-34B generated-source drift check status must be planned or active.');
+          }
+          if (manifest.ci.build34bDriftCheck.status === 'planned' && manifest.generation.reproducibility.commitGeneratedSources !== false) {
+            throw new Error('Generated-source drift check cannot be deferred after source commits are enabled.');
+          }
+          console.log('Generator manifest: PASS (pinned versions, target paths and Android namespace).');
+          NODE
+
+      - name: Install ephemeral contract validators
+        run: npm install --no-save --no-package-lock ajv@8.21.0 ajv-formats@3.0.1 @redocly/cli@2.99.0
+
+      - name: Lint OpenAPI 3.1 and resolve references
+        run: npx --no-install redocly lint packages/contracts/openapi.yaml
+
+      - name: Meta-validate JSON Schemas and execute golden fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const Ajv2020 = require('ajv/dist/2020').default;
+          const addFormats = require('ajv-formats');
+
+          const root = 'packages/contracts';
+          const manifestPath = path.join(root, 'fixtures/manifests/fixture-index.json');
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          const ajv = new Ajv2020({ allErrors: true, strict: true });
+          addFormats(ajv);
+
+          const schemas = {};
+          for (const [name, relativePath] of Object.entries(manifest.schemaFiles)) {
+            const file = path.resolve(path.dirname(manifestPath), relativePath);
+            const schema = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (schema.$schema !== 'https://json-schema.org/draft/2020-12/schema') {
+              throw new Error(`${file}: expected Draft 2020-12.`);
+            }
+            if (!schema.$id || !schema.$id.startsWith('https://')) {
+              throw new Error(`${file}: stable HTTPS $id is required.`);
+            }
+            ajv.addSchema(schema);
+            schemas[name] = schema;
+          }
+
+          let validCount = 0;
+          let invalidCount = 0;
+          for (const fixtureGroup of manifest.fixtureFiles) {
+            const file = path.resolve(path.dirname(manifestPath), fixtureGroup.path);
+            const document = JSON.parse(fs.readFileSync(file, 'utf8'));
+            if (!Array.isArray(document.fixtures) || document.fixtures.length === 0) {
+              throw new Error(`${file}: fixture list must be non-empty.`);
+            }
+
+            for (const fixture of document.fixtures) {
+              const [schemaName, fragment] = fixture.schema.split('#');
+              const schema = schemas[schemaName];
+              if (!schema) throw new Error(`${fixture.id}: unknown schema ${schemaName}.`);
+              if (fragment) {
+                const parts = fragment.replace(/^\//, '').split('/');
+                let target = schema;
+                for (const part of parts) target = target?.[part.replace(/~1/g, '/').replace(/~0/g, '~')];
+                if (!target) throw new Error(`${fixture.id}: schema target not found.`);
+              }
+              const validate = ajv.compile({ $ref: fragment ? `${schema.$id}#${fragment}` : schema.$id });
+              const valid = validate(fixture.value);
+
+              if (fixtureGroup.expectedOutcome === 'all_valid' && !valid) {
+                throw new Error(`${fixture.id}: expected valid; ${JSON.stringify(validate.errors)}`);
+              }
+              if (fixtureGroup.expectedOutcome === 'all_invalid' && valid) {
+                throw new Error(`${fixture.id}: expected invalid but validation passed.`);
+              }
+              if (fixtureGroup.expectedOutcome === 'all_valid') validCount++;
+              else if (fixtureGroup.expectedOutcome === 'all_invalid') invalidCount++;
+              else throw new Error(`Unsupported fixture outcome: ${fixtureGroup.expectedOutcome}`);
+            }
+          }
+
+          console.log(`JSON Schema Draft 2020-12 meta-validation: PASS (${Object.keys(schemas).length} schemas)`);
+          console.log(`Golden fixtures accepted: ${validCount}`);
+          console.log(`Invalid fixtures rejected: ${invalidCount}`);
+          NODE
+
+      - name: Verify validation workflow permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q '^permissions:$' .github/workflows/baseline-validation.yml
+          grep -A1 '^permissions:$' .github/workflows/baseline-validation.yml | grep -q 'contents: read'
+          ! grep -Eq 'contents: write|pull-requests: write|id-token: write' .github/workflows/baseline-validation.yml
+          echo "Workflow uses read-only repository permissions."
+
+  generator-compatibility:
+    name: TypeScript and Kotlin generator proof
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - name: Generate and compile TypeScript contracts
+        run: |
+          npm install --no-save --no-package-lock openapi-typescript@7.13.0 typescript@5.9.3
+          mkdir -p "$RUNNER_TEMP/contract-proof/typescript"
+          npx --no-install openapi-typescript packages/contracts/openapi.yaml --output "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          cp packages/contracts/proofs/typescript.ts "$RUNNER_TEMP/contract-proof/typescript/typescript.ts"
+          cd "$RUNNER_TEMP/contract-proof/typescript"
+          "$GITHUB_WORKSPACE/node_modules/.bin/tsc" --strict --skipLibCheck --target ES2022 --moduleResolution node --module commonjs --outDir js contracts.ts typescript.ts
+          node -e "require('./js/typescript.js').runTypeScriptParityProof()"
+          test -s "$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Generate Kotlin models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/contract-proof"
+          docker run --rm -v "$GITHUB_WORKSPACE:/local" -v "$RUNNER_TEMP/contract-proof:/out" openapitools/openapi-generator-cli:v7.29.0 generate -i /local/packages/contracts/openapi.yaml -g kotlin --library multiplatform -o /out/kotlin --global-property models,modelDocs=false,modelTests=false,apis=false,supportingFiles=false --additional-properties dateLibrary=string,enumPropertyNaming=UPPERCASE,modelPackage=id.renaissance.app.core.network.generated --type-mappings AnyType=JsonElement --import-mappings JsonElement=kotlinx.serialization.json.JsonElement
+          test -n "$(find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -print -quit)"
+          grep -R -q '@Serializable' "$RUNNER_TEMP/contract-proof/kotlin"
+      - name: Compile generated Kotlin models and run JSON round-trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$RUNNER_TEMP/contract-proof/kotlin-compile"
+          mkdir -p "$PROJECT/src/main/kotlin"
+          find "$RUNNER_TEMP/contract-proof/kotlin" -type f -name '*.kt' -exec cp {} "$PROJECT/src/main/kotlin/" \;
+          cat > "$PROJECT/settings.gradle.kts" <<'GRADLE'
+          rootProject.name = "renaissance-contract-generator-proof"
+          GRADLE
+          cat > "$PROJECT/build.gradle.kts" <<'GRADLE'
+          plugins {
+              kotlin("jvm") version "2.2.21"
+              kotlin("plugin.serialization") version "2.2.21"
+              application
+          }
+          repositories { mavenCentral() }
+          dependencies { implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0") }
+          kotlin { jvmToolchain(17) }
+          application { mainClass.set("ProofKt") }
+          GRADLE
+          cat > "$PROJECT/src/main/kotlin/Proof.kt" <<'KOTLIN'
+          import kotlinx.serialization.MissingFieldException
+          import kotlinx.serialization.json.*
+          import id.renaissance.app.core.network.generated.ListDevices200ResponseItemsInner
+          import id.renaissance.app.core.network.generated.PullSyncChanges200ResponseChangesInner
+          import id.renaissance.app.core.network.generated.CreatePasskeyAuthenticationOptions200Response
+          import id.renaissance.app.core.network.generated.VerifyPasskeyAuthenticationRequest
+          import java.io.File
+          fun fixture(root: File, id: String): JsonElement =
+              jsonObject(root, "packages/contracts/fixtures/golden/core.json")["fixtures"]!!.jsonArray
+                  .single { it.jsonObject["id"]!!.jsonPrimitive.content == id }.jsonObject["value"]!!
+          fun jsonObject(root: File, path: String): JsonObject =
+              Json.parseToJsonElement(File(root, path).readText()).jsonObject
+          fun main() {
+              val json = Json { explicitNulls = true }
+              val root = File(System.getenv("GITHUB_WORKSPACE"))
+              val paths = listOf("packages/contracts/fixtures/golden/core.json", "packages/contracts/fixtures/invalid/core.json")
+              for (path in paths) {
+                  val original: JsonElement = json.parseToJsonElement(File(root, path).readText())
+                  val roundTrip = json.parseToJsonElement(json.encodeToString(JsonElement.serializer(), original))
+                  check(original == roundTrip) { "Kotlin JSON round-trip changed fixture: $path" }
+              }
+              val deviceValue = fixture(root, "common.null-versus-absent")
+              val device = json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(deviceValue)
+              val encodedDevice = json.encodeToJsonElement(ListDevices200ResponseItemsInner.serializer(), device).jsonObject
+              check("lastSeenAt" in encodedDevice && encodedDevice["lastSeenAt"] == JsonNull) {
+                  "Generated Device model did not preserve explicit lastSeenAt=null"
+              }
+              val absentDevice = deviceValue.jsonObject.toMutableMap().apply { remove("lastSeenAt") }
+              val absentRejected = runCatching {
+                  json.decodeFromJsonElement<ListDevices200ResponseItemsInner>(JsonObject(absentDevice))
+              }.exceptionOrNull() is MissingFieldException
+              check(absentRejected) { "Generated Device model accepted absent lastSeenAt" }
+
+              val syncValue = fixture(root, "sync.change.updated")
+              val syncChange = json.decodeFromJsonElement<PullSyncChanges200ResponseChangesInner>(syncValue)
+              check(json.encodeToJsonElement(PullSyncChanges200ResponseChangesInner.serializer(), syncChange) == syncValue) {
+                  "Generated SyncChange model changed the shared golden fixture"
+              }
+              val invalidSyncValue = jsonObject(root, "packages/contracts/fixtures/invalid/core.json")["fixtures"]!!.jsonArray
+                  .single { it.jsonObject["id"]!!.jsonPrimitive.content == "invalid.sync-change-operation" }
+                  .jsonObject["value"]!!
+              val invalidOperationRejected = runCatching {
+                  json.decodeFromJsonElement<PullSyncChanges200ResponseChangesInner>(invalidSyncValue)
+              }.isFailure
+              check(invalidOperationRejected) { "Generated Kotlin SyncChange accepted an unknown operation enum value" }
+
+              val passkeyValue = fixture(root, "passkey.options.nested-json")
+              val passkeyOptions = json.decodeFromJsonElement<CreatePasskeyAuthenticationOptions200Response>(passkeyValue)
+              check(json.encodeToJsonElement(CreatePasskeyAuthenticationOptions200Response.serializer(), passkeyOptions) == passkeyValue) {
+                  "Generated WebAuthn options model changed nested JSON values"
+              }
+              val credentialValue = fixture(root, "passkey.verify.nested-credential")
+              val credential = json.decodeFromJsonElement<VerifyPasskeyAuthenticationRequest>(credentialValue)
+              check(json.encodeToJsonElement(VerifyPasskeyAuthenticationRequest.serializer(), credential) == credentialValue) {
+                  "Generated WebAuthn credential model changed nested JSON values"
+              }
+              println("Kotlin typed parity passed: required-nullable Device, SyncChange and WebAuthn request/options.")
+          }
+          KOTLIN
+          curl --fail --silent --show-error --location https://services.gradle.org/distributions/gradle-8.13-bin.zip --output "$RUNNER_TEMP/gradle.zip"
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --no-daemon -p "$PROJECT" run
+      - name: Verify nullable and enum signals
+        shell: bash
+        run: |
+          set -euo pipefail
+          TS="$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          KT="$RUNNER_TEMP/contract-proof/kotlin"
+          grep -q 'lastSeenAt' "$TS"
+          grep -R -q 'lastSeenAt' "$KT"
+          grep -q 'android' "$TS"
+          grep -R -q 'ANDROID' "$KT"
+          node -e "const f=require('fs'); const a=JSON.parse(f.readFileSync('packages/contracts/fixtures/golden/core.json')); if(!a.fixtures.some(x=>x.id==='common.null-versus-absent' && x.value.lastSeenAt===null)) process.exit(1)"
+      - name: Verify committed generated sources have no drift
+        shell: bash
+        run: |
+          set -euo pipefail
+          TS_GENERATED="$RUNNER_TEMP/contract-proof/typescript/contracts.ts"
+          TS_COMMITTED="$GITHUB_WORKSPACE/packages/contracts/generated/typescript/contracts.ts"
+          KT_GENERATED="$RUNNER_TEMP/contract-proof/kotlin/src/commonMain/kotlin/id/renaissance/app/core/network/generated"
+          KT_COMMITTED="$GITHUB_WORKSPACE/apps/android/app/src/main/java/id/renaissance/app/core/network/generated"
+          test -s "$TS_COMMITTED"
+          test -d "$KT_COMMITTED"
+          test "$(find "$KT_GENERATED" -maxdepth 1 -type f -name '*.kt' | wc -l)" -eq 25
+          test "$(find "$KT_COMMITTED" -maxdepth 1 -type f -name '*.kt' | wc -l)" -eq 25
+          diff -u "$TS_COMMITTED" "$TS_GENERATED"
+          # OpenAPI Generator emits a final newline; committed generated Kotlin files
+          # are normalized without it. Normalize only the temporary output before diff.
+          # Docker creates generated files as root/read-only. Copy them into a
+          # runner-owned directory before normalizing the final newline.
+          KT_NORMALIZED="$RUNNER_TEMP/contract-proof/kotlin-normalized"
+          cp -R "$KT_GENERATED" "$KT_NORMALIZED"
+          python3 - "$KT_NORMALIZED" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          for file in root.glob("*.kt"):
+              data = file.read_bytes()
+              if data.endswith(b"\n"):
+                  file.chmod(file.stat().st_mode | 0o200)
+                  file.write_bytes(data[:-1])
+          PY
+          diff -ru "$KT_COMMITTED" "$KT_NORMALIZED"
+          echo "BUILD-34B generated-source drift check: PASS (1 TypeScript + 25 Kotlin files)."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contract-generator-proof-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/contract-proof/typescript/contracts.ts
+            ${{ runner.temp }}/contract-proof/kotlin
+          if-no-files-found: error
+          retention-days: 14

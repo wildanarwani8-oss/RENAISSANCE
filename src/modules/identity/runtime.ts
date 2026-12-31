@@ -1,13 +1,8 @@
 import type { IdentityProviderAdapter } from "./contracts";
-
-/**
- * Server-process registration point for an approved identity provider adapter.
- * No adapter is installed by default: application routes must fail closed.
- */
 let identityProvider: IdentityProviderAdapter | null = null;
 export function registerIdentityProviderAdapter(adapter: IdentityProviderAdapter): void {
+  if (!adapter.providerId || typeof adapter.sessions?.verify !== "function") throw new TypeError("INVALID_IDENTITY_PROVIDER_ADAPTER");
+  if (typeof adapter.authentication?.authenticate !== "function" || typeof adapter.authentication?.refresh !== "function" || typeof adapter.authentication?.revoke !== "function") throw new TypeError("INCOMPLETE_IDENTITY_PROVIDER_ADAPTER");
   identityProvider = adapter;
 }
-export function getIdentityProviderAdapter(): IdentityProviderAdapter | null {
-  return identityProvider;
-}
+export function getIdentityProviderAdapter(): IdentityProviderAdapter | null { return identityProvider; }

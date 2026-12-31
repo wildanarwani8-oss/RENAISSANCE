@@ -1,0 +1,63 @@
+{
+  "fixtures": [
+    {
+      "id": "invalid.uuid",
+      "schema": "common#/$defs/Uuid",
+      "value": "not-a-uuid",
+      "expected": "reject"
+    },
+    {
+      "id": "invalid.timestamp-not-utc",
+      "schema": "common#/$defs/UtcTimestamp",
+      "value": "2026-12-30T03:15:00+07:00",
+      "expected": "reject"
+    },
+    {
+      "id": "invalid.device-platform",
+      "schema": "resources#/$defs/DeviceRegistration",
+      "value": {
+        "deviceName": "Unknown Client",
+        "platform": "ios",
+        "clientVersion": "0.1.0"
+      },
+      "expected": "reject"
+    },
+    {
+      "id": "invalid.sync-empty-batch",
+      "schema": "resources#/$defs/SyncPushRequest",
+      "value": {
+        "deviceId": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50",
+        "operations": []
+      },
+      "expected": "reject"
+    },
+    {
+      "id": "invalid.file-checksum",
+      "schema": "resources#/$defs/FileMetadata",
+      "value": {
+        "id": "8a4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e50",
+        "name": "notes.txt",
+        "mediaType": "text/plain",
+        "sizeBytes": 12,
+        "checksumSha256": "xyz",
+        "version": 1,
+        "status": "available"
+      },
+      "expected": "reject"
+    },
+    {
+      "id": "invalid.sync-change-operation",
+      "schema": "resources#/$defs/SyncChange",
+      "value": {
+        "changeId": "9b4d6f20-4b7a-4f14-9b8a-3d9f2b6c1e51",
+        "entityType": "manuscript",
+        "entityId": "3d9f2b6c-1e50-4a4d-8b7a-4f149b8a3d9f",
+        "version": 3,
+        "operation": "merge",
+        "changedAt": "2026-12-30T03:20:00Z",
+        "payload": {}
+      },
+      "expected": "reject"
+    }
+  ]
+}

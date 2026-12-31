@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contracts.lyceum-ix.example/schemas/resources.schema.json",
+  "title": "RENAISSANCE Shared Resource Schemas",
+  "$defs": {
+    "FounderBootstrapRequest": {
+      "type": "object", "additionalProperties": false, "required": ["bootstrapToken", "device"],
+      "properties": { "bootstrapToken": { "type": "string", "minLength": 32, "maxLength": 512 }, "device": { "$ref": "#/$defs/DeviceRegistration" } }
+    },
+    "FounderBootstrapResult": {
+      "type": "object", "additionalProperties": false, "required": ["founderId", "enrollmentState"],
+      "properties": { "founderId": { "type": "string", "format": "uuid" }, "enrollmentState": { "type": "string", "enum": ["passkey_enrollment_required", "ready"] } }
+    },
+    "PasskeyOptionsRequest": {
+      "type": "object", "additionalProperties": false, "required": ["deviceId"],
+      "properties": { "deviceId": { "type": "string", "format": "uuid" } }
+    },
+    "WebAuthnJsonObject": {
+      "type": "object",
+      "description": "Structured WebAuthn JSON object. Preserve nested objects, arrays, booleans, strings, numbers, and null values without coercion.",
+      "additionalProperties": true
+    },
+    "PasskeyOptionsResult": {
+      "type": "object", "additionalProperties": false, "required": ["challengeId", "publicKey"],
+      "properties": { "challengeId": { "type": "string", "minLength": 16 }, "publicKey": { "$ref": "#/$defs/WebAuthnJsonObject" } }
+    },
+    "PasskeyAuthenticationVerifyRequest": {
+      "type": "object", "additionalProperties": false, "required": ["challengeId", "credential"],
+      "properties": {
+        "challengeId": { "type": "string", "minLength": 16 },
+        "credential": { "$ref": "#/$defs/WebAuthnJsonObject" }
+      }
+    },
+    "DeviceRegistration": {
+      "type": "object", "additionalProperties": false, "required": ["deviceName", "platform", "clientVersion"],
+      "properties": {
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "platform": { "type": "string", "enum": ["web", "android"] },
+        "clientVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "deviceInstanceId": { "type": "string", "format": "uuid" }
+      }
+    },
+    "Device": {
+      "type": "object", "additionalProperties": false, "required": ["id", "deviceName", "platform", "createdAt", "lastSeenAt", "status"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "platform": { "type": "string", "enum": ["web", "android"] },
+        "clientVersion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "lastSeenAt": { "type": ["string", "null"], "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "revoked", "reauthorization_required"] }
+      }
+    },
+    "SyncOperation": {
+      "type": "object", "additionalProperties": false, "required": ["operationId", "entityType", "entityId", "operation", "baseVersion", "occurredAt", "payload"],
+      "properties": {
+        "operationId": { "type": "string", "format": "uuid" },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "entityId": { "type": "string", "format": "uuid" },
+        "operation": { "type": "string", "enum": ["create", "update", "delete"] },
+        "baseVersion": { "type": ["integer", "null"], "minimum": 1 },
+        "occurredAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "payload": {}
+      }
+    },
+    "SyncPushRequest": {
+      "type": "object", "additionalProperties": false, "required": ["deviceId", "operations"],
+      "properties": { "deviceId": { "type": "string", "format": "uuid" }, "operations": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/SyncOperation" } } }
+    },
+    "SyncOperationResult": {
+      "type": "object", "additionalProperties": false, "required": ["operationId", "status"],
+      "properties": {
+        "operationId": { "type": "string", "format": "uuid" },
+        "status": { "type": "string", "enum": ["accepted", "duplicate", "conflict", "rejected"] },
+        "serverVersion": { "type": "integer", "minimum": 1 },
+        "errorCode": { "type": "string" }
+      }
+    },
+    "SyncPushResult": {
+      "type": "object", "additionalProperties": false, "required": ["results"],
+      "properties": { "results": { "type": "array", "items": { "$ref": "#/$defs/SyncOperationResult" } } }
+    },
+    "SyncChange": {
+      "type": "object", "additionalProperties": false,
+      "required": ["changeId", "entityType", "entityId", "version", "operation", "changedAt", "payload"],
+      "properties": {
+        "changeId": { "type": "string", "format": "uuid" },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "entityId": { "type": "string", "format": "uuid" },
+        "version": { "type": "integer", "minimum": 1 },
+        "operation": { "type": "string", "enum": ["create", "update", "delete"] },
+        "changedAt": { "type": "string", "format": "date-time", "pattern": "Z$" },
+        "payload": {}
+      }
+    },
+    "SyncPullResult": {
+      "type": "object", "additionalProperties": false, "required": ["changes", "hasMore"],
+      "properties": { "changes": { "type": "array", "items": { "$ref": "#/$defs/SyncChange" } }, "nextCursor": { "type": "string", "minLength": 1, "maxLength": 2048 }, "hasMore": { "type": "boolean" } }
+    },
+    "ConflictResolutionRequest": {
+      "type": "object", "additionalProperties": false, "required": ["resolution", "expectedServerVersion"],
+      "properties": {
+        "resolution": { "type": "string", "enum": ["keep_server", "keep_local", "merged"] },
+        "expectedServerVersion": { "type": "integer", "minimum": 1 },
+        "mergedPayload": {}
+      },
+      "allOf": [{ "if": { "properties": { "resolution": { "const": "merged" } }, "required": ["resolution"] }, "then": { "required": ["mergedPayload"] } }]
+    },
+    "FileMetadata": {
+      "type": "object", "additionalProperties": false, "required": ["id", "name", "mediaType", "sizeBytes", "checksumSha256", "version", "status"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mediaType": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "checksumSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "version": { "type": "integer", "minimum": 1 },
+        "status": { "type": "string", "enum": ["local", "upload_pending", "uploading", "verifying", "available", "failed", "deleted"] },
+        "createdAt": { "type": "string", "format": "date-time", "pattern": "Z$" }
+      }
+    },
+    "UploadCompletionRequest": {
+      "type": "object", "additionalProperties": false, "required": ["checksumSha256", "sizeBytes"],
+      "properties": { "checksumSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }, "sizeBytes": { "type": "integer", "minimum": 0 } }
+    },
+    "ControlCenterOverview": {
+      "type": "object", "additionalProperties": false, "required": ["accessLevel", "health"],
+      "properties": { "accessLevel": { "type": "string", "const": "founder_only" }, "health": { "type": "string", "enum": ["healthy", "degraded", "unavailable", "unknown"] }, "checkedAt": { "type": "string", "format": "date-time", "pattern": "Z$" } }
+    }
+  }
+}
