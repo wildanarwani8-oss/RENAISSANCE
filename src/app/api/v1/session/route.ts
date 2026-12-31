@@ -8,7 +8,7 @@ function noStore(response: Response): Response {
   return response;
 }
 function unavailable(): Response {
-  return noStore(apiFailure("SERVICE_UNAVAILABLE", "Penyedia identitas belum dikonfigurasi.", { status: 503 }));
+  return noStore(apiFailure("INTERNAL_ERROR", "Penyedia identitas belum dikonfigurasi.", { status: 503 }));
 }
 export async function GET(request: Request): Promise<Response> {
   const adapter = getConfiguredIdentityProvider();
