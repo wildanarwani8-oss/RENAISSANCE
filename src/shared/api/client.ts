@@ -281,7 +281,7 @@ export class ApiClient {
     options: ContractOptions<OperationFor<P, M>>,
   ): Promise<SuccessResponse<OperationFor<P, M>> extends never ? void : SuccessResponse<OperationFor<P, M>>> {
     const pathParams = (options as { readonly pathParams?: Record<string, string | number> }).pathParams;
-    const resolvedPath = String(path).replace(/\\{([^}]+)\\}/g, (_match, key: string) => {
+    const resolvedPath = String(path).replace(/\{([^}]+)\}/g, (_match, key: string) => {
       const value = pathParams?.[key];
       if (value === undefined) throw new TypeError(`Missing API path parameter: ${key}`);
       return encodeURIComponent(String(value));
