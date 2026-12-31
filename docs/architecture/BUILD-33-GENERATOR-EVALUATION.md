@@ -1,15 +1,17 @@
 # BUILD-33 — TypeScript/Kotlin Generator Evaluation
 
 **Status:** BUILD-33A VERIFIED_FOR_TESTED_SURFACE  
-**Evaluated revision:** `fd56faebf40e9e391302221c315fc98ff68f4414`  
+**Original evaluation revision:** `fd56faebf40e9e391302221c315fc98ff68f4414`  
+**Current verified branch HEAD:** `66983703f972ccaa2b40f63c6b73c1662b8316f2`  
 **Branch:** `rebuild/personal-edition-baseline`  
-**Evidence:** GitHub Actions run [#23](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52722768275), artifact `contract-generator-proof-23`.
+**Historical evidence:** [Run #23](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52722768275) and [BUILD-33A Run #49](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113).  
+**Latest baseline evidence:** [Run #94](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52870333036).
 
 ## 1. Executive result
 
 BUILD-32A proves that the current toolchain can generate TypeScript and Kotlin models, compile both outputs, and preserve the tested required-nullable `Device.lastSeenAt` semantics in Kotlin. It does **not** yet prove full TypeScript/Kotlin semantic parity for every contract shape.
 
-Do not treat generated models as production-ready client SDKs until the gaps in section 4 are resolved and covered by typed cross-language tests.
+The identified BUILD-33A gaps are resolved for the tested contract surface. This does not make the generated models a production-ready SDK or prove every possible schema shape; see the explicit limits in section 4.
 
 ## 2. Verified results
 
@@ -70,7 +72,16 @@ Do not treat generated models as production-ready client SDKs until the gaps in 
 - Generator job: TypeScript typed parity proof PASS; Kotlin typed parity proof PASS; `BUILD SUCCESSFUL in 38s`.
 - Artifact: [contract-generator-proof-49.zip](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52781914113/artifacts/18254525175), SHA-256 `e81fee37226bdd483ef0a8b628d47b8379b2566c5e1adac1d68ff90230e77872`.
 
-## 6. BUILD-33A decision
+## 6. Latest baseline validation
+
+At branch HEAD `66983703f972ccaa2b40f63c6b73c1662b8316f2`, the latest pull-request validation completed successfully:
+
+- [Baseline Contract Validation #94 — SUCCESS](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52870333036): contract validation, TypeScript/Kotlin generation and compilation, typed compatibility checks, and generated-source drift verification passed.
+- [Repository and Application Checks #482 — SUCCESS](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52870333030): foundation/application checks and Android debug APK build passed.
+
+Run #23 and #49 remain historical checkpoint evidence; Run #94 is the latest baseline validation at the current HEAD. These results do not prove live API/server integration or cryptographic WebAuthn verification.
+
+## 7. BUILD-33A decision
 
 1. Retain OpenAPI 3.1 + JSON Schema Draft 2020-12 as the shared, provider-neutral contract source.
 2. Keep the pinned TypeScript and Kotlin generator versions used by CI.
@@ -78,6 +89,6 @@ Do not treat generated models as production-ready client SDKs until the gaps in 
 4. Close F-33-03 for the implemented parity proof scope. Runtime TypeScript schema decoding and live API integration remain future work, not implied by this result.
 5. Mark BUILD-33A **VERIFIED_FOR_TESTED_SURFACE**. Generated output is suitable for continued client-contract implementation, but production integration still requires API/runtime tests and Founder review.
 
-## 7. Scope and safety
+## 8. Scope and safety
 
 This checkpoint changes only shared contract schemas, fixtures, proof tests, workflow validation, and architecture documentation. It does not change runtime application code, select a backend/database provider, execute migrations, or alter Production. No merge or deployment is performed.
