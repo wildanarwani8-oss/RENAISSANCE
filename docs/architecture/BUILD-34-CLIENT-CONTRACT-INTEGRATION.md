@@ -1,6 +1,6 @@
 # BUILD-34 — Client Contract Integration Preparation
 
-**Status:** BUILD-34B GENERATED ARTIFACT PROOF PASSED; SOURCE COMMIT REVIEW PENDING  
+**Status:** BUILD-34B GENERATED SOURCES COMMITTED; CI DRIFT CHECK ACTIVE — VERIFIED AT HEAD `66983703`  
 **Date:** 2026-12-30  
 **Repository:** `wildanarwani8-oss/RENAISSANCE`  
 **Working branch:** `rebuild/personal-edition-baseline`  
@@ -20,7 +20,7 @@ BUILD-34 is architecture and implementation preparation only. It does not add ru
 - TypeScript proof generator: `openapi-typescript@7.13.0`.
 - Kotlin proof generator: `openapitools/openapi-generator-cli:v7.29.0`, Kotlin multiplatform model generation with kotlinx serialization.
 - BUILD-33A Actions proof compiled TypeScript and Kotlin model outputs and passed typed round-trip checks.
-- Important limitation: current workflow writes generated output only to the runner temporary directory. There is no committed, versioned generated client package yet. BUILD-34A records the target paths and pinned generation settings in `packages/contracts/generator-manifest.json`. BUILD-34B generated outputs have been produced and validated in CI artifacts; source files are not committed pending review of the complete output tree.
+- Generated TypeScript and Kotlin model sources are committed at the manifest-defined output paths. The latest Baseline Contract Validation Run #94 regenerated the outputs and passed the byte-for-byte drift check against committed sources. This verifies reproducibility for the pinned generator configuration at the tested revision; it does not establish full runtime SDK or live API integration.
 - Web app uses Next.js 16.5.1 / TypeScript 5.9.3. Android app uses Kotlin 2.2.21, Jetpack Compose, Java 17 and minSdk 26.
 - Android currently has no network client or authentication/session lifecycle. Its current local preferences and drafts do not imply remote sync.
 
@@ -141,11 +141,11 @@ The machine-readable source of truth for generator versions, options, output pat
 - Generated sources are read-only outputs. Handwritten adapters stay outside generated directories.
 - Generation must use a clean temporary staging directory, pinned versions/options, UTF-8 and LF line endings. No generation timestamp is embedded in source.
 - The manifest intentionally does not freeze an OpenAPI hash: any contract edit should naturally produce a new generated diff. CI will compare regenerated output against the committed files instead of relying on a manually maintained hash.
-- Generated files are not committed in BUILD-34A. BUILD-34B will introduce them after inspecting the generated namespace, headers, file volume and clean output.
+- BUILD-34A established the manifest and generation policy. BUILD-34B reviewed and committed the generated source outputs after checking package namespace, headers, file volume and clean output.
 
 ### CI drift policy
 
-BUILD-34A records the exact drift-check contract. BUILD-34B will activate it when generated outputs are committed:
+BUILD-34B activated the drift-check contract after committing generated outputs. The active CI policy is:
 
 1. Regenerate TypeScript and Kotlin models in fresh runner-temporary directories using the manifest-pinned tools and options.
 2. Compare generated output byte-for-byte with the committed generated directories.
@@ -157,6 +157,15 @@ This separation avoids a false-positive drift check before there are committed g
 5. Keep cross-platform fixtures as the compatibility contract. Every model/schema change must run OpenAPI lint, JSON Schema fixtures, TypeScript strict compile, Kotlin compile, and semantic fixture tests.
 6. Treat breaking wire changes as explicit versioned contract changes; do not silently rename fields, change nullability, enum values, timestamp format, or identifier format.
 7. Keep generated code separate from handwritten adapters and never hand-patch generated files.
+
+### Current BUILD-34B validation evidence
+
+At branch HEAD `66983703f972ccaa2b40f63c6b73c1662b8316f2`:
+
+- [Baseline Contract Validation #94 — SUCCESS](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52870333036): generation, TypeScript/Kotlin compilation and typed contract proof passed; generated-source drift check passed.
+- [Repository and Application Checks #482 — SUCCESS](https://github.com/wildanarwani8-oss/RENAISSANCE/actions/runs/52870333030): foundation/application checks and Android debug APK build passed.
+
+The generated-source proof is limited to deterministic regeneration and equality with committed outputs under the pinned manifest. It does not prove live API/server integration, complete runtime JSON validation, or cryptographic WebAuthn verification.
 
 ## 7. Error, security and transport requirements
 
@@ -175,7 +184,7 @@ This separation avoids a false-positive drift check before there are committed g
 | Checkpoint | Work | Acceptance evidence |
 |---|---|---|
 | BUILD-34A | Decide generated-source strategy and package namespaces; record generator manifest | Manifest pins versions/options/paths; reproducible staging and BUILD-34B drift policy recorded |
-| BUILD-34B | Review generated TypeScript/Kotlin outputs, commit approved files, then activate CI drift check | CI artifacts prove generation/compilation; source commit and drift gate remain pending |
+| BUILD-34B | Review and commit generated TypeScript/Kotlin outputs; activate CI drift check | Completed; generated outputs committed and Run #94 drift verification passed |
 | BUILD-34C | Implement Web typed fetch adapter and adapter unit tests | Mocked success/error/timeout/abort tests; no real provider |
 | BUILD-34D | Evaluate and add Android HTTP client only after dependency/license review; implement typed adapter | Android unit tests for serialization, errors, timeout and cancellation |
 | BUILD-34E | Add API contract integration test harness using mock server | Both clients pass same HTTP fixture scenarios |
@@ -188,12 +197,12 @@ No checkpoint in this proposal authorizes Production credentials, migrations, me
 
 - [x] Existing Web and Android stacks inventoried.
 - [x] Contract and generator pipeline identified.
-- [x] Generated output lifecycle limitation documented.
+- [x] Generated output lifecycle documented and committed-source workflow established.
 - [x] Platform-specific transport and passkey boundaries specified.
 - [x] Local-first and sync boundaries specified.
 - [x] Implementation checkpoints and acceptance criteria proposed.
 - [x] No runtime implementation performed in this checkpoint.
-- [x] No generated code committed in this checkpoint; outputs are deliberately introduced in BUILD-34B.
+- [x] BUILD-34B generated sources are committed and checked for drift in CI.
 
 ## 10. Risks and open decisions
 
