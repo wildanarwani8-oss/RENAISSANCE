@@ -1,0 +1,231 @@
+export interface ApiClientOptions {
+  readonly baseUrl: string | URL;
+  readonly fetchImpl?: typeof fetch;
+  readonly getAccessToken?: () => string | null | undefined | Promise<string | null | undefined>;
+  readonly defaultHeaders?: HeadersInit;
+  readonly credentials?: RequestCredentials;
+  readonly timeoutMs?: number;
+  readonly requestIdGenerator?: () => string;
+}
+
+export interface ApiRequestOptions {
+  readonly method?: string;
+  readonly headers?: HeadersInit;
+  readonly query?: URLSearchParams | Readonly<Record<string, string | number | boolean | null | undefined>>;
+  readonly json?: unknown;
+  readonly body?: BodyInit | null;
+  readonly signal?: AbortSignal;
+  readonly timeoutMs?: number;
+  readonly requestId?: string;
+  readonly idempotencyKey?: string;
+  readonly credentials?: RequestCredentials;
+  readonly cache?: RequestCache;
+}
+
+interface ApiEnvelope<T> {
+  readonly ok: true;
+  readonly data: T;
+  readonly meta?: { readonly requestId?: string };
+}
+
+interface ApiErrorPayload {
+  readonly error?: {
+    readonly code?: unknown;
+    readonly message?: unknown;
+    readonly details?: unknown;
+    readonly retryable?: unknown;
+  };
+  readonly requestId?: unknown;
+  readonly meta?: { readonly requestId?: unknown };
+}
+
+export class ApiClientError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly requestId?: string;
+  readonly details?: unknown;
+  readonly retryable: boolean;
+
+  constructor(input: {
+    status: number;
+    code: string;
+    message: string;
+    requestId?: string;
+    details?: unknown;
+    retryable?: boolean;
+  }) {
+    super(input.message);
+    this.name = "ApiClientError";
+    this.status = input.status;
+    this.code = input.code;
+    this.requestId = input.requestId;
+    this.details = input.details;
+    this.retryable = input.retryable ?? input.status >= 500 || input.status === 429;
+  }
+}
+
+function resolveBaseUrl(value: string | URL): URL {
+  const url = new URL(value);
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new TypeError("API baseUrl must use HTTP or HTTPS.");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new TypeError("API baseUrl must not contain credentials, query, or fragment.");
+  }
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/`;
+  return url;
+}
+
+function createRequestId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function appendQuery(
+  url: URL,
+  query: ApiRequestOptions["query"],
+): void {
+  if (!query) return;
+  const entries = query instanceof URLSearchParams
+    ? query.entries()
+    : Object.entries(query).filter((entry): entry is [string, string | number | boolean] => entry[1] !== null && entry[1] !== undefined);
+  for (const [key, value] of entries) {
+    url.searchParams.set(key, String(value));
+  }
+}
+
+function isBodyInit(value: unknown): value is BodyInit {
+  return typeof value === "string"
+    || (typeof Blob !== "undefined" && value instanceof Blob)
+    || (typeof FormData !== "undefined" && value instanceof FormData)
+    || (typeof URLSearchParams !== "undefined" && value instanceof URLSearchParams)
+    || (typeof ArrayBuffer !== "undefined" && value instanceof ArrayBuffer)
+    || (typeof ReadableStream !== "undefined" && value instanceof ReadableStream);
+}
+
+function errorFromResponse(status: number, payload: unknown): ApiClientError {
+  const body = payload && typeof payload === "object" ? payload as ApiErrorPayload : {};
+  const error = body.error && typeof body.error === "object" ? body.error : {};
+  const code = typeof error.code === "string" ? error.code : "HTTP_ERROR";
+  const message = typeof error.message === "string" && error.message.trim()
+    ? error.message
+    : `API request failed with HTTP ${status}.`;
+  const requestId = typeof body.requestId === "string"
+    ? body.requestId
+    : typeof body.meta?.requestId === "string"
+      ? body.meta.requestId
+      : undefined;
+
+  return new ApiClientError({
+    status,
+    code,
+    message,
+    requestId,
+    details: error.details,
+    retryable: typeof error.retryable === "boolean" ? error.retryable : undefined,
+  });
+}
+
+export class ApiClient {
+  private readonly baseUrl: URL;
+  private readonly fetchImpl: typeof fetch;
+  private readonly getAccessToken?: ApiClientOptions["getAccessToken"];
+  private readonly defaultHeaders: Headers;
+  private readonly credentials: RequestCredentials;
+  private readonly timeoutMs: number;
+  private readonly requestIdGenerator: () => string;
+
+  constructor(options: ApiClientOptions) {
+    this.baseUrl = resolveBaseUrl(options.baseUrl);
+    this.fetchImpl = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
+    this.getAccessToken = options.getAccessToken;
+    this.defaultHeaders = new Headers(options.defaultHeaders);
+    this.credentials = options.credentials ?? "include";
+    this.timeoutMs = options.timeoutMs ?? 15_000;
+    this.requestIdGenerator = options.requestIdGenerator ?? createRequestId;
+
+    if (!Number.isFinite(this.timeoutMs) || this.timeoutMs <= 0) {
+      throw new RangeError("API timeoutMs must be a positive finite number.");
+    }
+  }
+
+  async request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+    if (!path.trim() || /^[a-z][a-z\d+.-]*:\/\//i.test(path) || path.startsWith("//")) {
+      throw new TypeError("API path must be a non-empty relative path.");
+    }
+
+    const url = new URL(path.replace(/^\/+/, ""), this.baseUrl);
+    appendQuery(url, options.query);
+
+    const headers = new Headers(this.defaultHeaders);
+    new Headers(options.headers).forEach((value, key) => headers.set(key, value));
+    headers.set("Accept", "application/json");
+
+    const requestId = options.requestId ?? this.requestIdGenerator();
+    if (requestId) headers.set("X-Request-Id", requestId);
+    if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
+
+    const token = await this.getAccessToken?.();
+    if (token?.trim()) headers.set("Authorization", `Bearer ${token.trim()}`);
+
+    let body = options.body;
+    if (options.json !== undefined) {
+      if (options.body !== undefined) {
+        throw new TypeError("Use either json or body, not both.");
+      }
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(options.json);
+    } else if (body !== undefined && body !== null && !isBodyInit(body)) {
+      throw new TypeError("body must be a valid Fetch BodyInit value.");
+    }
+
+    const timeoutMs = options.timeoutMs ?? this.timeoutMs;
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+      throw new RangeError("API timeoutMs must be a positive finite number.");
+    }
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = options.signal
+      ? AbortSignal.any([options.signal, timeoutSignal])
+      : timeoutSignal;
+
+    const response = await this.fetchImpl(url, {
+      method: options.method ?? "GET",
+      headers,
+      body,
+      credentials: options.credentials ?? this.credentials,
+      cache: options.cache ?? "no-store",
+      signal,
+    });
+
+    if (response.status === 204) return undefined as T;
+
+    const contentType = response.headers.get("content-type") ?? "";
+    let payload: unknown;
+    if (contentType.includes("json")) {
+      try {
+        payload = await response.json();
+      } catch {
+        throw new ApiClientError({
+          status: response.status,
+          code: "INVALID_RESPONSE",
+          message: "API returned invalid JSON.",
+          requestId,
+        });
+      }
+    } else {
+      payload = await response.text();
+    }
+
+    if (!response.ok) throw errorFromResponse(response.status, payload);
+
+    if (payload && typeof payload === "object" && "ok" in payload) {
+      const envelope = payload as Partial<ApiEnvelope<T>>;
+      if (envelope.ok === true && "data" in envelope) return envelope.data as T;
+      if (envelope.ok === false) throw errorFromResponse(response.status, payload);
+    }
+
+    return payload as T;
+  }
+}
