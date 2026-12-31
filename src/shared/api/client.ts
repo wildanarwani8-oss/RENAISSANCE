@@ -143,7 +143,7 @@ function errorFromResponse(status: number, payload: unknown, responseRequestId?:
     ? body.requestId
     : typeof body.meta?.requestId === "string"
       ? body.meta.requestId
-      : undefined;
+      : responseRequestId || undefined;
 
   return new ApiClientError({
     status,
