@@ -1,3 +1,25 @@
+import type { paths } from "../../../packages/contracts/generated/typescript/contracts";
+
+type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
+type OperationFor<P extends keyof paths, M extends keyof paths[P]> = NonNullable<paths[P][M]>;
+type OperationParameters<O> = O extends { parameters: infer P } ? P : {};
+type OperationQuery<O> = OperationParameters<O> extends { query?: infer Q } ? Exclude<Q, undefined> : never;
+type OperationPath<O> = OperationParameters<O> extends { path: infer P } ? P : never;
+type JsonRequestBody<O> = O extends { requestBody: { content: { "application/json": infer B } } } ? B : never;
+type JsonResponseContent<R> = R extends { content: { "application/json": infer C } } ? C : never;
+type SuccessResponse<O> = O extends { responses: infer R }
+  ? { [S in keyof R]: S extends 200 | 201 | 202 | 204 ? JsonResponseContent<R[S]> : never }[keyof R]
+  : never;
+type AllowedMethod<P extends keyof paths> = {
+  [M in keyof paths[P] & HttpMethod]:
+    NonNullable<paths[P][M]> extends { responses: unknown } ? M : never
+}[keyof paths[P] & HttpMethod];
+type ContractOptions<O> =
+  Omit<ApiRequestOptions, "method" | "json" | "query"> &
+  (JsonRequestBody<O> extends never ? { readonly json?: never } : { readonly json: JsonRequestBody<O> }) &
+  (OperationQuery<O> extends never ? { readonly query?: never } : { readonly query?: OperationQuery<O> }) &
+  (OperationPath<O> extends never ? { readonly pathParams?: never } : { readonly pathParams: OperationPath<O> });
+
 export interface ApiClientOptions {
   readonly baseUrl: string | URL;
   readonly fetchImpl?: typeof fetch;
@@ -105,7 +127,7 @@ function isBodyInit(value: unknown): value is BodyInit {
     || (typeof ReadableStream !== "undefined" && value instanceof ReadableStream);
 }
 
-function errorFromResponse(status: number, payload: unknown): ApiClientError {
+function errorFromResponse(status: number, payload: unknown, responseRequestId?: string | null): ApiClientError {
   const body = payload && typeof payload === "object" ? payload as ApiErrorPayload : {};
   const error = body.error && typeof body.error === "object" ? body.error : {};
   const code = typeof error.code === "string" ? error.code : "HTTP_ERROR";
@@ -218,12 +240,12 @@ export class ApiClient {
       payload = await response.text();
     }
 
-    if (!response.ok) throw errorFromResponse(response.status, payload);
+    if (!response.ok) throw errorFromResponse(response.status, payload, response.headers.get("x-request-id"));
 
     if (payload && typeof payload === "object" && "ok" in payload) {
       const envelope = payload as { readonly ok?: unknown; readonly data?: T };
       if (envelope.ok === true && "data" in envelope) return envelope.data as T;
-      if (envelope.ok === false) throw errorFromResponse(response.status, payload);
+      if (envelope.ok === false) throw errorFromResponse(response.status, payload, response.headers.get("x-request-id"));
     }
 
     return payload as T;
