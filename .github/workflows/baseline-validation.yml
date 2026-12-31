@@ -336,7 +336,7 @@ jobs:
           root = Path(sys.argv[1])
           for file in root.glob("*.kt"):
               data = file.read_bytes()
-              if data.endswith(b"\\n"):
+              if data.endswith(b"\n"):
                   file.write_bytes(data[:-1])
           PY
           diff -ru "$KT_COMMITTED" "$KT_GENERATED"
