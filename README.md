@@ -21,7 +21,7 @@ Its direction is a lightweight, secure, offline-first workspace that can be used
 The intended product areas are:
 
 - **Command Center** — the Founder’s home and operational overview.
-- **Learning** — learning and knowledge workflows.
+- **CORDOVA** — learning and knowledge workflows.
 - **Faber Studio** — creation and studio workflows.
 - **Ludens Manuskrip** — writing and manuscript workflows.
 - **Control Center** — internal registries, provider configuration, health, recovery, and audit controls.
