@@ -25,9 +25,10 @@ void resolved;
 // @ts-expect-error GET is the only declared method for the health operation.
 client.requestContract("/system/health", "post", {});
 
-// @ts-expect-error The sync push body must match the generated OpenAPI request schema.
 client.requestContract("/sync/push", "post", {
-  json: { deviceId: "device-id", operations: [{ operation: "merge" }] },
+  json: { deviceId: "device-id", 
+    // @ts-expect-error Invalid operation must be rejected by the generated contract.
+    operations: [{ operation: "merge" }] },
   idempotencyKey: "sync-batch-02",
 });
 
