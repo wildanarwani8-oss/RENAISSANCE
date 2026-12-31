@@ -330,9 +330,15 @@ jobs:
           diff -u "$TS_COMMITTED" "$TS_GENERATED"
           # OpenAPI Generator emits a final newline; committed generated Kotlin files
           # are normalized without it. Normalize only the temporary output before diff.
-          while IFS= read -r -d '' file; do
-            perl -pi -e 'chomp if eof' "$file"
-          done < <(find "$KT_GENERATED" -maxdepth 1 -type f -name '*.kt' -print0)
+          python3 - "$KT_GENERATED" <<'PY'
+          from pathlib import Path
+          import sys
+          root = Path(sys.argv[1])
+          for file in root.glob("*.kt"):
+              data = file.read_bytes()
+              if data.endswith(b"\\n"):
+                  file.write_bytes(data[:-1])
+          PY
           diff -ru "$KT_COMMITTED" "$KT_GENERATED"
           echo "BUILD-34B generated-source drift check: PASS (1 TypeScript + 25 Kotlin files)."
       - uses: actions/upload-artifact@v4
