@@ -60,7 +60,7 @@ export class ApiClientError extends Error {
     this.code = input.code;
     this.requestId = input.requestId;
     this.details = input.details;
-    this.retryable = input.retryable ?? input.status >= 500 || input.status === 429;
+    this.retryable = input.retryable ?? (input.status >= 500 || input.status === 429);
   }
 }
 
@@ -221,7 +221,7 @@ export class ApiClient {
     if (!response.ok) throw errorFromResponse(response.status, payload);
 
     if (payload && typeof payload === "object" && "ok" in payload) {
-      const envelope = payload as Partial<ApiEnvelope<T>>;
+      const envelope = payload as { readonly ok?: unknown; readonly data?: T };
       if (envelope.ok === true && "data" in envelope) return envelope.data as T;
       if (envelope.ok === false) throw errorFromResponse(response.status, payload);
     }
