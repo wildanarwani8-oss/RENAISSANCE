@@ -206,3 +206,29 @@ test("aborts a request when its configured timeout expires", async () => {
   await assert.rejects(client.request("devices", { timeoutMs: 5 }), /timed out/i);
   assert.equal(receivedSignal.aborted, true);
 });
+
+
+test("maps a generated OpenAPI operation to its HTTP method, path parameters and body", async () => {
+  let captured;
+  const client = new ApiClient({
+    baseUrl: "https://api.example.test/api/v1",
+    fetchImpl: async (url, init) => {
+      captured = { url: String(url), init };
+      return new Response(null, { status: 202 });
+    },
+  });
+
+  const result = await client.requestContract(
+    "/files/{fileId}/upload-complete",
+    "post",
+    {
+      pathParams: { fileId: "file/with-space" },
+      json: { checksumSha256: "abc123", sizeBytes: 12 },
+    },
+  );
+
+  assert.equal(result, undefined);
+  assert.equal(captured.url, "https://api.example.test/api/v1/files/file%2Fwith-space/upload-complete");
+  assert.equal(captured.init.method, "POST");
+  assert.equal(captured.init.body, JSON.stringify({ checksumSha256: "abc123", sizeBytes: 12 }));
+});
