@@ -203,7 +203,7 @@ test("aborts a request when its configured timeout expires", async () => {
     },
   });
 
-  await assert.rejects(client.request("devices", { timeoutMs: 5 }), /timed out/i);
+  await assert.rejects(client.request("devices", { timeoutMs: 5 }), /timeout/i);
   assert.equal(receivedSignal.aborted, true);
 });
 
