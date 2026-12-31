@@ -291,7 +291,7 @@ export class ApiClient {
       readonly pathParams?: Record<string, string | number>;
     };
     return this.request(resolvedPath, {
-      ...requestOptions,
+      ...(requestOptions as ApiRequestOptions),
       method: method.toUpperCase(),
     }) as Promise<SuccessResponse<OperationFor<P, M>> extends never ? void : SuccessResponse<OperationFor<P, M>>>;
   }
