@@ -174,11 +174,24 @@ export class ApiClient {
   }
 
   async request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-    if (!path.trim() || /^[a-z][a-z\d+.-]*:\/\//i.test(path) || path.startsWith("//")) {
+    if (!path.trim() || /^[a-z][a-z\d+.-]*:\/\//i.test(path) || path.startsWith("//") || path.includes("\\")) {
       throw new TypeError("API path must be a non-empty relative path.");
     }
+    const pathOnly = path.split(/[?#]/, 1)[0];
+    const hasTraversal = pathOnly.split("/").some(segment => {
+      try {
+        const decoded = decodeURIComponent(segment);
+        return decoded === "." || decoded === "..";
+      } catch {
+        return true;
+      }
+    });
+    if (hasTraversal) throw new TypeError("API path must not escape the configured base path.");
 
     const url = new URL(path.replace(/^\/+/, ""), this.baseUrl);
+    if (url.origin !== this.baseUrl.origin || !url.pathname.startsWith(this.baseUrl.pathname)) {
+      throw new TypeError("API path must remain inside the configured base path.");
+    }
     appendQuery(url, options.query);
 
     const headers = new Headers(this.defaultHeaders);
@@ -189,8 +202,11 @@ export class ApiClient {
     if (requestId) headers.set("X-Request-Id", requestId);
     if (options.idempotencyKey) headers.set("Idempotency-Key", options.idempotencyKey);
 
-    const token = await this.getAccessToken?.();
-    if (token?.trim()) headers.set("Authorization", `Bearer ${token.trim()}`);
+    if (this.getAccessToken) {
+      headers.delete("Authorization");
+      const token = await this.getAccessToken();
+      if (token?.trim()) headers.set("Authorization", `Bearer ${token.trim()}`);
+    }
 
     let body = options.body;
     if (options.json !== undefined) {
@@ -250,4 +266,28 @@ export class ApiClient {
 
     return payload as T;
   }
+  async requestContract<
+    P extends keyof paths,
+    M extends AllowedMethod<P>,
+  >(
+    path: P,
+    method: M,
+    options: ContractOptions<OperationFor<P, M>>,
+  ): Promise<SuccessResponse<OperationFor<P, M>> extends never ? void : SuccessResponse<OperationFor<P, M>>> {
+    const pathParams = (options as { readonly pathParams?: Record<string, string | number> }).pathParams;
+    const resolvedPath = String(path).replace(/\\{([^}]+)\\}/g, (_match, key: string) => {
+      const value = pathParams?.[key];
+      if (value === undefined) throw new TypeError(`Missing API path parameter: ${key}`);
+      return encodeURIComponent(String(value));
+    });
+    if (/[{}]/.test(resolvedPath)) throw new TypeError("API path contains unresolved parameters.");
+    const { pathParams: _pathParams, ...requestOptions } = options as ContractOptions<OperationFor<P, M>> & {
+      readonly pathParams?: Record<string, string | number>;
+    };
+    return this.request(resolvedPath, {
+      ...requestOptions,
+      method: method.toUpperCase(),
+    }) as Promise<SuccessResponse<OperationFor<P, M>> extends never ? void : SuccessResponse<OperationFor<P, M>>>;
+  }
+
 }
